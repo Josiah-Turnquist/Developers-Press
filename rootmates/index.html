@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rootmates plant game</title>
+<meta name="claude:search" content="A cozy houseplant care game in a cartoon sunroom. Players check soil, water, feed, trim and repot plants with faces on their pots, keep a daily streak, earn coins and level up to unlock monsteras, hoyas and rare variegated plants. Bright hand drawn look with wooden signs. Also: virtual pet, idle garden, plant simulator, plant care trainer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#cf8640">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg stroke='%2333190f' stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M18 36h28l-4 24H22z' fill='%23d9743f'/%3E%3Cpath d='M32 34Q8 34 8 10q24 0 24 24zM32 34Q32 6 56 4q2 28-24 30z' fill='%237ccb48'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:ital,wght@0,500..800;1,500..800&family=Titan+One&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="chip level" id="chip-level" title="Your level"><span class="ico" data-icon="star"></span><b id="level">1</b><span class="bar" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="100"><i id="xpbar"></i></span></div>
+    <div class="chip" id="chip-coins" title="Coins"><span class="ico" data-icon="coin"></span><b id="coins">0</b><span class="vh">coins</span></div>
+    <button class="chip" id="chip-streak" title="Your streak"><span class="ico" data-icon="streak"></span><b id="streak">0</b><span class="vh">day streak</span></button>
+  </header>
+  <nav id="menu" aria-label="Menu">
+    <button id="open-today"><span class="ico" data-icon="today"></span><span>Today</span><i class="dot" id="today-dot" hidden></i></button>
+    <button id="open-shop"><span class="ico" data-icon="shop"></span><span>Shop</span></button>
+    <button id="open-book"><span class="ico" data-icon="book"></span><span>Book</span></button>
+    <button id="open-settings" aria-label="Settings" title="Settings"><span class="ico" data-icon="gear"></span></button>
+  </nav>
+  <main id="stage">
+    <canvas id="room" aria-hidden="true"></canvas>
+    <div id="spots"></div>
+    <div id="note" role="status" aria-live="polite" hidden><canvas id="note-face" width="64" height="64" aria-hidden="true"></canvas><p id="note-text"></p><button id="note-act" hidden></button></div>
+  </main>
+  <footer id="tray" role="toolbar" aria-label="Garden tools"></footer>
+</div>
+<div id="arrow" hidden aria-hidden="true"></div>
+<div id="ghost" aria-hidden="true" hidden></div>
+<div id="flying" aria-hidden="true"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="sign"><h2 id="sheet-title"></h2><button id="sheet-close" aria-label="Close"></button><div id="sheet-body" tabindex="-1"></div></div></dialog>
+<noscript>Rootmates needs JavaScript to run.</noscript>
+
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art-plants.js"></script>
+<script src="js/art-room.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/save.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
