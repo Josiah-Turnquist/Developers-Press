@@ -5,7 +5,7 @@
   G.TESTING = true;
 
   const S = G.sim, Z = G.scene, H = G.sheets, $ = id => document.getElementById(id);
-  const game = G.game = { state: null, tool: null, carry: null, cloud: false };
+  const game = G.game = { state: null, tool: null, carry: null };
   let noteTimer = 0, noteSticky = false, lastPull = Date.now(), nudge = 0, started = false;
 
   /* ---------- Saving and the top bar ---------- */
@@ -172,7 +172,7 @@
     addEventListener('pointerdown', () => G.sound.wake(), true);
     addEventListener('keydown', e => { G.sound.wake(); if (H.isOpen() || e.target.matches('input') || e.metaKey || e.ctrlKey) return; if (e.key === 'Escape') { if (game.carry) cancel(); putDown(); guide(); } const t = G.TOOLS[+e.key - 1]; if (t) $('tool-' + t.id).click(); });
     H.start(); let local = G.save.load(); const spare = kept?.save && JSON.parse(kept.save); if (spare?.v === 1 && G.save.better(spare, local)) local = spare; game.state = local || S.newState(Date.now()); Z.start();
-    const cloud = G.save.connect().then(s => { game.cloud = !!s || G.save.linked; return s; });
+    const cloud = G.save.connect();
     if (local) open(local);
     else { const s = await Promise.race([cloud, new Promise(r => setTimeout(r, 6000))]); if (s) open(s); else newGarden(); }
     cloud.then(s => { if (s && game.state !== s && G.save.better(s, game.state)) { if (H.isOpen()) H.close(); open(s); game.say('Found your saved garden. Welcome back!'); } else if (game.state.plants.length) game.commit(); });

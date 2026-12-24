@@ -144,7 +144,7 @@
     const s = st(); let sure = false;
     H.open('Settings', `<div class="stack"><button class="btn" data-sound>${ico(s.sound ? 'sound' : 'mute')}Sound is ${s.sound ? 'on' : 'off'}</button>
       <details><summary>How to play</summary><dl><dt>Every day</dt><dd>Pick the green glove and tap each plant to feel its soil. That keeps your streak going and takes about a minute.</dd><dt>Watering</dt><dd>Water only when the soil is dry. Too much is as harmful as too little.</dd><dt>Clues</dt><dd>Pale soil is dry and dark soil is wet. Faces, drooping and yellow leaves tell you the rest.</dd><dt>Light</dt><dd>The window sill is brightest, the wall shelf is in between and the floor is dim. The little suns show how bright a spot is.</dd><dt>If you go away</dt><dd>Plants slow right down after two and a half days, so a holiday will not cost you your collection.</dd></dl></details>
-      <p class="small">${G.game.cloud ? 'Your garden is saved to your Claude account.' : 'Your garden is saved in this browser. Clearing your browser data will erase it.'}</p>
+      <p class="small">${G.save.linked ? 'Your garden is saved to your Claude account.' : 'Your garden is saved in this browser. Clearing your browser data will erase it.'}</p>
       <button class="btn plain" data-reset>Start over</button></div>`, body => {
       on(body, '[data-sound]', () => { s.sound = G.sound.on = !s.sound; G.sound.wake(); G.game.commit(); H.settings(); G.sound.play('good'); });
       on(body, '[data-reset]', (d, b) => { if (!sure) { sure = true; b.className = 'btn red'; b.textContent = 'Tap again to erase this garden for good'; } else { H.close(); G.game.startOver(); } });
