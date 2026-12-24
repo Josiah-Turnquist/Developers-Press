@@ -1,0 +1,185 @@
+'use strict';
+/* The dog: what he decides to do on his own, how he takes commands, and what happens when you play as him. */
+
+const Dog = {
+  b: null, x: 0, z: 0, stage: 'grown', size: 1, trust: 45, mode: 'follow', t: 0, spot: null, frozen: false, hop: 0, tired: 0, paw: 1, scared: 0, happy: 0,
+  off: { side: 1.1, ahead: -.7 }, next: 0, idle: 'look', idleT: 0, stuck: 0, dodge: 0, dodgeT: 0, dodgeWay: 1, sniffing: 0, barked: -9, pant: 0, load: null, then: null, called: 0, low: false, voice: 0,
+
+  /* stage: pup, teen, grown or old */
+  make(stage) {
+    this.stage = stage; const pup = stage === 'pup', yaw = this.b ? this.b.yaw : 0, x = this.b ? this.b.x : 0, z = this.b ? this.b.z : 0, tied = this.b && this.b.bandana && this.b.bandana.visible;
+    if (this.b) this.b.drop();
+    const b = this.b = new DogBody(pup ? 'pup' : 'grown', Game.dogInfo); G.scene.add(b.root);
+    b.scale = stage === 'teen' ? .8 : 1; this.prize = false; this.sees_ = null; b.tone.uOld.value = stage === 'old' ? 1 : 0; this.size = pup ? .5 : stage === 'teen' ? .85 : stage === 'old' ? 1.12 : 1;
+    b.stepped = (n, lx, lz) => { if (!b.root.visible) return; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), px = b.x + lx * c + lz * s, pz = b.z - lx * s + lz * c, w = surfaceAt(px, pz); if (w === 'snow' || (w === 'dirt' && !pup)) FX.prints.add(px, pz, b.yaw, pup ? 2 : 1); if (b.speed > 5 && (w === 'snow' || w === 'dirt')) FX.dust(px, b.y, pz, 1); if (w === 'water') FX.splash(px, waterY(px, pz), pz, 2, .5); if (far(px, pz, Sound.ear.x, Sound.ear.z) < 9 && (n[0] === 'f' || b.speed < 4)) Sound.step(px, pz, w, pup ? .1 : .17); };
+    b.put(x, z, yaw); this.load = null; this.paw = 1; this.scared = 0; this.tired = 0; if (tied && !pup) b.tie(); this.set('follow'); return b;
+  },
+  prize: false, sees_: null, heldAt: -9,
+  put(x, z, yaw = 0) { this.b.put(x, z, yaw); this.b.speed = 0; this.x = x; this.z = z; this.stuck = this.dodgeT = 0; this.b.air = 0; return this; },
+  get old() { return this.stage === 'old'; }, get pup() { return this.stage === 'pup'; },
+  get trot() { return (this.pup ? 2.9 : this.old ? 1.75 : 4.6) * lerp(.36, 1, this.paw); }, get sprint() { return (this.pup ? 5.2 : this.old ? 2.3 : 10.2) * lerp(.24, 1, this.paw); },
+
+  set(mode, spot = null) { this.mode = mode; this.spot = spot; this.t = 0; this.stuck = 0; this.dodgeT = 0; this.then = null; this.b.lookAt = null; if (mode !== 'stay') this.b.strike(''); return this; },
+  /* Story moments: go somewhere, take a pose, then maybe do something. */
+  task(o) { this.set('task', o); this.then = o.then || null; this.there = false; return this; },
+  /* Come back to the man, all the way. */
+  come() { this.set('follow'); this.called = G.time; return this; },
+  sit(look) { return this.task({ x: this.b.x, z: this.b.z, pose: 'sit', look }); },
+
+  /* ---- commands from the man ---- */
+  order(what, spot) {
+    if (this.frozen || !['follow', 'stay', 'go', 'bring', 'hide', 'hunt', 'fetch', 'home', 'find'].includes(this.mode)) return false;
+    if (this.mode === 'hide' && what !== 'follow') return false;
+    const slow = lerp(.75, .1, part(20, 90, this.trust)) * (this.pup ? 1.7 : 1); this.b.tiltGoal = rand(-1, 1) > 0 ? .3 : -.3; this.b.earsGoal = 1;
+    this.pending = { what, spot, at: G.time + slow }; return true;
+  },
+  obey(p) {
+    this.b.tiltGoal = 0;
+    if (p.what === 'follow') { this.set('follow'); this.off = { side: 1.1, ahead: -.6 }; this.next = 6; this.called = G.time; if (gap(this.b, Man.b) < 14) this.happy = Math.max(this.happy, .5); }
+    if (p.what === 'stay') { this.set('stay', { x: this.b.x, z: this.b.z }); this.patience = this.pup ? rand(2.5, 5) : 1e9; }
+    if (p.what === 'go') this.set('go', p.spot);
+    if (p.what === 'hunt') { this.set('hunt', p.spot); this.bark(.7); }
+    if (p.what === 'home') { const w = Paths.find(this.b.x, this.b.z, p.spot.x, p.spot.z, false); if (!w) { this.b.tiltGoal = .35; Hud.pop('{n} does not know the way'); return; } this.set('home', p.spot); this.route = new Route(w); this.wayT = 0; this.bark(.8); }
+    if (p.what === 'bring') { if (Flock.all.length && Flock.loose().length) this.set('bring'); else { this.b.tiltGoal = .35; setTimeout(() => { if (this.b) this.b.tiltGoal = 0; }, 900); } }
+  },
+
+  /* ---- his voice ---- */
+  bark(vol = 1) { const b = this.b; b.barkKick = 1; this.barked = G.time; Sound.bark(b.x, b.z, this.size, vol); for (const f of this.ears) f(b.x, b.z); },
+  ears: [],
+  whine(vol = 1) { Sound.whine(this.b.x, this.b.z, this.size, vol); this.b.tiltGoal = 0; },
+  howl() { Sound.howl(this.b.x, this.b.z, this.size); },
+  petted(dt) { const b = this.b; this.happy = Math.min(1, this.happy + dt * .6); b.wiggle = lerp(b.wiggle, 1, ease(4, dt)); if (Math.random() < dt * 9) FX.motes(b.x, b.y + .55 * b.size, b.z); },
+  mood() {
+    if (this.paw < .5) return 'Hurt'; if (this.mode === 'hide' || this.scared > .4) return 'Scared'; const n = Needs.dog; if (Needs.on && n.warm < 28) return 'Cold'; if (Needs.on && n.food < 25) return 'Hungry';
+    if (this.mode === 'bring') return 'Working'; if (this.mode === 'hunt') return 'Hunting'; if (this.mode === 'home') return 'Leading'; if (this.mode === 'find') return 'Found it'; if (this.mode === 'stay') return 'Staying'; if (this.happy > .35) return 'Happy'; if (this.tired > .7) return 'Tired'; if (this.b.posed === 'sleep') return 'Asleep'; if (this.pup) return 'Curious'; return this.trust > 70 ? 'With you' : 'Watchful';
+  },
+  /* Something in his mouth. */
+  bite(mesh) { if (this.load) this.load.removeFromParent(); this.load = mesh; if (!mesh) return; const k = this.b.size, h = this.b.bone.head; h.add(mesh); if (this.pup) mesh.position.set(0, -.022, .086); else mesh.position.set(0, -.052, .185); mesh.scale.setScalar(this.pup ? .62 : 1); mesh.rotation.set(0, 0, 0); this.b.mouthGoal = .5; return mesh; },
+
+  /* Move toward a spot at a pace, turning like an animal and sliding around things in the way. */
+  go(dt, tx, tz, want, stop = .35) {
+    const b = this.b, d = far(b.x, b.z, tx, tz); let sp = d < stop ? 0 : Math.min(want, this.sprint) * clamp((d - stop) / (want * .3 + .25), .22, 1);
+    if (this.dodgeT > 0) this.dodgeT -= dt; const turn = turnGap(b.yaw, headingTo(b.x, b.z, tx, tz) + (this.dodgeT > 0 ? this.dodge : 0));
+    const top = b.speed > 6 ? 5 : 7.5, r = sp > 0 ? clamp(turn * 8, -top, top) : 0; b.turning += (r * .5 - b.turning) * ease(14, dt); b.yaw += r * dt; sp *= clamp(Math.cos(turn) * 1.15, .1, 1);
+    b.speed += (sp - b.speed) * ease(sp > b.speed ? 5.5 : 9, dt); if (sp === 0 && b.speed < .06) b.speed = 0;
+    const ox = b.x, oz = b.z; this.shift(dt);
+    if (sp > .4) { if (far(ox, oz, b.x, b.z) < b.speed * dt * .35) this.stuck += dt; else this.stuck = Math.max(0, this.stuck - dt * .5); if (this.stuck > .35 && this.dodgeT <= 0) { this.dodgeWay = -this.dodgeWay; this.dodge = this.dodgeWay * rand(.8, 1.5); this.dodgeT = rand(.4, .9); } } else this.stuck = 0;
+    return d;
+  },
+  shift(dt) { const b = this.b; if (b.speed > .02) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .22 * b.size / .94 + .02, { climb: b.air ? 1.5 : this.pup ? .5 : .85, wade: this.pup ? .2 : .5, small: true }); },
+  face(x, z, dt, rate = 5) { const b = this.b, r = clamp(turnGap(b.yaw, headingTo(b.x, b.z, x, z)) * rate, -5, 5); if (Math.abs(r) > .25) { b.yaw += r * dt; b.turning += (r * .5 - b.turning) * ease(12, dt); } else b.turning *= Math.exp(-10 * dt); },
+  halt(dt) { const b = this.b; b.speed += (0 - b.speed) * ease(9, dt); if (b.speed < .06) b.speed = 0; b.turning *= Math.exp(-10 * dt); this.shift(dt); },
+
+  /* ---- on his own ---- */
+  think(dt) {
+    const b = this.b, m = Man.b; this.t += dt; if (this.pending && G.time >= this.pending.at) { const p = this.pending; this.pending = null; this.obey(p); }
+    this.sniffing = 0;
+    if (this.mode === 'follow') this.follow(dt, b, m);
+    else if (this.mode === 'stay') { this.halt(dt); if (this.t > .35) { if (b.posed !== 'lie') b.strike(this.t > 16 && !this.pup ? 'lie' : 'sit'); } b.lookAt = this.headOf(m); if (this.t > this.patience) { this.set('follow'); this.broke = true; } }
+    else if (this.mode === 'go') { const d = this.go(dt, this.spot.x, this.spot.z, this.sprint * .8, .5); if (d < 1 || this.t > 14 || this.stuck > 2.5) { this.set('stay'); this.patience = 9; } }
+    else if (this.mode === 'bring') { const p = Flock.plan(b, Man.b); if (!p) { this.set('follow'); this.done = G.time; this.happy = 1; } else { b.strike(p.stalk ? 'stalk' : ''); this.go(dt, p.x, p.z, p.speed, .4); b.earsGoal = 1; if (p.bark && Math.random() < dt * .5) this.bark(.8); } }
+    else if (this.mode === 'hunt') this.hunt(dt, b);
+    else if (this.mode === 'fetch') { const d = this.go(dt, m.x, m.z, this.sprint * .62, .9); b.lookAt = null; b.earsGoal = .6; if (d < 1.7) { this.set('follow'); this.idle = 'sit'; this.idleT = 5; if (this.prize) Wild.give(); } }
+    else if (this.mode === 'home') this.lead(dt, b, m);
+    else if (this.mode === 'find') this.find(dt, b, m);
+    else if (this.mode === 'task') this.doTask(dt, b);
+    else if (this.mode === 'hide') { if (this.spot && far(b.x, b.z, this.spot.x, this.spot.z) > .7 && this.t < 12) this.go(dt, this.spot.x, this.spot.z, this.sprint * .8, .4); else { this.halt(dt); b.strike('cower'); this.scared = 1; this.voice -= dt; if (this.voice < 0) { this.voice = rand(1.8, 3.4); this.whine(.8); } } b.earsGoal = -1; }
+    else this.halt(dt);
+  },
+  /* After a rabbit: aim for where it will be, not where it is. */
+  hunt(dt, b) {
+    const r = this.spot, d = gap(b, r); if (r.gone || !Wild.rabbits.includes(r)) { this.set('follow'); if (!this.prize) { b.tiltGoal = 0; if (gap(b, Man.b) < 70) Hud.pop('It got away'); } return; }
+    const ahead = clamp(d / 13, 0, .7) * (r.run ? r.fast : 0), creep = !r.run && d > 5 && d < 16; b.strike(creep ? 'stalk' : ''); this.sniffing = creep ? 1 : 0;
+    this.go(dt, r.x + Math.sin(r.yaw) * ahead, r.z + Math.cos(r.yaw) * ahead, creep ? 3 : this.sprint * lerp(.82, .97, part(30, 90, this.trust)), .1); b.earsGoal = 1; b.lookAt = null;
+    if (r.run && d < 2.6 && !b.air && G.time - (this.leapt || -9) > 1.5 && Math.abs(turnGap(b.yaw, headingTo(b.x, b.z, r.x, r.z))) < .5) { this.leapt = G.time; this.hop = 2.3; b.air = .01; b.speed = Math.max(b.speed, this.sprint); Sound.swish(b.x, b.z); }
+    if (d < (G.time - (this.leapt || -9) < .6 ? 1.25 : .85)) { Wild.catchRabbit(r); this.set('fetch'); } else if (this.t > 15 || gap(b, Man.b) > 85) { this.set('follow'); Hud.pop('It got away'); }
+  },
+  /* Show the man the way: run ahead a little, wait, bark so he can hear where. */
+  lead(dt, b, m) {
+    const d = gap(b, m), left = far(b.x, b.z, this.spot.x, this.spot.z); this.wayT -= dt; b.earsGoal = .6;
+    if (left < 3.5) { this.halt(dt); this.face(m.x, m.z, dt); if (b.posed !== 'sit') b.strike('sit'); b.lookAt = this.headOf(m); if (d < 7 || this.t > 200) { this.set('follow'); this.happy = 1; this.homeAt = G.time; } }
+    else if (d > 9.5) { this.halt(dt); this.face(m.x, m.z, dt); b.lookAt = this.headOf(m); if (d > 16 && this.wayT < 2) this.go(dt, m.x, m.z, this.trot, 8); } else { const q = this.route.next(b); this.go(dt, q.x, q.z, d > 7.5 ? 1.2 : Math.max(2.4, m.speed + 1), .1); b.lookAt = null; if (b.posed) b.strike(''); }
+    if (this.wayT < 0) { this.wayT = rand(4, 6.5); this.bark(.9); Hud.hear(b.x, b.z); }
+  },
+  /* He smells something buried and wants you to come and look. */
+  find(dt, b, m) {
+    const s = this.spot, d = far(b.x, b.z, s.x, s.z); if (s.back > Spots.day) { b.dig = 0; this.set('follow'); return; } if (d > .8 && this.t < 9) { this.go(dt, s.x, s.z, this.trot, .5); return; }
+    this.halt(dt); this.face(s.x, s.z, dt); b.strike('sniff'); b.dig = .8; if (Math.random() < dt * 5) FX.dust(b.x + Math.sin(b.yaw) * .4, b.y, b.z + Math.cos(b.yaw) * .4, 2); this.voice -= dt; if (this.voice < 0) { this.voice = rand(2.4, 4); b.dig = 0; b.strike(''); this.bark(.8); Hud.hear(b.x, b.z); } if (this.t > 26 || gap(b, m) > 30) { b.dig = 0; s.shy = G.time + 90; this.set('follow'); }
+  },
+  /* Kneel down with him. It warms you both and he likes it. */
+  canHug() { const b = this.b; return b.root.visible && Man.b.root.visible && ['follow', 'stay', 'hide', 'task'].includes(this.mode) && !this.noHug && Man.carrying !== 'dog' && !Man.fixed && gap(b, Man.b) < 1.9 && Man.b.speed < 1.6; },
+  hug(dt) {
+    const m = Man.b, b = this.b, cold = Needs.on && Needs.chill(m.x, m.z) > .25; Needs.holding = this.heldAt = G.time; Man.busy = .14; Man.pose('kneel', cold && gap(m, b) < 1 ? 'hug' : 'pet'); m.lookAt = this.headOf(b); Man.face(b.x, b.z, dt, 8); this.petted(dt); this.trust = Math.min(100, this.trust + dt * .7); this.hugT = (this.hugT || 0) + dt;
+    if (gap(m, b) > .95) { const a = headingTo(m.x, m.z, b.x, b.z); walkTo(m, m.x + Math.sin(a) * dt * 1.5, m.z + Math.cos(a) * dt * 1.5, .2, { climb: .6, wade: .4 }); } if (this.mode === 'follow') { b.lookAt = this.headOf(m); this.face(m.x, m.z, dt, 4); this.halt(dt); if (b.posed !== 'sit' && !this.old) b.strike('sit'); this.still_ = .3; }
+    if (this.mode === 'hide') { this.scared -= dt * .8; this.calm = (this.calm || 0) + dt; if (this.calm > 1.7) { this.calm = 0; this.scared = 0; this.set('follow'); } }
+  },
+  headOf(p) { return this.eyes_ = (this.eyes_ || new V3()).set(p.x, (p === Man.b ? Man.headY() : p.y + .5) - .05, p.z); },
+  doTask(dt, b) {
+    const o = this.spot, at = o.x === undefined ? 0 : far(b.x, b.z, o.x, o.z);
+    if (at > (o.stop || .4) && !this.there) { b.strike(o.gait || ''); this.go(dt, o.x, o.z, o.speed || this.trot, (o.stop || .4) * .8); if (this.stuck > 3) this.there = true; }
+    else { if (!this.there) { this.there = true; if (this.then) { const f = this.then; this.then = null; f(); if (this.spot !== o) return; } } this.halt(dt); if (o.face) this.face(o.face.x, o.face.z, dt); if (b.posed !== (o.pose || '')) b.strike(o.pose || ''); }
+    b.lookAt = o.look ? (typeof o.look === 'function' ? o.look() : o.look) : null; b.earsGoal = o.ears === undefined ? .3 : o.ears;
+  },
+  follow(dt, b, m) {
+    if (this.still_ > 0) { this.still_ -= dt; return; }
+    const d = gap(b, m), moving = m.speed > .35, crumbs = Man.crumbs; b.earsGoal = d < 3 ? .1 : .5; if (this.prize && d < 1.9) Wild.give(); if (Wild.on && !this.pup && !this.old) { const n = this.notice(dt, b, d, moving); if (n) return; }
+    if (d > 58 && !this.seen()) { const c = crumbs[Math.max(0, crumbs.length - 9)]; if (c) this.put(c.x, c.z, headingTo(c.x, c.z, m.x, m.z)); return; }
+    if (moving) {
+      if (b.posed) b.strike(''); this.idle = 'look'; this.idleT = 0; this.next -= dt;
+      if (this.next < 0) { this.next = rand(3, 7); const r = Math.random(); this.off = this.old ? { side: rand(-1.4, 1.4), ahead: rand(-3, -1.4) } : r < .42 ? { side: pick([-1.15, 1.15]), ahead: rand(-.8, .3) } : r < .74 ? { side: rand(-1.8, 1.8), ahead: rand(3, 6) } : { side: rand(-6, 6), ahead: rand(1, 4) }; if (Man.low) this.off = { side: 1, ahead: -.8 }; }
+      const s = Math.sin(m.yaw), c = Math.cos(m.yaw); let tx = m.x + s * this.off.ahead + c * this.off.side, tz = m.z + c * this.off.ahead - s * this.off.side;
+      if (this.stuck > .9 && crumbs.length > 4) { let k = 0, best = 1e9; crumbs.forEach((q, i) => { const e = far(q.x, q.z, b.x, b.z); if (e < best) { best = e; k = i; } }); const q = crumbs[Math.min(crumbs.length - 1, k + 2)]; tx = q.x; tz = q.z; }
+      const e = far(b.x, b.z, tx, tz), want = d > 11 ? this.sprint : d > 5.5 ? Math.max(m.speed + 2.4, this.trot) : m.speed + clamp(e * 1.1 - .5, -.6, 2.6);
+      this.go(dt, tx, tz, Math.max(.8, want), .3); b.lookAt = null;
+      return;
+    }
+    if (d > (G.time - this.called < 6 ? 1.75 : 3.1 + (this.idle === 'sniff' ? 2.6 : 0))) { if (b.posed) b.strike(''); const a = headingTo(m.x, m.z, b.x, b.z); this.go(dt, m.x + Math.sin(a) * 1.35, m.z + Math.cos(a) * 1.35, d > 9 ? this.sprint : Math.max(2.2, this.trot * .8), .3); this.idleT = rand(1, 2); this.idle = 'look'; b.lookAt = this.headOf(m); return; }
+    this.idleT -= dt;
+    if (this.idleT < 0) {
+      const tired = this.old || Man.still > 16, r = Math.random();
+      this.idle = tired && r < .75 ? 'lie' : r < (this.pup ? .3 : .6) ? 'sit' : r < .82 ? 'sniff' : this.pup || this.happy > .3 ? 'play' : 'look'; this.idleT = this.idle === 'lie' ? rand(9, 18) : this.idle === 'sit' ? rand(5, 10) : rand(2.5, 5);
+      if (this.idle === 'sniff') { const a = rand(TAU); this.nose = { x: m.x + Math.sin(a) * rand(1.6, 3.6), z: m.z + Math.cos(a) * rand(1.6, 3.6) }; }
+      if (this.idle === 'play') { b.strike('bow'); if (Math.random() < .5) this.bark(.7); }
+    }
+    if (this.idle === 'sniff') { const e = this.go(dt, this.nose.x, this.nose.z, 1.1, .4); b.strike(e < .8 ? 'sniff' : ''); b.lookAt = null; this.voice -= dt; if (e < .8 && this.voice < 0) { this.voice = rand(.7, 1.4); Sound.sniff(b.x, b.z); } return; }
+    this.halt(dt); if (this.idle === 'sit' || this.idle === 'lie') { if (b.posed !== this.idle) b.strike(this.idle); } else if (this.idle === 'look' && b.posed) b.strike('');
+    if (this.idle === 'play') { b.wiggle = 1; if (this.idleT < .6) b.strike(''); }
+    if (Math.abs(turnGap(b.yaw, headingTo(b.x, b.z, m.x, m.z))) > 1.3) this.face(m.x, m.z, dt, 3); b.lookAt = this.headOf(m);
+  },
+  /* A rabbit close by: he freezes and stares at it. That is your sign. Something buried: he goes to dig. */
+  notice(dt, b, d, moving) {
+    this.look_ = (this.look_ || 0) - dt; const r = this.sees_; if (r && (r.gone || !Wild.rabbits.includes(r) || gap(r, b) > 34)) this.sees_ = null;
+    if (this.look_ < 0) { this.look_ = .5; if (!this.sees_) { for (const q of Wild.rabbits) if (gap(q, b) < 27 && !q.gone) { this.sees_ = q; this.pointT = rand(3, 4.5); if (!moving || Math.random() < .5) Hud.hear(q.x, q.z); break; } } if (Wild.dig && d < 12 && this.trust > 35 && !this.prize) for (const s of Spots.close || []) if (s.type === 'cache' && s.back <= Spots.day && !(s.shy > G.time) && far(s.x, s.z, b.x, b.z) < 15) { this.set('find', s); this.voice = 0; return true; } }
+    if (this.sees_ && this.pointT > 0 && d < 13) { this.pointT -= dt; this.halt(dt); this.face(this.sees_.x, this.sees_.z, dt, 6); b.strike(this.pointT > .4 ? 'stalk' : ''); b.earsGoal = 1; b.lookAt = this.eye2 = (this.eye2 || new V3()).set(this.sees_.x, this.sees_.y + .15, this.sees_.z); return true; } return false;
+  },
+  seen() { const p = tmpV.set(this.b.x, this.b.y + .4, this.b.z).project(G.camera); return p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1; },
+
+  /* ---- you are the dog ---- */
+  control(dt) {
+    const b = this.b, m = this.frozen ? { x: 0, y: 0, l: 0 } : Input.move(), smell = !this.frozen && (Input.is('smell') || Input.is('mouse2')); this.sniffing = smell ? 1 : 0; if (Input.hit('low') && !this.frozen) this.low = !this.low;
+    const run = Input.running() && !smell, top = (smell ? 2.3 : run ? this.sprint : this.low ? 1.7 : this.trot) * this.drag; if (run) this.low = false; let sp = top * m.l;
+    if (m.l > .08) { const s = Math.sin(Cam.yaw), c = Math.cos(Cam.yaw), dir = Math.atan2(s * m.y - c * m.x, c * m.y + s * m.x), turn = turnGap(b.yaw, dir), cap = b.speed > 6 ? 5.2 : 9, r = clamp(turn * 10, -cap, cap); b.yaw += r * dt; b.turning += (r * .45 - b.turning) * ease(14, dt); sp *= clamp(Math.cos(turn) * 1.2, .12, 1); } else b.turning *= Math.exp(-10 * dt);
+    b.speed += (sp - b.speed) * ease(sp > b.speed ? 4.5 : 8, dt); if (sp < .02 && b.speed < .06) b.speed = 0; this.shift(dt);
+    if (Input.hit('jump') && !b.air && !this.frozen && this.paw > .6) { this.hop = this.pup ? 2.9 : 4.7; b.air = .01; Sound.swish(b.x, b.z); }
+    if (!this.frozen && (Input.hit('call') || Input.hit('mouse1')) && G.time - this.barked > .32) this.bark();
+    this.restT = b.speed > .1 || smell ? 0 : (this.restT || 0) + dt;
+    if (!this.pose_) b.strike(smell ? 'sniff' : this.low ? 'stalk' : this.restT > 6 ? 'sit' : ''); else b.strike(this.pose_);
+    b.earsGoal = smell ? 0 : .6; b.lookAt = null; if (smell) { this.voice -= dt; if (this.voice < 0) { this.voice = .75; Sound.sniff(b.x, b.z); } }
+    this.t += dt; if (Wild.on && !this.prize && b.speed > 2.5) for (const r of Wild.rabbits) if (!r.gone && gap(r, b) < (b.air ? 1.25 : .95)) { Wild.catchRabbit(r); break; } if (this.prize && Man.b.root.visible && gap(b, Man.b) < 1.9 && !Man.gone) Wild.give();
+  },
+  drag: 1, pose_: '',
+
+  update(dt) {
+    const b = this.b; if (!b) return;
+    if (b.air) { b.air += this.hop * dt; b.airSpeed = this.hop; this.hop -= 12.5 * dt; if (b.air <= 0) { b.air = 0; b.airSpeed = 0; FX.dust(b.x, b.y, b.z, 2); Sound.step(b.x, b.z, surfaceAt(b.x, b.z), .4); } }
+    if (this.mode !== 'carried') { const g = groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; }
+    this.x = b.x; this.z = b.z; this.tired = clamp(this.tired + (b.speed > 6 ? dt * .09 : -dt * .05)); this.happy = Math.max(0, this.happy - dt * .035); this.scared = Math.max(0, this.scared - dt * .12);
+    const want = this.happy > .35 && this.mode !== 'bring' ? this.happy : 0; if (!this.frozenWiggle) b.wiggle += (want * (b.speed > 3 ? .4 : 1) - b.wiggle) * ease(3, dt);
+    b.limp = this.paw < .95 ? clamp(1 - this.paw + .25) : 0;
+    const pant = this.tired > .22 && b.speed < 9 || this.happy > .55; b.mouthGoal = this.load ? .42 : pant ? .72 : 0; this.pant -= dt; if (pant && !this.load && this.pant < 0) { this.pant = .44; if (far(b.x, b.z, Sound.ear.x, Sound.ear.z) < 7) Sound.pant(b.x, b.z, this.size); }
+    if (b.shake) b.shake = Math.max(0, b.shake - dt * .8);
+    if (U.uSnow.value > .4 && !Build.den.inside) { this.puff = (this.puff || 0) - dt; if (this.puff < 0 && b.root.visible) { this.puff = pant ? .45 : 2.2; FX.breath(b.x + Math.sin(b.yaw) * .5 * b.size, b.y + .6 * b.size * (1 - b.pose.lie * .5), b.z + Math.cos(b.yaw) * .5 * b.size, b.yaw, .6); } }
+    b.update(dt);
+  },
+  shakeOff() { this.b.shake = .55; Sound.shake(this.b.x, this.b.z); },
+};

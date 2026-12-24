@@ -1,0 +1,255 @@
+'use strict';
+/* Sky, far mountains, water, falling snow and leaves, and the light.
+   SEASONS and HOURS are the looks the story can switch between. */
+
+const S = {                                                             // settings only the sky needs
+  uTop: { value: shown(0x4f86b8) }, uMid: { value: shown(0x8fb9d3) }, uLow: { value: shown(0xd7e3e0) },
+  uDisc: { value: shown(0xfff3d0) }, uDiscOn: { value: 1 }, uStars: { value: 0 }, uMoon: { value: 0 }, uAurora: { value: 0 },
+  uCloud: { value: .4 }, uCloudLit: { value: shown(0xffffff) }, uCloudDark: { value: shown(0x9db2c0) },
+  uMtLight: { value: shown(0xffffff) }, uMtShade: { value: shown(0x7f93a8) }, uMtSnow: { value: .5 },
+};
+
+const HOURS = {
+  morning: { sun: [72, 24], sunColor: 0xffe3b8, sunPower: 3.5, top: 0x4a86c0, mid: 0x8fbfdc, low: 0xdfe6e0, glow: 0x3c2c14, fog: .0017, hemiSky: 0xbcd6ea, hemiGround: 0x8a8462, hemi: 1.75,
+    disc: 0xfff6dd, stars: 0, moon: 0, cloud: .42, cloudLit: 0xfffaf0, cloudDark: 0xa9bfd0, mist: .4, mistTop: 8, bright: 1.0, mtLight: 0xfff2dc, mtShade: 0x7e97b4 },
+  noon: { sun: [205, 52], sunColor: 0xfff1d8, sunPower: 3.7, top: 0x3a7cc0, mid: 0x86b9dd, low: 0xd8e6ea, glow: 0x14140c, fog: .0017, hemiSky: 0xbfd9ee, hemiGround: 0x8c8764, hemi: 1.7,
+    disc: 0xffffff, stars: 0, moon: 0, cloud: .46, cloudLit: 0xffffff, cloudDark: 0xa6bccd, mist: 0, mistTop: 0, bright: .98, mtLight: 0xffffff, mtShade: 0x7d97b6 },
+  golden: { sun: [292, 11], sunColor: 0xffb877, sunPower: 3.9, top: 0x4c78a8, mid: 0xc3b7a6, low: 0xf3cf9c, glow: 0x40240a, fog: .0021, hemiSky: 0xa9bcd4, hemiGround: 0x94744c, hemi: 1.55,
+    disc: 0xfff0c4, stars: 0, moon: 0, cloud: .5, cloudLit: 0xffe0ae, cloudDark: 0xa58f94, mist: .4, mistTop: 8, bright: 1.05, mtLight: 0xffd6a2, mtShade: 0x8087a4 },
+  dusk: { sun: [286, 5], sunColor: 0xff9058, sunPower: 1.9, top: 0x2c3f66, mid: 0x8a7590, low: 0xe9a071, glow: 0x42200e, fog: .0034, hemiSky: 0x8390b8, hemiGround: 0x6a5448, hemi: 1.35,
+    disc: 0xffd2a0, stars: .25, moon: 0, cloud: .52, cloudLit: 0xf0a27c, cloudDark: 0x655d7c, mist: .45, mistTop: 9, bright: 1.05, mtLight: 0xe99a80, mtShade: 0x4f5576 },
+  night: { sun: [152, 40], sunColor: 0x9db8e8, sunPower: 1.25, top: 0x0b1530, mid: 0x1a2c4f, low: 0x33496b, glow: 0x0c121c, fog: .0036, hemiSky: 0x7188b4, hemiGround: 0x333c50, hemi: .82,
+    disc: 0xf2f4ff, stars: 1, moon: 1, cloud: .3, cloudLit: 0x3c5076, cloudDark: 0x1c2a48, mist: .4, mistTop: 9, bright: 1.12, mtLight: 0x5c76a6, mtShade: 0x26375c },
+  dawn: { sun: [84, 7], sunColor: 0xffb08a, sunPower: 2.7, top: 0x4b6898, mid: 0xb7a7b8, low: 0xf7cfb2, glow: 0x44240f, fog: .0034, hemiSky: 0x9eaed2, hemiGround: 0x7d6a62, hemi: 1.5,
+    disc: 0xffe4c4, stars: .1, moon: 0, cloud: .46, cloudLit: 0xffcfb0, cloudDark: 0x8d86a6, mist: .8, mistTop: 11, bright: 1.05, mtLight: 0xffc6a4, mtShade: 0x6f7ba0 },
+  gray: { sun: [210, 46], sunColor: 0xe6ecf4, sunPower: 1.5, top: 0x8799aa, mid: 0xa9b7c2, low: 0xc8d1d6, glow: 0x040404, fog: .0062, hemiSky: 0xcfdbe6, hemiGround: 0x8b8a86, hemi: 2.25,
+    disc: 0xffffff, stars: 0, moon: 0, cloud: .9, cloudLit: 0xccd5dc, cloudDark: 0x94a3b0, mist: .25, mistTop: 14, bright: .98, mtLight: 0xdfe6ec, mtShade: 0x9aa9b8 },
+  storm: { sun: [210, 40], sunColor: 0xc8d4e6, sunPower: .9, top: 0x71808f, mid: 0x8f9daa, low: 0xa9b5bf, glow: 0x000000, fog: .0185, hemiSky: 0xb9c7d8, hemiGround: 0x7f8590, hemi: 1.95,
+    disc: 0xffffff, stars: 0, moon: 0, cloud: 1, cloudLit: 0xaab6c1, cloudDark: 0x808e9c, mist: .3, mistTop: 40, bright: .98, mtLight: 0xb6c1cb, mtShade: 0x8d9ba9 },
+};
+const SEASONS = {
+  spring: { bush: 0x7f9a5e, grassA: 0x92a94f, grassB: 0x6a8a44, dirt: 0x8d6d4c, forest: 0x5d5a33, leaf: 0xa9cf56, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0 },
+  fall: { bush: 0xa8713f, grassA: 0xc9a95a, grassB: 0x9b8a45, dirt: 0x8a6a4a, forest: 0x71562f, leaf: 0xf0b02c, leaves: 1, flowers: 0, tall: 1.15, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1 },
+  lateFall: { bush: 0x8f6442, grassA: 0xa99763, grassB: 0x82764a, dirt: 0x7d6349, forest: 0x64502f, leaf: 0xc9822c, leaves: 1, flowers: 0, tall: .85, snow: .1, ice: 0, wind: .8, mtSnow: .7, falling: .12, drift: 1 },
+  firstSnow: { bush: 0x7d6450, grassA: 0x9a9070, grassB: 0x7b7455, dirt: 0x75604c, forest: 0x5d4e35, leaf: 0xb0702c, leaves: 0, flowers: 0, tall: .7, snow: .62, ice: 0, wind: .8, mtSnow: .9, falling: .5, drift: 0 },
+  winter: { bush: 0x7a6a5a, grassA: 0x99917a, grassB: 0x7d775f, dirt: 0x74624f, forest: 0x5c5039, leaf: 0xa0682c, leaves: 0, flowers: 0, tall: .5, snow: 1, ice: 1, wind: .6, mtSnow: 1, falling: .28, drift: 0 },
+};
+
+const Sky = {
+  now: null, goal: null, from: null, t: 1, secs: 1, offset: new V3(), storm: 0,
+
+  build(scene) {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1900, 40, 24), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { ...S, uSunDir: U.uSunDir, uSunGlow: U.uSunGlow, uTime: U.uTime, uDogEyes: U.uDogEyes },
+      vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix)*position, 1.); gl_Position = p.xyww; }',
+      fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uLow,uSunDir,uSunGlow,uDisc,uCloudLit,uCloudDark; uniform float uDiscOn,uStars,uMoon,uCloud,uTime,uDogEyes,uAurora;
+        ${GLSL_NOISE}${GLSL_DOG}
+        float puffs(vec2 p){ return softNoise(p)*.52 + softNoise(p*2.1+4.)*.27 + softNoise(p*4.3-7.)*.14 + softNoise(p*8.7)*.07; }
+        void main(){
+          vec3 d = normalize(vDir); float h = max(d.y, 0.);
+          vec3 c = mix(uLow, uMid, smoothstep(0.,.24,h)); c = mix(c, uTop, smoothstep(.14,.8,h));
+          float s = max(dot(d,uSunDir),0.);
+          if (uStars > .01) { vec3 q = d*230.; vec3 cell = floor(q); float r = hash1(cell.xy+cell.z*17.3);
+            float tw = .7+.3*sin(uTime*2.+r*900.); float dotty = 1.-smoothstep(.1,.5,length(fract(q)-.5));
+            c += step(.9955,r)*dotty*tw*uStars*smoothstep(.02,.3,h)*(.5+.9*fract(r*77.)); }
+          if (uAurora > .01) { float a = atan(d.x,-d.z); float wave = sin(a*3.+uTime*.06)*.05 + sin(a*7.-uTime*.09)*.025;
+            float band = smoothstep(.13,.2,h+wave)*(1.-smoothstep(.2,.62,h+wave)); float rays = .55+.45*softNoise(vec2(a*22.+uTime*.12, uTime*.05));
+            c += vec3(.10,.42,.30)*band*rays*uAurora*smoothstep(-.4,.4,-d.z); }
+          c += uSunGlow*pow(s,5.) + uSunGlow*pow(s,48.)*1.6*uDiscOn;
+          float cl = 0.;
+          if (h > .015) { vec2 p = d.xz/(h+.16)*1.15 + uTime*.0045; float n = puffs(p); float cover = smoothstep(1.-uCloud*.78, 1.12-uCloud*.5, n+.12);
+            float lit = clamp((puffs(p+uSunDir.xz*.16)-n)*-3.2+.5, 0., 1.); cl = cover*smoothstep(.015,.16,h);
+            c = mix(c, mix(uCloudDark,uCloudLit,lit), cl*.9); }
+          c = mix(c, uDisc, smoothstep(.99955,.99972,s)*uDiscOn*(1.-cl*.75)*(1.-uMoon));
+          if (uMoon > .5) { float m = smoothstep(.99935,.9995,s); c = mix(c, uDisc*(.86+.14*softNoise(d.xy*150.)), m*(1.-cl*.6)); }
+          if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
+          gl_FragColor = vec4(c, 1.);
+        }`,
+    }));
+    dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); this.dome = dome;
+
+    const mt = new THREE.ShaderMaterial({
+      fog: false,
+      uniforms: { ...S, uSunDir: U.uSunDir, uSunGlow: U.uSunGlow, uDogEyes: U.uDogEyes },
+      vertexShader: 'attribute vec2 aInfo; varying vec3 vP; varying vec3 vFrom; varying vec2 vInfo; void main(){ vP = position; vInfo = aInfo; vec4 w = modelMatrix*vec4(position,1.); vFrom = w.xyz-cameraPosition; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vP; varying vec3 vFrom; varying vec2 vInfo; uniform vec3 uLow,uMid,uSunDir,uSunGlow,uMtLight,uMtShade; uniform float uMtSnow,uDogEyes;
+        ${GLSL_NOISE}${GLSL_DOG}
+        void main(){
+          vec3 n = normalize(cross(dFdx(vP),dFdy(vP))); if (dot(n,vFrom) > 0.) n = -n;
+          float lit = clamp(dot(n,uSunDir)*1.1+.12, 0., 1.);
+          float line = smoothstep(.80-uMtSnow*.72, .92-uMtSnow*.72, vInfo.x + (softNoise(vP.xz*.03)-.5)*.22 + (n.y-.5)*.4);
+          vec3 rock = mix(vec3(.36,.40,.46), vec3(.52,.50,.47), lit), snow = vec3(1.);
+          vec3 c = mix(rock, snow, line) * mix(uMtShade, uMtLight, lit);
+          vec3 hz = mix(uLow, uMid, .25) + uSunGlow*pow(max(dot(normalize(vFrom),uSunDir),0.),5.);
+          c = mix(c, hz, clamp(vInfo.y + (1.-vInfo.x)*.34, 0., 1.));
+          if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
+          gl_FragColor = vec4(c,1.);
+        }`,
+    });
+    scene.add(new THREE.Mesh(this.range(1050, 430, 3, .34), mt), new THREE.Mesh(this.range(640, 215, 8, .13), mt));
+
+    this.sun = new THREE.DirectionalLight(0xffffff, 3);
+    this.sun.castShadow = true;
+    const sh = this.sun.shadow;
+    sh.mapSize.set(G.detail.shadow, G.detail.shadow); sh.bias = -.0006; sh.normalBias = .05; sh.radius = 2.4;
+    const c = sh.camera; c.near = 1; c.far = 190; c.left = c.bottom = -G.detail.shadowSpan; c.right = c.top = G.detail.shadowSpan;
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1.5);
+    scene.add(this.sun, this.sun.target, this.hemi);
+    scene.fog = new THREE.FogExp2(0xffffff, .002);
+
+    this.water(scene);
+    this.falling(scene);
+  },
+
+  /* A ring of far mountains, taller in the north. */
+  range(R, tall, seed, haze) {
+    const N = 260, rows = [[0, -.3], [.1, .2], [.22, .42], [.36, .66], [.5, .86], [.62, 1], [.95, .4]], pos = [], info = [], pt = [];
+    for (let i = 0; i <= N; i++) {
+      const a = i % N / N * TAU, cx = Math.sin(a), cz = -Math.cos(a);
+      const north = .7 + .42 * smooth(-.7, .9, -cz), ridge = 1 - Math.abs(noise(cx * R * .0042 + seed, cz * R * .0042)), mid = noise(cx * R * .011 + 5, cz * R * .011 + seed), small = noise(cx * R * .034, cz * R * .034 + seed);
+      const H = tall * north * (.5 + .42 * ridge * ridge + .2 * mid + .1 * small);
+      pt.push(rows.map(([out, up], j) => {
+        const jig = noise(cx * R * .02 + j * 9 + seed, cz * R * .02 + j * 3.1), r = R * (1 + out * .4 + jig * .035);
+        const y = up <= 0 ? -60 : H * (up + jig * (up < 1 ? .16 : .02));
+        return [cx * r, y, cz * r, clamp(y / tall)];
+      }));
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < rows.length - 1; j++) {
+      const a = pt[i][j], b = pt[i + 1][j], c = pt[i][j + 1], d = pt[i + 1][j + 1];
+      for (const p of (i + j) % 2 ? [a, b, c, b, d, c] : [a, b, d, a, d, c]) { pos.push(p[0], p[1], p[2]); info.push(p[3], haze); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 2));
+    return g;
+  },
+
+  water(scene) {
+    const mat = paint(new THREE.MeshLambertMaterial({ transparent: true }), {
+      key: 'water',
+      vHead: 'attribute vec2 aSide; varying vec2 vSide;', vPlace: 'vSide = aSide;',
+      fHead: 'varying vec2 vSide; uniform vec3 uWaterDeep, uWaterSky; uniform float uIce;',
+      fNormal: `{
+        vec2 p = vGround.xz; float run = vSide.y;
+        float a = softNoise(vec2(p.x*.22-uTime*1.5*run, p.y*.9 + sin(p.x*.12)*1.5)), b = softNoise(vec2(p.x*.7-uTime*2.4*run+3., p.y*2.1+uTime*.15));
+        float rip = softNoise(p*1.6+vec2(uTime*.35,-uTime*.28))*.5 + softNoise(p*3.1-uTime*.4)*.5;
+        vec3 bump = normalize(vec3((rip-.5)*.28, 1., (b-.5)*.28));
+        vec3 vn = normalize((viewMatrix*vec4(bump,0.)).xyz); float fres = pow(1.-max(dot(vn, normalize(vViewPosition)),0.), 3.);
+        float foam = smoothstep(.86,1.12, a*.62+b*.42 + vSide.x*.42)*run + smoothstep(.90,.99,vSide.x + (b-.5)*.2)*.5;
+        vec3 wet = mix(uWaterDeep*(.8+.4*a), vec3(.75,.84,.88), clamp(foam,0.,1.)*.75);
+        float crack = smoothstep(.035,.0,abs(softNoise(p*.55)-.5)) * .5;
+        vec3 ice = mix(vec3(.62,.75,.83), vec3(.86,.92,.97), softNoise(p*.4)) - crack*.2;
+        ice = mix(ice, uSnowTint, smoothstep(.45,.7,softNoise(p*.22+9.)));
+        diffuseColor.rgb = mix(wet, ice, uIce); diffuseColor.a = mix(.93, 1., uIce);
+        normal = vn;
+        totalEmissiveRadiance += uWaterSky*fres*mix(.5,.1,uIce);
+      }`,
+    });
+    const strip = (pts, side) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 2));
+      return g;
+    };
+    const pos = [], side = [], idx = [], across = 8, len = 140;
+    for (let i = 0; i <= len; i++) {
+      const x = -HALF + i / len * HALF * 2, w = riverHalf(x) + 9;
+      for (let j = 0; j <= across; j++) {
+        const u = j / across * 2 - 1;
+        pos.push(x, riverY(x), riverZ(x) + u * w); side.push(clamp(Math.abs(u) * w / (riverHalf(x) + 1.5)), 1);
+        if (i < len && j < across) { const a = i * (across + 1) + j, b = a + across + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+      }
+    }
+    const river = strip(pos, side); river.setIndex(idx); river.computeVertexNormals();
+    const add = g => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 2; scene.add(m); return m; };
+    add(river);
+    for (const p of PONDS) {
+      const P = [p.x, p.y, p.z], sd = [0, 0], id = [], n = 28;
+      for (let i = 0; i <= n; i++) { const a = i / n * TAU; P.push(p.x + Math.cos(a) * p.r, p.y, p.z + Math.sin(a) * p.r); sd.push(1, 0); if (i < n) id.push(0, i + 2, i + 1); }
+      const g = strip(P, sd); g.setIndex(id); g.computeVertexNormals(); add(g);
+    }
+  },
+
+  falling(scene) {
+    const make = (n, leaf) => {
+      const seed = new Float32Array(n * 4), g = new THREE.BufferGeometry();
+      for (let i = 0; i < n * 4; i++) seed[i] = Math.random();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+      const m = new THREE.Points(g, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uTime: U.uTime, uOffset: { value: new V3() }, uAmount: { value: 0 }, uPix: { value: 600 }, uTint: { value: shown(leaf ? 0xe0a030 : 0xffffff) }, uDogEyes: U.uDogEyes, uDim: { value: 1 }, uBlow: { value: new THREE.Vector4() } },
+        vertexShader: `attribute vec4 aSeed; uniform float uTime,uAmount,uPix; uniform vec3 uOffset; uniform vec4 uBlow; varying float vA; varying float vSpin; varying vec2 vWay;
+          void main(){ vec3 box = vec3(${leaf ? '40.,14.,40.' : '34.,18.,34.'}); vec3 p = aSeed.xyz*box;
+            p += uOffset*vec3(1., ${leaf ? '.75' : '.65'}+.7*aSeed.w, 1.);
+            p.xz += vec2(sin(uTime*.9+aSeed.w*50.), cos(uTime*.8+aSeed.x*50.))*${leaf ? '.9' : '.35'};
+            p = mod(p-cameraPosition, box) - box*.5 + cameraPosition;
+            vec4 mv = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv; float d = -mv.z;
+            vA = step(aSeed.w, uAmount)*smoothstep(.35,1.6,d)*(1.-smoothstep(9.,17.,d)); vSpin = uTime*(1.+aSeed.x*2.)+aSeed.y*20.; vec2 w = (viewMatrix*vec4(uBlow.xyz,0.)).xy; float l = length(w); vWay = l > .01 ? w/l : vec2(0.,-1.);
+            gl_PointSize = min(${leaf ? '.13' : '(.028+.035*aSeed.y)*(1.+uBlow.w*1.7)'}*uPix/max(d,.3), 46.); }`,
+        fragmentShader: `varying float vA; varying float vSpin; varying vec2 vWay; uniform vec4 uBlow; uniform vec3 uTint; uniform float uDogEyes,uDim; ${GLSL_DOG}
+          void main(){ if (vA < .02) discard; vec2 q = gl_PointCoord-.5; ${leaf
+            ? 'float c=cos(vSpin),s=sin(vSpin); q=mat2(c,s,-s,c)*q; q.x*=1.2+1.6*abs(sin(vSpin*1.3)); if (abs(q.x)+abs(q.y)*.72>.32) discard; float a=vA;'
+            : 'q.y = -q.y; q = vec2(dot(q,vWay), dot(q,vec2(-vWay.y,vWay.x))*(1.+uBlow.w*3.2)); float a = vA*(1.-smoothstep(.18,.5,length(q)))*.9;'}
+            vec3 c3 = uTint*uDim; if (uDogEyes>0.) c3 = mix(c3,dogSight(c3),uDogEyes); gl_FragColor = vec4(c3, a); }`,
+      }));
+      m.frustumCulled = false; m.renderOrder = 6; scene.add(m);
+      return m;
+    };
+    this.flakes = make(9000, false); this.leaves = make(150, true);
+  },
+
+  /* Switch the valley to another season or time of day. secs = how long the change takes. */
+  look(season, hour, secs = 0, extra = {}) {
+    this.season = season; this.hour = hour;
+    this.goal = { ...SEASONS[season], ...HOURS[hour], aurora: 0, ...extra };
+    this.from = this.now; this.t = 0; this.secs = secs;
+    if (!secs || !this.now) { this.t = 1; this.now = { ...this.goal }; this.apply(this.now); }
+  },
+  blend(a, b, t) {
+    const o = {}, A = new THREE.Color(), B = new THREE.Color();
+    for (const k in b) {
+      if (Array.isArray(b[k])) o[k] = b[k].map((v, i) => lerp(a[k][i], v, t));
+      else if (typeof b[k] === 'number' && b[k] > 255) o[k] = A.setHex(a[k] || 0, THREE.LinearSRGBColorSpace).lerp(B.setHex(b[k], THREE.LinearSRGBColorSpace), t).getHex(THREE.LinearSRGBColorSpace);
+      else o[k] = lerp(a[k] || 0, b[k], t);
+    }
+    return o;
+  },
+  apply(n) {
+    const set = (u, hex) => u.value.setHex(hex, THREE.LinearSRGBColorSpace), lit = (u, hex) => u.value.set(hex);
+    const az = n.sun[0] * Math.PI / 180, el = n.sun[1] * Math.PI / 180;
+    U.uSunDir.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
+    set(S.uTop, n.top); set(S.uMid, n.mid); set(S.uLow, n.low); set(S.uDisc, n.disc); set(S.uCloudLit, n.cloudLit); set(S.uCloudDark, n.cloudDark);
+    set(S.uMtLight, n.mtLight); set(S.uMtShade, n.mtShade); set(U.uSunGlow, n.glow);
+    S.uDiscOn.value = n.cloud > .85 ? 0 : 1; S.uStars.value = n.stars; S.uMoon.value = n.moon > .5 ? 1 : 0; S.uCloud.value = n.cloud; S.uMtSnow.value = n.mtSnow; S.uAurora.value = n.aurora;
+    lit(U.uGrassA, n.grassA); lit(U.uGrassB, n.grassB); lit(U.uDirt, n.dirt); lit(U.uForest, n.forest); lit(U.uLeaf, n.leaf); lit(U.uBush, n.bush);
+    U.uFlowers.value = n.flowers; U.uGrassTall.value = n.tall; U.uSnow.value = n.snow; U.uIce.value = n.ice; U.uWind.value = n.wind; U.uMist.value = n.mist; U.uMistTop.value = n.mistTop;
+    U.uWaterSky.value.setHex(n.mid, THREE.LinearSRGBColorSpace).convertSRGBToLinear();
+    leavesOn = n.leaves > .5; iceOn = n.ice > .6;
+    this.sun.color.set(n.sunColor); this.sun.intensity = n.sunPower;
+    this.hemi.color.set(n.hemiSky); this.hemi.groundColor.set(n.hemiGround).lerp(new THREE.Color(0xc4d2e4), n.snow * .55); this.hemi.intensity = n.hemi;
+    G.scene.fog.color.setHex(n.low, THREE.LinearSRGBColorSpace).convertSRGBToLinear(); G.scene.fog.density = n.fog;
+    G.renderer.toneMappingExposure = n.bright;
+    this.flakes.material.uniforms.uAmount.value = n.falling; this.leaves.material.uniforms.uAmount.value = n.drift * .9;
+    this.flakes.material.uniforms.uDim.value = this.leaves.material.uniforms.uDim.value = n.stars > .6 ? .62 : 1;
+  },
+  update(dt, cam, focus) {
+    if (this.t < 1) {
+      this.t = Math.min(1, this.t + dt / Math.max(this.secs, .01));
+      this.now = this.t >= 1 ? { ...this.goal } : this.blend(this.from, this.goal, this.t * this.t * (3 - 2 * this.t));
+      this.apply(this.now);
+    }
+    this.dome.position.copy(cam.position);
+    const gust = this.now.wind + this.storm, o = this.offset;
+    o.x += dt * (.5 + gust * 2.4 + this.storm * 3); o.z += dt * (.25 + gust * 1.1 + this.storm); o.y -= dt * (1.1 + this.storm * 1.5);
+    const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); G.scene.fog.density = this.now.fog + W * W * .012;
+    this.flakes.material.uniforms.uOffset.value.copy(o); this.leaves.material.uniforms.uOffset.value.set(o.x * .5, o.y * .7, o.z * .5);
+    const pix = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
+    this.flakes.material.uniforms.uPix.value = this.leaves.material.uniforms.uPix.value = pix;
+    // keep the shadows centered on the player, moved in whole steps so they do not shimmer
+    const span = G.detail.shadowSpan * 2 / G.detail.shadow, L = this.sun, d = U.uSunDir.value;
+    const right = new V3(0, 1, 0).cross(d).normalize(), up = d.clone().cross(right);
+    const a = Math.round(focus.dot(right) / span) * span, b = Math.round(focus.dot(up) / span) * span, c = focus.dot(d);
+    L.target.position.set(0, 0, 0).addScaledVector(right, a).addScaledVector(up, b).addScaledVector(d, c);
+    L.position.copy(L.target.position).addScaledVector(d, 95);
+  },
+};

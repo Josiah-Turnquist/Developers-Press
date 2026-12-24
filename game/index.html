@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hard winter</title>
+<meta name="claude:search" content="A 3D survival game that runs in the browser. You and your Australian shepherd have to live through a winter in the wild: keep warm, hunt, fish, build fires and shelter, and get away from armed men who want the dog. Play the story as the man or as the dog, or just see how many days the two of you can last.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "National Park"; src: url("fonts/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+:root { --ink: #1b2024; --panel: rgba(25,30,34,.95); --line: rgba(233,238,241,.17); --text: #e9eef1; --dim: #a9b4bb; --red: #c43d2b; --health: #d9493a; --warm: #ec9340; --food: #b4c25c; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #aab5bd; color: #fff; font: 500 17px/1.4 "National Park", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.soft { text-shadow: 0 1px 2px rgba(0,0,0,.8), 0 0 12px rgba(0,0,0,.5); }
+/* a dark plate behind words, so they can be read over snow */
+.plate, #talk, #cmds, #hud #needs { background: rgba(21,26,30,.68); border-radius: 3px; text-shadow: none; }
+
+/* what is on screen while playing */
+#hud { transition: opacity .5s; }
+#hud.off { opacity: 0; }
+#hud > * { transition: opacity .35s; }
+#hud.quiet > *:not(#pops) { opacity: 0 !important; }
+#goal { position: absolute; top: 16px; left: 16px; max-width: min(400px, 58vw); padding: 8px 13px 9px; font-size: 19px; line-height: 1.25; font-weight: 650; transition: opacity .4s; }
+#goal:empty { display: none; }
+#goal small { display: block; font-size: 16px; font-weight: 500; margin-top: 3px; opacity: .94; }
+#clock { position: absolute; top: 16px; right: 70px; height: 46px; padding: 4px 13px; text-align: right; font-size: 16px; line-height: 1.25; font-weight: 650; }
+#clock span { display: block; font-size: 14px; font-weight: 500; opacity: .94; }
+#mark { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; transition: opacity .3s; }
+#mark i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: #fff; border: 2px solid rgba(0,0,0,.5); transform: rotate(45deg); }
+#mark span { position: absolute; top: 14px; left: -50px; width: 100px; text-align: center; font-size: 14px; font-weight: 600; }
+#act { position: absolute; left: 50%; bottom: 25%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; font-size: 19px; font-weight: 650; white-space: nowrap; }
+#pops { position: absolute; left: 50%; bottom: 32%; transform: translateX(-50%); display: grid; gap: 2px; justify-items: center; font-size: 17px; font-weight: 600; white-space: nowrap; }
+#pops div { padding: 2px 11px 3px; animation: pop 2.6s ease-out forwards; }
+@keyframes pop { 0% { opacity: 0; transform: translateY(8px); } 10%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.cap { position: relative; display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; background: var(--text); color: var(--ink); border-radius: 4px; font-weight: 750; font-size: 16px; text-shadow: none; overflow: hidden; }
+#act .cap > * { position: relative; }
+#act .cap .fill { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: var(--warm); }
+#talk { position: absolute; left: 50%; bottom: 7.5%; transform: translateX(-50%); width: max-content; max-width: min(700px, 88vw); padding: 9px 18px 11px; text-align: center; font-size: 22px; line-height: 1.34; font-weight: 550; text-wrap: balance; transition: opacity .35s; }
+#needs { font-size: 14px; font-weight: 600; }
+#hud #needs { position: absolute; left: 16px; bottom: 16px; padding: 9px 14px 11px; }
+#needs .names, .body { display: grid; grid-template-columns: 84px repeat(3, 68px); align-items: center; column-gap: 9px; }
+#needs .names { font-size: 13px; opacity: .94; }
+.body { min-height: 24px; }
+#n-dog { align-items: start; padding-top: 5px; min-height: 42px; }
+.body b { font-weight: 700; font-size: 16px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.body b em { display: block; font-style: normal; font-weight: 500; font-size: 13px; opacity: .94; }
+.meter { position: relative; height: 8px; background: rgba(14,18,21,.6); overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+#n-dog .meter { margin-top: 6px; }
+.meter i { position: absolute; inset: 0; transform-origin: 0 50%; }
+.meter.h i { background: var(--health); } .meter.w i { background: var(--warm); } .meter.f i { background: var(--food); } .meter.low { box-shadow: 0 0 0 2px #fff; }
+#pack { margin-top: 5px; font-size: 14px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0 11px; max-width: 345px; }
+#cmds { position: absolute; right: 16px; bottom: 16px; display: grid; gap: 5px; padding: 9px 10px 10px 14px; justify-items: end; font-size: 15px; font-weight: 600; }
+#cmds:empty { display: none; }
+#cmds div { display: flex; align-items: center; gap: 8px; opacity: .95; transition: transform .15s; }
+#cmds div.hit { transform: translateX(-6px); }
+#cmds div.want { color: #ffd9a8; }
+#cmds div.want .cap { background: var(--warm); }
+#cmds .cap { min-width: 24px; height: 24px; font-size: 14px; padding: 0 7px; }
+#dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); opacity: .8; }
+#dot.on { width: 12px; height: 12px; margin: -6px; background: var(--warm); opacity: 1; }
+#hear { position: absolute; width: 60px; height: 60px; margin: -30px; border: 3px solid #fff; border-radius: 50%; opacity: 0; }
+#cold { background: radial-gradient(ellipse at center, rgba(220,234,243,0) 46%, rgba(220,234,243,.8) 100%); opacity: 0; }
+#hurt { background: radial-gradient(ellipse at center, rgba(120,16,8,0) 46%, rgba(120,16,8,.7) 100%); opacity: 0; }
+.bar { position: absolute; left: 0; right: 0; height: 9%; background: #0f1214; transition: transform .6s ease; }
+#bar1 { top: 0; transform: translateY(-101%); } #bar2 { bottom: 0; transform: translateY(101%); }
+.film #bar1, .film #bar2 { transform: none; }
+#fade { background: #0f1214; opacity: 1; }
+#card { display: grid; align-content: center; justify-items: start; opacity: 0; transition: opacity .8s; padding: 24px clamp(24px, 9vw, 130px); }
+#card h2 { margin: 0; font-size: clamp(40px, 7vw, 78px); font-weight: 750; line-height: 1; }
+#card p { margin: 12px 0 0; font-size: 20px; opacity: .94; max-width: 44ch; }
+
+/* pages: pause, settings, camp, making the dog */
+.sheet { pointer-events: auto; background: var(--panel); color: var(--text); border-radius: 4px; padding: 20px 22px; max-height: calc(100% - 32px); overflow: auto; touch-action: pan-y; }
+.sheet h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.1; font-weight: 750; }
+.sheet p { margin: 0 0 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 46px; padding: 7px 10px; margin: 0; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; font-size: 19px; font-weight: 600; line-height: 1.25; }
+button.row:hover, button.row:focus-visible { background: rgba(255,255,255,.1); outline: none; box-shadow: inset 4px 0 0 var(--red); }
+button.row small, .row small { display: block; font-size: 15px; font-weight: 500; color: var(--dim); }
+button.row:disabled { cursor: default; color: #7f8b93; background: none; box-shadow: none; }
+button.row:disabled small { color: #7f8b93; }
+#menu { color: var(--ink); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 24px clamp(22px, 7vw, 104px); }
+#menu h1 { margin: 0; font-size: clamp(56px, 10.5vw, 132px); line-height: .88; font-weight: 800; letter-spacing: -.02em; }
+#menu .sub { margin: 14px 0 26px; font-size: 20px; line-height: 1.3; font-weight: 600; max-width: 30ch; }
+#menu .rows { width: min(370px, 100%); pointer-events: auto; }
+#menu .row { border-top-color: rgba(27,32,36,.28); font-size: 21px; font-weight: 700; }
+#menu .row:first-child { border-top: 0; }
+#menu .row small { color: #333c42; }
+#menu button.row:hover, #menu button.row:focus-visible { background: rgba(255,255,255,.34); }
+#over { display: grid; place-items: center; padding: 16px; background: rgba(15,18,20,.4); pointer-events: auto; }
+#over .sheet { width: min(540px, 100%); }
+#over .camp { width: min(860px, 100%); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; align-items: start; }
+.cols > div > .row:first-of-type { border-top: 0; }
+.camp { padding: 14px 20px 12px; }
+.camp h2 { margin: 0; }
+.camp .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 26px; margin-bottom: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.camp .row { min-height: 44px; padding: 5px 10px; font-size: 18px; line-height: 1.2; }
+.camp .row small { font-size: 14px; }
+.camp .row.want:not(:disabled) { box-shadow: inset 4px 0 0 var(--warm); }
+.camp .lab { margin: 6px 0 2px 10px !important; }
+.camp #needs { text-shadow: none; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; margin: 0 0 16px; }
+.keys .cap { justify-self: start; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.pick button { min-height: 44px; padding: 6px 13px; background: rgba(255,255,255,.09); border: 0; border-radius: 4px; font-weight: 600; }
+.pick button:hover { background: rgba(255,255,255,.16); }
+.pick button[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+.pick .dab { display: inline-block; width: 15px; height: 15px; border-radius: 50%; margin-right: 7px; vertical-align: -2px; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.4); }
+.name { display: flex; gap: 8px; margin-bottom: 14px; }
+.name input { flex: 1; min-width: 0; height: 48px; padding: 0 13px; border: 0; border-radius: 4px; background: var(--text); color: var(--ink); font-size: 21px; font-weight: 650; user-select: text; -webkit-user-select: text; }
+.plain { min-height: 48px; padding: 0 15px; background: rgba(255,255,255,.09); border: 0; border-radius: 4px; font-weight: 600; }
+.plain:hover { background: rgba(255,255,255,.16); }
+.yes { width: 100%; min-height: 52px; background: var(--red); color: #fff; border: 0; border-radius: 4px; font-size: 20px; font-weight: 700; }
+.yes:hover { background: #d44a37; }
+#maker { position: absolute; right: clamp(12px, 4vw, 56px); top: 50%; transform: translateY(-50%); width: min(380px, calc(100% - 24px)); }
+#maker label, .lab { display: block; font-size: 15px; font-weight: 600; margin: 0 0 6px; color: var(--dim); }
+#choice { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); width: min(430px, calc(100% - 32px)); padding: 14px 16px; }
+#choice h2 { font-size: 21px; margin-bottom: 6px; }
+input[type=range] { width: 150px; height: 30px; accent-color: var(--red); }
+
+/* loading */
+#load { background: #aab5bd; color: var(--ink); display: grid; place-content: center; gap: 14px; transition: opacity .6s; font-weight: 650; }
+#load div { width: 230px; height: 6px; background: rgba(27,32,36,.2); overflow: hidden; }
+#load i { display: block; height: 100%; width: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* touch */
+#touch { display: none; }
+.fingers.playing #touch { display: block; }
+.fingers #cmds, .fingers #dot { display: none; }
+#stick { position: absolute; left: 26px; bottom: 26px; width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 2px rgba(255,255,255,.45); }
+#stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: rgba(255,255,255,.72); }
+#pads { position: absolute; right: 14px; bottom: 16px; display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; direction: rtl; }
+#pads button { pointer-events: auto; direction: ltr; height: 54px; padding: 2px 4px; border-radius: 6px; border: 1px solid rgba(255,255,255,.5); background: rgba(25,30,34,.62); font-size: 14px; line-height: 1.1; font-weight: 650; }
+#pads button.main { background: var(--red); border-color: #fff; }
+#pads button.want { background: #9c5a1c; border-color: #fff; }
+#pause { position: absolute; right: 16px; top: 16px; pointer-events: auto; width: 46px; height: 46px; border-radius: 3px; border: 0; background: rgba(21,26,30,.68); display: grid; grid-auto-flow: column; place-content: center; gap: 6px; }
+#pause::before, #pause::after { content: ""; width: 5px; height: 18px; background: #fff; }
+.fingers #hud #needs { bottom: auto; top: 76px; } .fingers #talk { bottom: 33%; font-size: 19px; } .fingers #act { display: none; } .fingers #pops { bottom: 46%; } .fingers #choice { bottom: 24%; }
+@media (max-width: 700px) {
+  #talk { font-size: 19px; } #goal { font-size: 17px; max-width: 50vw; } #goal small { font-size: 15px; } #clock { font-size: 15px; padding: 5px 10px; } #needs .names, .body { grid-template-columns: 72px repeat(3, 52px); column-gap: 7px; }
+  #maker { top: auto; bottom: 10px; right: 12px; transform: none; max-height: 62%; } #menu { justify-content: flex-start; padding-top: 9vh; } #cmds { font-size: 14px; } .fingers #talk { bottom: 44%; }
+  .cols { grid-template-columns: 1fr; } .cols > div + div { margin-top: 14px; }
+}
+@media (max-height: 560px) { #menu h1 { font-size: 58px; } #menu .sub { margin: 6px 0 10px; font-size: 17px; } .row { min-height: 44px; } #maker { max-height: calc(100% - 16px); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } #pops div { animation-timing-function: step-end; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The game"></canvas>
+
+<div id="cold" class="layer"></div>
+<div id="hurt" class="layer"></div>
+
+<div id="hud" class="layer soft off">
+  <div id="mark" hidden><i></i><span></span></div>
+  <div id="hear"></div>
+  <div id="dot" hidden></div>
+  <div id="goal" class="plate" role="status"></div>
+  <div id="clock" class="plate" hidden><b></b><span></span></div>
+  <div id="needs" hidden>
+    <div class="names"><span></span><span>Health</span><span>Warmth</span><span>Food</span></div>
+    <div class="body" id="n-man"><b>You</b><div class="meter h"><i></i></div><div class="meter w"><i></i></div><div class="meter f"><i></i></div></div>
+    <div class="body" id="n-dog"><b></b><div class="meter h"><i></i></div><div class="meter w"><i></i></div><div class="meter f"><i></i></div></div>
+    <div id="pack"></div>
+  </div>
+  <div id="cmds"></div>
+  <div id="pops" aria-live="polite"></div>
+  <div id="act" class="plate" hidden><span class="cap"><span class="fill"></span><span class="k"></span></span><span class="w"></span></div>
+</div>
+
+<div id="film" class="layer"><div id="bar1" class="bar"></div><div id="bar2" class="bar"></div></div>
+<div id="fade" class="layer"></div>
+<div id="talk" style="pointer-events:none;opacity:0" aria-live="polite"></div>
+<div id="card" class="layer soft"><h2></h2><p></p></div>
+
+<div id="touch" class="layer">
+  <div id="stick"><i></i></div>
+  <div id="pads"></div>
+</div>
+<button id="pause" aria-label="Pause" hidden></button>
+
+<div id="choice" class="sheet" hidden></div>
+<div id="maker" class="sheet" hidden></div>
+<div id="menu" class="layer" hidden></div>
+<div id="over" class="layer" hidden></div>
+
+<div id="load" class="layer"><span>Building the valley</span><div><i></i></div></div>
+
+<script src="vendor/three.js"></script>
+<script src="js/util.js"></script>
+<script src="js/shade.js"></script>
+<script src="js/land.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/plants.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/beast.js"></script>
+<script src="js/dogbody.js"></script>
+<script src="js/sheep.js"></script>
+<script src="js/people.js"></script>
+<script src="js/build.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/man.js"></script>
+<script src="js/dog.js"></script>
+<script src="js/flock.js"></script>
+<script src="js/thieves.js"></script>
+<script src="js/paths.js"></script>
+<script src="js/needs.js"></script>
+<script src="js/wild.js"></script>
+<script src="js/camp.js"></script>
+<script src="js/story.js"></script>
+<script src="js/chapters-1.js"></script>
+<script src="js/chapters-2.js"></script>
+<script src="js/chapters-3.js"></script>
+<script src="js/survive.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

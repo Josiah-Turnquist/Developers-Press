@@ -1,0 +1,119 @@
+'use strict';
+/* Starts everything and runs the game, one picture at a time. */
+
+const Game = {
+  state: 'load', as: 'man', saved: null, steps: 0,
+  dogInfo: { name: 'Scout', sex: 'boy', coat: 'blueMerle', eyes: 'odd', spot: [0, 0, 0] },
+  run: null, best: 0, held: false,
+  options: { sound: .8, song: .7, look: 1, flip: false, detail: '', wolves: true },
+
+  /* ---- saving. Some places do not allow it, and then the game just forgets. ---- */
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem('hard-winter') || 'null'); if (!s) return; if (s.options) Object.assign(this.options, s.options); this.best = s.best || 0; this.run = s.run || null; if (s.dog) Object.assign(this.dogInfo, s.dog);
+      if (s.saved && CHAPTERS[s.saved.ch] && CHAPTERS[s.saved.ch].scenes[s.saved.at]) { this.saved = s.saved; Object.assign(this.dogInfo, s.saved.dog); }
+    } catch (_) {}
+  },
+  keep() { try { localStorage.setItem('hard-winter', JSON.stringify({ saved: this.saved, options: this.options, best: this.best, run: this.run, dog: this.dogInfo })); } catch (_) {} },
+
+  *boot(view) {
+    this.load(); this.view = view; const forced = this.options.detail; G.detail = DETAIL[forced] || DETAIL[matchMedia('(pointer: coarse)').matches ? 'low' : 'medium']; this.auto = !forced;
+    const r = G.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(56, 1, .1, 2600); this.size(); addEventListener('resize', () => this.size()); yield .1;
+    Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('grown'); Dog.make('pup'); sheepSkin('dark'); sheepSkin('pale'); yield .92;
+    Input.init(view); Input.pause = () => Menu.pause(); Cam.look = this.options.look; Cam.flip = this.options.flip; Sound.level = this.options.sound; Sound.song = this.options.song;
+    addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
+  },
+  /* The narrow places a path can go through: the bridge, the fallen log, and the old cabin's door. */
+  ways() { const b = Build.span, d = Build.den; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => true, true); Paths.link(d.door.x, d.door.z + 2, d.door.x, d.door.z - 1.6); },
+  size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); },
+  /* Draw more or less, depending on how fast this machine is. */
+  setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); for (const b of [Dog.b, Little.b]) if (b) { b.fur.geometry.instanceCount = G.detail.fur; b.tone.uShells.value = G.detail.fur; } },
+  pace: 0, slowFor: 0, fastFor: 0,
+  watchSpeed(raw) {
+    if (!this.auto || this.state !== 'play' || document.hidden) return; this.pace += (raw - this.pace) * .05; const n = G.detail.name;
+    if (this.pace > 1 / 34) this.slowFor += raw; else this.slowFor = Math.max(0, this.slowFor - raw * .5); if (this.pace < 1 / 56) this.fastFor += raw; else this.fastFor = 0;
+    if (this.slowFor > 3 && n !== 'low') { this.setDetail(n === 'high' ? 'medium' : 'low'); this.slowFor = this.fastFor = 0; this.capped = true; } else if (this.fastFor > 9 && n !== 'high' && !this.capped) { this.setDetail(n === 'low' ? 'medium' : 'high'); this.fastFor = 0; }
+  },
+
+  /* ---- menus take the mouse away, playing gives it back ---- */
+  enter() { Input.clear(); Input.on = true; Input.lock(); $('pause').hidden = false; Menu.hide(); document.body.classList.add('playing'); }, free(on) { Input.clear(); Input.on = !on; if (on) Input.unlock(); else if (this.state === 'play') Input.lock(); },
+  finish() { Story.gen = null; this.saved = { ...this.saved, ch: 0, at: 0, best: CHAPTERS.length, done: true }; this.keep(); Menu.credits(); },
+  title() { Story.clear(); this.held = false; document.body.classList.remove('playing'); this.state = 'title'; Input.on = false; Input.unlock(); $('pause').hidden = true; Hud.show(false); Hud.fade(0); Story.fadeNow = Story.fadeGoal = 0; Music.play('winter'); this.setTitle(); Menu.title(); },
+  /* The picture behind the title: the two of them walking through a storm, around and around. */
+  LOOP: { x: -15, z: 180, r: 26 },
+  setTitle() {
+    const L = this.LOOP; Sky.look('winter', 'storm', 0); Sky.storm = .62; if (Man.outfit !== 'man') Man.dress('man'); Man.setHat(true); Man.wear(true); if (!Dog.b || Dog.stage !== 'grown') Dog.make('grown'); Dog.madeFor = JSON.stringify(this.dogInfo); Dog.b.tie(true); Dog.paw = 1; Dog.set('task', {}); Man.b.root.visible = Dog.b.root.visible = true; Man.frozen = false; Man.b.cold = .35;
+    Man.put(L.x + L.r, L.z, Math.PI); Dog.put(L.x + L.r + 1.15, L.z - .7, Math.PI); Man.pose('', 'shield'); Man.b.snap(); Man.b.tone_ = 1; this.titleT = 0; G.fresh = true;
+  },
+  titleStep(dt) {
+    this.titleT += dt; const L = this.LOOP, m = Man.b, d = Dog.b, wide = clamp(G.camera.aspect / 1.5), a = Math.atan2(m.x - L.x, m.z - L.z) + .13, r = L.r; Sky.storm = .62 + .16 * Math.sin(this.titleT * .23);
+    Man.walkTo(dt, L.x + Math.sin(a) * r, L.z + Math.cos(a) * r, 1.28, 0); Man.pose('', 'shield'); const b = Math.atan2(d.x - L.x, d.z - L.z) + .12, ahead = turnGap(Math.atan2(m.x - L.x, m.z - L.z), Math.atan2(d.x - L.x, d.z - L.z)) * r; Dog.go(dt, L.x + Math.sin(b) * (r + 1.15), L.z + Math.cos(b) * (r + 1.15), clamp(1.36 - (ahead - .75) * .7, .5, 2.6), 0); d.earsGoal = -.5; d.lookAt = null;
+    const s = Math.sin(m.yaw), c = Math.cos(m.yaw), f = lerp(4.6, 4.3, wide), o = lerp(.2, 1.7, wide), x = m.x + s * f - c * o, z = m.z + c * f + s * o, y = Math.max(groundY(x, z) + .3, m.y + .98 + .05 * Math.sin(this.titleT * .7)), C = G.camera; if (this.titleT <= dt * 2) C.position.set(x, y, z); else { C.position.x += (x - C.position.x) * ease(5, dt); C.position.z += (z - C.position.z) * ease(5, dt); C.position.y += (y - C.position.y) * ease(3, dt); }
+    const w = lerp(0, 1.75, wide); C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z);
+  },
+
+  /* What the player can do right now, for the list at the bottom right. */
+  commands() {
+    const c = Story.cmds, L = [], dog = this.as === 'dog'; if (this.state !== 'play' || Man.frozen && !dog || Dog.frozen && dog || Cam.shotNow) return L;
+    if (dog) { L.push(['mouse1', 'F', 'Bark']); if (!Story.noSmell) L.push(['smell', 'R', 'Smell']); if (c.has('low')) L.push(['low', 'C', Dog.low ? 'Stand up' : 'Get low']); if (!Dog.pup) L.push(['jump', 'Space', 'Jump']); if (c.has('swap')) L.push(['swap', 'Q', 'Be the man']); return L; }
+    if (Man.carrying === 'dog') return L; if (c.has('go')) L.push(['one', '1', this.prey ? 'Get the rabbit' : 'Go there']); if (c.has('bring')) L.push(['two', '2', 'Bring them']); if (c.has('stay')) L.push(['three', '3', 'Stay']); if (c.has('call')) L.push(['call', 'F', 'Whistle']); if (c.has('home') && this.wayHome()) L.push(['home', 'H', 'Take me home']);
+    if (Dog.canHug()) L.push(['pet', 'G', Needs.on && Needs.chill(Man.x, Man.z) > .25 ? 'Hold {him} close' : 'Pet {him}']); if (Needs.on && !Story.noPack) L.push(['pack', 'B', 'Pack']); if (c.has('low')) L.push(['low', 'C', Man.low ? 'Stand up' : 'Get low']); if (c.has('swap')) L.push(['swap', 'Q', 'Be {n}']); return L;
+  },
+  wayHome() { const h = Wild.home; return h && Dog.b.root.visible && far(h.x, h.z, Man.x, Man.z) > 28 && ['follow', 'stay', 'home'].includes(Dog.mode) ? h : null; },
+  /* A rabbit close to where the player is looking. */
+  findPrey() { const c = G.camera.position; let best = null, near = .2; if (Dog.b.root.visible && !Dog.prize && Dog.mode !== 'hunt') for (const r of Wild.rabbits) { const d = gap(r, Man.b); if (d > 48) continue; const a = Math.abs(turnGap(Cam.yaw, headingTo(c.x, c.z, r.x, r.z))) - (Dog.sees_ === r ? .22 : 0); if (a < near) { near = a; best = r; } } return this.prey = best; },
+  /* Orders the man gives. */
+  orders(dt) {
+    const c = Story.cmds, did = a => { Hud.flash(a); if (Story.onOrder) Story.onOrder(a); };
+    if (Man.frozen) return; if (c.has('call') && Input.hit('call') && Man.whistle()) { if (Dog.b.root.visible) Dog.order('follow'); did('call'); if (Story.onCall) Story.onCall(); }
+    if (Man.carrying === 'dog') return; if (c.has('go')) { this.findPrey(); if (Input.hit('one') || Input.hit('mouse1')) { if (this.prey) Dog.order('hunt', this.prey); else Dog.order('go', Cam.aim()); Man.b.hands('point'); Man.busy = Math.max(Man.busy, .01); this.pointing = .5; did('one'); Sound.swish(Man.x, Man.z); } } else this.prey = null;
+    if (c.has('bring') && Input.hit('two')) { Dog.order('bring'); did('two'); Sound.whistle(Man.x, Man.z, .7, [[0, 1319, .12], [.15, 1760, .2]]); }
+    if (c.has('stay') && (Input.hit('three') || Input.hit('mouse2'))) { Dog.order('stay'); did('three'); Sound.whistle(Man.x, Man.z, .6, [[0, 1319, .3]]); }
+    if (c.has('home') && Input.hit('home') && this.wayHome()) { Dog.order('home', Wild.home); did('home'); }
+    if (Input.is('pet') && Dog.canHug()) { Dog.hug(dt); did('pet'); } else Dog.hugT = 0;
+    if (Input.hit('pack') && Needs.on && !Story.noPack) { did('pack'); Camp.open(); }
+  },
+
+  step(dt) {
+    G.time += dt; U.uTime.value += dt; this.steps++;
+    if (this.state === 'play') {
+      Story.tick(dt); if (this.state !== 'play') return;
+      if (Story.cmds.has('swap') && Input.hit('swap') && !Man.frozen && !Dog.frozen && !Man.busy) Story.swap(this.as === 'man' ? 'dog' : 'man');
+      if (this.pointing > 0) { this.pointing -= dt; if (this.pointing <= 0 && Man.b.handsPose === 'point') Man.b.hands('easy'); }
+      if (this.as === 'man') { if (Man.b.root.visible) { Man.control(dt); this.orders(dt); } if (Dog.mode !== 'carried' && Dog.b.root.visible) Dog.think(dt); } else { Dog.control(dt); if (Man.auto) Man.auto(dt); else Man.steer(dt, 0, 0); }
+      Acts.update(dt, Story.who, this.as, Man.busy > 0 || Man.frozen && this.as === 'man' || Dog.frozen && this.as === 'dog');
+    } else if (this.state === 'title') this.titleStep(dt);
+    if (Dog.mode === 'carried') { const m = Man.b, d = Dog.b, s = Math.sin(m.yaw), c = Math.cos(m.yaw), pup = Dog.pup; d.x = m.x + s * (pup ? .3 : .44); d.z = m.z + c * (pup ? .3 : .44); d.y = m.y + (pup ? 1.02 : .72); d.yaw = m.yaw + Math.PI / 2; d.dangle = 1; d.speed = 0; d.strike(''); d.lookAt = pup ? null : Dog.headOf(m); }
+    Man.update(dt); Dog.update(dt); Little.update(dt); Flock.update(dt); Thieves.update(dt); Build.update(dt); if (this.state === 'play') { Clock.update(dt); Needs.update(dt); } Wild.update(dt);
+    if (this.state === 'play') { Build.peekInside(this.as === 'dog' ? Dog.b : Man.b, G.camera.position); Cam.update(dt, Story.who, this.as === 'dog' ? (Dog.pup ? 'pup' : 'dog') : Man.low ? 'low' : 'man'); } else Build.peekInside({ x: 0, z: 0 }, G.camera.position);
+  },
+  /* Everything that only matters for the picture and the sound. */
+  paint(dt) {
+    const c = G.camera, w = Cam.shotNow || this.state === 'title' ? c.position : Story.who; tmpV.set(w.x, groundY(w.x, w.z), w.z); if (Cam.shotNow || this.state === 'title') { const d = new V3(); c.getWorldDirection(d); tmpV.x += d.x * 9; tmpV.z += d.z * 9; }
+    const f = tmpV.clone(); G.grassAt.value.set(f.x + Math.sin(Cam.yaw) * 5, f.z + Math.cos(Cam.yaw) * 5); if (Cam.shotNow || this.state === 'title') G.grassAt.value.set(f.x, f.z);
+    const p = U.uPush.value; p[0].set(Man.b.x, Man.b.root.visible ? Man.b.y : -99, Man.b.z); p[1].set(Dog.b.x, Dog.b.root.visible ? Dog.b.y : -99, Dog.b.z); p[2].set(Little.b ? Little.b.x : 0, Little.b ? Little.b.y : -99, Little.b ? Little.b.z : 0);
+    Sky.update(dt, c, f); showPlants(c.position); FX.update(dt, c); Scent.pix = G.renderer.domElement.height / (2 * Math.tan(c.fov * Math.PI / 360)); Scent.update(dt, this.as === 'dog' && this.state === 'play', Dog.sniffing, Dog.b);
+    const dir = tmpV; c.getWorldDirection(dir); Sound.update(dt, c.position, Math.atan2(dir.x, dir.z), Build.den.inside);
+    if (this.state === 'play') { Hud.commands(this.commands()); Hud.update(dt, c, Story.who); Hud.touchUse(); $('dot').hidden = !(this.as === 'man' && Story.cmds.has('go') && !Cam.shotNow); $('dot').className = this.prey ? 'on' : ''; Hud.clock(Clock.on ? Clock.day : 0, Clock.on ? Clock.words() : '', Needs.on && !Cam.shotNow ? Needs.word() : ''); $('hurt').style.opacity = clamp(Man.hurt * .8 + (Man.hits >= 2 ? .16 : 0)).toFixed(2); }
+    G.renderer.render(G.scene, c);
+  },
+  last: 0,
+  frame(now) {
+    const raw = Math.min(.25, (now - this.last) / 1000 || .016); this.last = now; Input.poll(raw);
+    if (this.state === 'play' || this.state === 'title') { let left = this.held ? 0 : Math.min(raw, .1); while (left > 1e-4) { const dt = Math.min(left, .034); this.step(dt); left -= dt; Input.hits.clear(); Input.lookX = Input.lookY = 0; if (this.held) break; } this.paint(this.held ? 0 : raw); this.watchSpeed(raw); }
+    Input.done();
+  },
+};
+
+(function start() {
+  const bar = document.querySelector('#load i'), boot = Game.boot($('view'));
+  const next = () => {
+    let r; try { r = boot.next(); } catch (e) { console.error(e); const s = document.querySelector('#load span'); s.textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; s.parentNode.style.padding = '30px'; return; }
+    if (!r.done) { bar.style.transform = `scaleX(${r.value})`; setTimeout(next, 0); return; }
+    Game.title(); Game.step(.016); Game.paint(.016); const l = $('load'); l.style.opacity = 0; setTimeout(() => { l.hidden = true; }, 700);
+    if (!window.__still) { const loop = t => { Game.frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.__ready = true;
+  };
+  const saved = window.claude && window.claude.hot; if (saved && saved.snapshot) saved.snapshot(() => ({}));
+  setTimeout(next, 30);
+})();
