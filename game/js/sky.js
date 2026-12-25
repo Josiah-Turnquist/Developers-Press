@@ -226,7 +226,7 @@ const Sky = {
     this.season = season; this.hour = hour;
     this.goal = { ...SEASONS[season], ...HOURS[hour], aurora: 0, ...extra };
     this.from = this.now; this.t = 0; this.secs = secs;
-    if (!secs || !this.now) { this.t = 1; this.now = { ...this.goal }; this.apply(this.now); }
+    if (!secs || !this.now) { this.cut = true; this.t = 1; this.now = { ...this.goal }; this.apply(this.now); }
   },
   blend(a, b, t) {
     const o = {}, A = new THREE.Color(), B = new THREE.Color();
@@ -263,7 +263,9 @@ const Sky = {
     this.dome.position.copy(cam.position);
     const gust = this.now.wind + this.storm, o = this.offset;
     o.x += dt * (.5 + gust * 2.4 + this.storm * 3); o.z += dt * (.25 + gust * 1.1 + this.storm); o.y -= dt * (1.1 + this.storm * 1.5);
-    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = smooth(.0035, .0125, G.scene.fog.density);
+    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = Math.max(smooth(.0035, .0125, G.scene.fog.density), 1 - Math.exp(-(((G.scene.fog.density - this.now.fog) * 420) ** 2)));
+    // fresh snow settles on whoever stays out in it, and melts next to a fire or indoors
+    const w = Story.who, warm = Build.den.inside || (w && FX.heatAt(w.x, w.z) > .08), lie = warm ? 0 : part(.12, .8, F.uAmount.value) * part(.2, .6, this.now.snow), D = WEAR.uDust; D.value = this.cut ? lie : step(D.value, lie, dt * (lie > D.value ? .022 : warm ? .12 : .015)); this.cut = false;
     this.flakes.material.uniforms.uOffset.value.copy(o); this.leaves.material.uniforms.uOffset.value.set(o.x * .5, o.y * .7, o.z * .5);
     const pix = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     this.flakes.material.uniforms.uPix.value = this.leaves.material.uniforms.uPix.value = pix;

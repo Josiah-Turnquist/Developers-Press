@@ -19,9 +19,10 @@ const Story = {
     Build.gates.pen.set(true, true); Build.gates.corral.set(false, true); Build.span.set(false); Build.logWay.on = true; this.allow(); U.uDogEyes.value = 0; Sky.storm = 0; Sky.white = Sky.whiteGoal = 0; this.stormGoal = 0; this.eyesGoal = 0; Man.carrying = null; Man.frozen = Dog.frozen = false; Man.hits = 0; Man.b.lieGoal = 0; Man.auto = null; Dog.pose_ = ''; Dog.drag = 1; Dog.low = false; Dog.ears = []; Dog.frozenWiggle = false; Dog.noHug = false; Dog.prize = false; Dog.weak = false; Man.fixed = null; Man.gone = false; this.noTrail = false; this.noSmell = false; if (Dog.b) { Dog.b.dangle = 0; Dog.b.shutEyes = 0; Dog.b.root.visible = true; Dog.bite(null); } Man.b.root.visible = true; if ($('choice')) $('choice').hidden = true; Hud.asking = null; Maker.close();
   },
   *play(first) {
+    yield* Game.ready();
     for (;;) {
       const C = CHAPTERS[this.ch], sc = C.scenes[this.at];
-      if (first) { this.save(); Music.play(C.music || 'open'); yield* this.opening(C.title, C.line, C.card); }
+      if (first) { this.save(); Music.play(C.music || 'open'); if (C.card) yield* this.opening(C.title, C.line, C.card); }
       sc.set(this); this.save(); Hud.show(true); if (sc.music) Music.play(sc.music); this.until = null; yield .15; this.fadeTo(0, first ? 1.6 : 1); first = false;
       yield* this.rest(C); yield* this.out(1.6); this.ch++; this.at = 0; if (this.ch >= CHAPTERS.length) { Game.finish(); return; }
       this.clear(); first = true;

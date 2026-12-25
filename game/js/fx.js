@@ -53,7 +53,7 @@ const FX = {
     g.traverse(m => { m.castShadow = m.receiveShadow = true; }); const inside = o.den || Math.abs(y - groundY(x, z)) > .25 || !!floorAt(x, z), coals = new THREE.Mesh(shapeOnce('coals', () => new THREE.CircleGeometry(.40, 20).rotateX(-Math.PI / 2)), this.coalMat()); coals.position.y = inside ? .03 : .05; coals.scale.setScalar(o.size || 1); g.add(coals); let melt = null; if (!inside && o.ring !== false) { melt = new THREE.Mesh(this.bareSpot(x, y, z, 1.5 * (o.size || 1)), this.meltMat()); melt.renderOrder = 1; melt.receiveShadow = true; g.add(melt); }
     this.scene.add(g);
     const f = { x, y, z, node: g, size: o.size || 1, on: o.on !== false, heat: o.heat === undefined ? 1 : o.heat, level: 0, tick: 0, smoky: o.smoky !== false, coals, melt, gone: 0, seed: Math.random() * 50, bright: 50 * (o.power || 1), src: this.light({ x, y: y + .55 * (o.size || 1), z, power: 50 * (o.power || 1), reach: 26, flicker: .3, halo: 2.1 * (o.size || 1), level: 0 }) };
-    f.remove = () => { this.scene.remove(g); coals.material.dispose(); if (melt) { melt.geometry.dispose(); melt.material.dispose(); } this.drop(f.src); const i = this.fires.indexOf(f); if (i >= 0) this.fires.splice(i, 1); };
+    f.remove = keep => { this.scene.remove(g); if (!keep) coals.material.dispose(); if (melt) { melt.geometry.dispose(); melt.material.dispose(); } this.drop(f.src); const i = this.fires.indexOf(f); if (i >= 0) this.fires.splice(i, 1); };
     this.fires.push(f);
     return f;
   },

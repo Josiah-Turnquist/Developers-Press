@@ -24,6 +24,15 @@ const Game = {
     Input.init(view); Input.pause = () => Menu.pause(); Cam.look = this.options.look; Cam.flip = this.options.flip; Sound.level = this.options.sound; Sound.song = this.options.song;
     addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
   },
+  /* The bigger shapes that turn up later (the men, the wolves, a rabbit, a fire) are built once, while the screen is still black,
+     so nothing stands still when they first show up. */
+  *ready() {
+    if (this.isReady) return; this.isReady = true; const all = [], x = G.camera.position.x, z = G.camera.position.z;
+    for (const n of ['thief1', 'thief2', 'thief3']) { all.push(new Person(n)); yield; }
+    for (const n of [0, 1, 2]) { all.push(new DogBody('grown', Wolf.look(n))); yield; }
+    const hare = hareBody(), fire = FX.fire(x, groundY(x, z) - 30, z, { ring: true, logs: true }); G.scene.add(hare); for (const b of all) G.scene.add(b.root); yield;
+    const r = G.renderer; r.setRenderTarget(Lens.main); r.compile(G.scene, G.camera); r.setRenderTarget(null); hare.removeFromParent(); for (const b of all) b.root.removeFromParent(); fire.remove(true); this.spare = [hare, fire, ...all]; yield;   // kept, so what was made for them is kept too
+  },
   /* The narrow places a path can go through: the bridge and the fallen log. */
   ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); },
   size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); Lens.size(); },

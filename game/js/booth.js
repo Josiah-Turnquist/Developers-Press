@@ -9,19 +9,19 @@ const Booth = {
 
   /* One picture. only: what may be in it. from and at are points in the valley. turn: which way the light comes from. */
   snap({ only, from, at, fov = 24, w = 176, h = w, light = {}, back = null }) {
-    const r = G.renderer, scene = G.scene, S = 2, W = w * S, H = h * S, c = this.cam || (this.cam = new THREE.PerspectiveCamera(24, 1, .04, 90)), hid = [], dim = [], was = { now: Sky.now, t: Sky.t, storm: Sky.storm, white: Sky.white, dog: U.uDogEyes.value, trim: U.uTrim.value.clone() }, keep = new Set([...only, Sky.sun.target, Sky.close.target]);
+    const r = G.renderer, scene = G.scene, S = 2, W = w * S, H = h * S, c = this.cam || (this.cam = new THREE.PerspectiveCamera(24, 1, .04, 90)), hid = [], dim = [], was = { now: Sky.now, t: Sky.t, storm: Sky.storm, white: Sky.white, dog: U.uDogEyes.value, dust: WEAR.uDust.value, cut: Sky.cut, trim: U.uTrim.value.clone() }, keep = new Set([...only, Sky.sun.target, Sky.close.target]);
     const out = document.createElement('canvas'), big = document.createElement('canvas'); out.width = w; out.height = h; big.width = W; big.height = H;
     if (!this.sheet || this.sheet.width !== W || this.sheet.height !== H) { if (this.sheet) this.sheet.dispose(); this.sheet = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, type: THREE.UnsignedByteType }); }
     const bg = scene.background, clear = r.getClearColor(new THREE.Color()).clone(), alpha = r.getClearAlpha(), had = r.getRenderTarget();
     try {
       for (const k of scene.children) { if (k.isLight) { if (k !== Sky.sun && k !== Sky.hemi && k !== Sky.close) { dim.push([k, k.intensity]); k.intensity = 0; } } else if (!keep.has(k) && k.visible) { k.visible = false; hid.push(k); } }
-      Sky.now = { ...SEASONS.winter, ...HOURS.morning, ...this.LIGHT, ...light }; Sky.t = 1; Sky.storm = 0; Sky.white = 0; U.uDogEyes.value = 0; U.uTrim.value.set(0, 0, 0); Sky.apply(Sky.now);
+      Sky.now = { ...SEASONS.winter, ...HOURS.morning, ...this.LIGHT, ...light }; Sky.t = 1; Sky.storm = 0; Sky.white = 0; U.uDogEyes.value = WEAR.uDust.value = 0; U.uTrim.value.set(0, 0, 0); Sky.apply(Sky.now);
       c.fov = fov; c.aspect = w / h; c.updateProjectionMatrix(); c.position.set(...from); c.lookAt(...at); c.updateMatrixWorld(); const f = new V3(...at); Sky.update(0, c, f, f); for (const k of [Sky.dome, Sky.flakes, Sky.leaves]) if (k) k.visible = false;
       scene.background = null; r.setClearColor(0x000000, 0); r.setRenderTarget(this.sheet); r.clear(); r.render(scene, c);
       const px = new Uint8Array(W * H * 4); r.readRenderTargetPixels(this.sheet, 0, 0, W, H, px); const x = big.getContext('2d'), im = x.createImageData(W, H), d = im.data;
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = ((H - 1 - j) * W + i) * 4, b = (j * W + i) * 4, o = px[a + 3], k = o ? 255 / o : 0, R = px[a] * k, g = px[a + 1] * k, B = px[a + 2] * k, l = (R * .3 + g * .59 + B * .11) * .16; d[b] = R * .84 + l; d[b + 1] = g * .84 + l; d[b + 2] = B * .84 + l; d[b + 3] = o; } x.putImageData(im, 0, 0);
     } finally {
-      for (const k of hid) k.visible = true; for (const [k, v] of dim) k.intensity = v; scene.background = bg; r.setClearColor(clear, alpha); r.setRenderTarget(had); U.uTrim.value.copy(was.trim); U.uDogEyes.value = was.dog; Sky.now = was.now; Sky.t = was.t; Sky.storm = was.storm; Sky.white = was.white; Sky.apply(Sky.now); G.fresh = true;
+      for (const k of hid) k.visible = true; for (const [k, v] of dim) k.intensity = v; scene.background = bg; r.setClearColor(clear, alpha); r.setRenderTarget(had); U.uTrim.value.copy(was.trim); U.uDogEyes.value = was.dog; WEAR.uDust.value = was.dust; Sky.now = was.now; Sky.t = was.t; Sky.storm = was.storm; Sky.white = was.white; Sky.apply(Sky.now); Sky.cut = was.cut; G.fresh = true;
     }
     const x = out.getContext('2d'); if (back) { const g = x.createRadialGradient(w * .36, h * .24, 0, w * .5, h * .5, w * .82); back.forEach((q, i) => g.addColorStop(i / (back.length - 1), q)); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, w, h); return out;
   },
