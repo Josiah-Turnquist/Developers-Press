@@ -3,7 +3,7 @@
 
 const Game = {
   state: 'load', as: 'man', saved: null, steps: 0,
-  dogInfo: { name: 'Scout', sex: 'boy', coat: 'blueMerle', eyes: 'odd', spot: [0, 0, 0] },
+  dogInfo: { name: 'Scout', sex: 'boy', coat: 'blackTri', eyes: 'brown', spot: [0, 0, 0] },
   run: null, best: 0, held: false,
   options: { sound: .8, song: .7, look: 1, flip: false, detail: '', wolves: true, hints: '', learned: {} },
 

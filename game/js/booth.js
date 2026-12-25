@@ -49,9 +49,9 @@ const Booth = {
   /* The sun's compass direction that lights a face from its front left (or right). */
   sunFor(yaw, side) { return (180 - (yaw + side) * 180 / Math.PI + 720) % 360; },
   man(b = Man.b) {
-    const key = 'man ' + (Man.outfit || 'man'); if (this.kept[key]) return key; const was = { look: b.lookAt, seen: b.root.visible, stand: b.posed, hands: b.handsPose, speed: b.speed, hat: b.hat && b.hat.visible }; b.root.visible = true; b.speed = 0; if (b.hat) b.hat.visible = true;
+    const key = 'man ' + (Man.outfit || 'man') + (b.hat && !b.hat.visible ? ' no hat' : ''); if (this.kept[key]) return key; const was = { look: b.lookAt, seen: b.root.visible, stand: b.posed, hands: b.handsPose, speed: b.speed }; b.root.visible = true; b.speed = 0;
     const s = Math.sin(b.yaw), c = Math.cos(b.yaw), put = (l, u, f) => [b.x + c * l + s * f, b.y + u, b.z - s * l + c * f]; b.lookAt = new V3(...put(.5, 1.55, 2)); for (let i = 0; i < 40; i++) { b.stand('').hands('easy'); b.update(1 / 60); } b.root.updateMatrixWorld(true);
-    this.kept[key] = this.snap({ only: [b.root], from: put(.42, 1.71, 1.42), at: put(0, 1.655, .04), fov: 16.5, light: { sun: [this.sunFor(b.yaw, .75), 36] }, back: this.SKY }); b.lookAt = was.look; b.root.visible = was.seen; b.speed = was.speed; if (b.hat) b.hat.visible = was.hat; b.stand(was.stand || '').hands(was.hands || 'easy'); for (let i = 0; i < 4; i++) b.update(1 / 60); return key;
+    this.kept[key] = this.snap({ only: [b.root], from: put(.42, 1.71, 1.42), at: put(0, 1.655, .04), fov: 16.5, light: { sun: [this.sunFor(b.yaw, .75), 36] }, back: this.SKY }); b.lookAt = was.look; b.root.visible = was.seen; b.speed = was.speed; b.stand(was.stand || '').hands(was.hands || 'easy'); for (let i = 0; i < 4; i++) b.update(1 / 60); return key;
   },
 
   /* ---- things ---- */

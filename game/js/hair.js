@@ -71,19 +71,27 @@ const hairMat = tone => paint(new THREE.MeshLambertMaterial({ side: THREE.Double
   vSkinned: `{ vec3 sway = vec3(sin(uTime*2.1 + aRoot.z*9. + aHair.w*2.), 0., cos(uTime*1.7 + aRoot.y*8.))*uWind*.12;
     transformed += (uFlow + sway - vec3(0., uDroop, 0.))*hLen*hT*hT*(1.-hPress);
     vStrand = normalMatrix * mat3(skinMatrix) * (aComb*(1.-.2*hT) + aUp*hLift*(1.4-1.6*hT)); }`,
-  fHead: 'uniform sampler2D uStrands; uniform float uOld, uWetDog, uSnowy, uRootDark, uCurl; varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec3 vMore;',
+  fHead: 'uniform sampler2D uStrands; uniform float uOld, uWetDog, uSnowy, uRootDark, uCurl; varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec3 vMore; float strandLit;',
   fColor: `{ vec4 h = texture2D(uStrands, vec2((vTuft.x*.47+.5+floor(vTone.a*3.999))*.25, vTuft.y));
     float a = clamp((h.a-.42)/max(fwidth(h.a)*1.1, .07)+.5, 0., 1.); if (a < .08) discard;
     vec3 c = mix(vTone.rgb, vec3(.56,.55,.54), vMore.x*uOld); float pale = clamp(max(c.r, max(c.g, c.b))*1.15, 0., 1.)*(1.-uCurl*.8*step(vTone.a,.75));
     c *= mix(mix(uRootDark, .82, pale), 1.08, smoothstep(-.05, .7, vTuft.y))*mix(.58+.84*h.r, .84+.32*h.r, pale)*(.84+.32*fract(vTone.a*13.7))*(1.-uWetDog*.45);
     c = mix(c, vec3(.84,.88,.95), uSnowy*smoothstep(.15,.75,vMore.z)*smoothstep(.35,.8,vTuft.y)*step(.45,fract(vTone.a*5.3)));
-    diffuseColor = vec4(c, a); }`,
+    strandLit = h.r; diffuseColor = vec4(c, a); }`,
   fNormal: 'normal = normalize(vNormal);',
   fLight: `{ vec3 L = directLight.direction, V = normalize(vViewPosition), T = normalize(vStrand), sunC = directLight.color*RECIPROCAL_PI; float nl = dot(normal, L), tip = smoothstep(.1, 1., vTuft.y);
     float wrap = max(0., (nl+.5)/1.5) - max(0., nl), through = pow(max(dot(V, -L), 0.), 3.)*(1.-max(dot(normal, V), 0.));
     float glowy = clamp(diffuseColor.g*1.2, 0., 1.); reflectedLight.directDiffuse += sunC*diffuseColor.rgb*(wrap*(.42+.4*glowy) + through*tip*2.2);
     float along = dot(T, normalize(L+V)), shine = pow(max(1.-along*along, 0.), 22.)*(.5+.5*nl)*vMore.y*(1.+uWetDog);
-    reflectedLight.directDiffuse += mix(sunC, vec3(dot(sunC, vec3(.333))), .55)*(diffuseColor.rgb*.9+.035)*shine; }`,
+    reflectedLight.directDiffuse += mix(sunC, vec3(dot(sunC, vec3(.333))), .55)*(diffuseColor.rgb*.9+.035)*shine;
+    // hair also mirrors a little of the sky, which is what gives a black coat its shape
+    float own = 2.*strandLit*(.7 + .6*fract(vTone.a*13.7))*smoothstep(-.1, .55, vTuft.y), deep = 1.-smoothstep(.03, .30, max(diffuseColor.r, diffuseColor.g));
+    reflectedLight.directDiffuse += sunC*vec3(1.,.95,.90)*pow(max(1.-along*along, 0.), 14.)*max(0., (nl+.25)/1.25)*own*deep*vMore.y*.085;
+    #if NUM_HEMI_LIGHTS > 0
+      vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float open = .5+.5*dot(normal, up), lie = dot(T, normalize(up+V)), band = pow(max(1.-lie*lie, 0.), 5.), edge = pow(1.-max(dot(normal, V), 0.), 3.);
+      reflectedLight.indirectDiffuse += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, open)*RECIPROCAL_PI*(.2 + band*open + edge)*own*vMore.y*mix(.05, .12, deep);
+    #endif
+  }`,
 });
 function hairMesh(geo, tone, skin) {
   const m = new THREE.SkinnedMesh(geo, hairMat(tone)); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.bind(skin.skeleton, skin.bindMatrix); m.tone = tone; return m;

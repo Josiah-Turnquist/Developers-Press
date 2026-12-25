@@ -64,7 +64,7 @@ const DOG = {
     eye: { at: [.0352, .6970, .4080], r: .0138, yaw: .46, pitch: .02, roll: .02 },
     nose: { at: [0, .6680, .5095], k: 1 },
     // landmarks the coat pattern is painted around
-    mark: { neckA: [0, .52, .215], neckB: [0, .652, .318], bib: [0, .455, .285, .125], cheek: [[.036, .650, .412], [.061, .676, .338], .034], brow: [.0225, .7385, .4065, .0145], fSock: .165, hSock: .105, fTan: .250, hTan: .20, lip: [.6345, -.02, .384, .48], blazeEnd: .345, front: .466, chinY: .640 },
+    mark: { neckA: [0, .52, .215], neckB: [0, .652, .318], bib: [0, .455, .285, .125], cheek: [[.036, .650, .412], [.061, .676, .338], .034], brow: [.0225, .7375, .4125, .0148], fSock: .165, hSock: .105, fTan: .250, hTan: .20, lip: [.6345, -.02, .384, .48], blazeEnd: .345, front: .466, chinY: .640 },
     fur: { back: .046, ruff: .080, bib: .078, rump: .070, belly: .056, legBack: .040, leg: .0115, paw: .0058, skull: .0150, cheek: .036, muzzle: .0062, ear: .0150, tail: .058, breech: .078, lift: 1, many: 1 },
   },
   pup: {
@@ -118,7 +118,7 @@ const DOG = {
     ear: { root: [.0415, .373, .134], line: [[-.004, -.010, 0, .0195], [.012, .008, -.003, .0235], [.0235, .0135, .002, .0235], [.034, .006, .011, .0210], [.0415, -.012, .0195, .0170], [.0450, -.031, .0250, .0110], [.0455, -.048, .0270, .0030]], wide: [[.50, -.16, -.85], [.66, -.06, -.75]], cup: .30, thick: .0036 },
     eye: { at: [.0268, .3345, .2016], r: .0127, yaw: .38, pitch: .02, roll: -.13 },
     nose: { at: [0, .3168, .2372], k: .64 },
-    mark: { neckA: [0, .235, .095], neckB: [0, .305, .138], bib: [0, .212, .120, .064], cheek: [[.0255, .306, .194], [.0440, .322, .150], .0225], brow: [.0180, .3675, .1965, .0102], fSock: .075, hSock: .05, fTan: .110, hTan: .092, lip: [.2975, -.02, .180, .22], blazeEnd: .146, front: .2110, chinY: .300 },
+    mark: { neckA: [0, .235, .095], neckB: [0, .305, .138], bib: [0, .212, .120, .064], cheek: [[.0290, .309, .193], [.0455, .325, .152], .0265], brow: [.0178, .3630, .2085, .0108], fSock: .075, hSock: .05, fTan: .110, hTan: .092, lip: [.2975, -.02, .180, .22], blazeEnd: .146, front: .2110, chinY: .300 },
     fur: { back: .021, ruff: .025, bib: .026, rump: .024, belly: .021, legBack: .014, leg: .0105, paw: .0052, skull: .0110, cheek: .0165, muzzle: .0046, ear: .0100, tail: .030, breech: .023, lift: 1.5, many: 3.1 },
   },
 };
@@ -245,7 +245,7 @@ const HARD = { 20: 0x26211f, 21: 0x24100f, 22: 0xe8dfca };
 /* The finished look for one coat: colored skin and colored fur. Kept, so three wolves share one. */
 function dressDog(plan, look) {
   const key = JSON.stringify([look.coat, look.spot || 0]); plan.looks = plan.looks || {}; if (plan.looks[key]) return plan.looks[key];
-  const { skin, roots, under } = modelDog(plan), c = COATS[look.coat] || COATS.blueMerle, o = { base: linear(c.base), patch: linear(c.patch), tan: linear(c.tan), merle: c.merle, plain: c.plain, spot: look.spot || [0, 0, 0] }, col = new THREE.Color(), n = skin.count, sc = new Float32Array(n * 3);
+  const { skin, roots, under } = modelDog(plan), c = COATS[look.coat] || COATS.blackTri, o = { base: linear(c.base), patch: linear(c.patch), tan: linear(c.tan), merle: c.merle, plain: c.plain, spot: look.spot || [0, 0, 0] }, col = new THREE.Color(), n = skin.count, sc = new Float32Array(n * 3);
   for (let v = 0; v < n; v++) { const p = skin.part[v]; if (HARD[p]) col.set(HARD[p]); else { coatAt(o, plan, p, skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2], skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2], col); col.multiplyScalar(p === 4 || p === 8 || p === 10 ? .72 : .55); } sc[v * 3] = col.r; sc[v * 3 + 1] = col.g; sc[v * 3 + 2] = col.b; }
   const tone = new Float32Array(roots.n * 3), more = new Float32Array(roots.n * 4);
   roots.list.forEach((h, i) => { const age = coatAt(o, plan, h.part, h.x, h.y, h.z, h.n.x, h.n.y, h.n.z, col), u = under(h.x, h.y, h.z, h.len); tone.set([col.r, col.g, col.b], i * 3); more.set([age, u[0], u[1], h.shine], i * 4); });
@@ -276,7 +276,7 @@ const tongueShape = () => shapeOnce('tongue', () => {
 
 class DogBody extends Beast {
   constructor(stage, look) {
-    const plan = DOG[look.coat === 'wolf' ? 'wolf' : stage], coat = COATS[look.coat] || COATS.blueMerle, dress = dressDog(plan, look);
+    const plan = DOG[look.coat === 'wolf' ? 'wolf' : stage], coat = COATS[look.coat] || COATS.blackTri, dress = dressDog(plan, look);
     const tone = hairTone(), skinMat = paint(new THREE.MeshLambertMaterial({ vertexColors: true }), {
       key: 'dogskin', uniforms: tone, vHead: 'varying vec3 vRest;', vPlace: 'vRest = position;', fHead: 'uniform float uWetDog; varying vec3 vRest;',
       fColor: 'diffuseColor.rgb *= (.82 + .36*softNoise(vRest.xz*420. + vRest.y*150.))*(1.-uWetDog*.4);',

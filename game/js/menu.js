@@ -131,7 +131,7 @@ const Menu = {
 /* Make your dog: name, boy or girl, coat and eyes. The pup on the porch changes as you pick. */
 const Maker = {
   open_: false, NAMES: ['Boone', 'Juniper', 'Huck', 'Birdie', 'Scout', 'Moose', 'Tilly', 'Banjo', 'Willa', 'Rooster', 'Hazel', 'Otis', 'Pepper', 'Gus', 'Clover', 'Waylon'],
-  COATS: { blueMerle: ['Blue merle', '#97a3b2', '#25272e', '#b26a38'], redMerle: ['Red merle', '#d5ad8f', '#7d3c24', '#c98a55'], blackTri: ['Black tri', '#202127', '#202127', '#b8683a'], redTri: ['Red tri', '#7d3a22', '#7d3a22', '#cf9560'] },
+  COATS: { blackTri: ['Black tri', '#202127', '#202127', '#b8683a'], blueMerle: ['Blue merle', '#97a3b2', '#25272e', '#b26a38'], redMerle: ['Red merle', '#d5ad8f', '#7d3c24', '#c98a55'], redTri: ['Red tri', '#7d3a22', '#7d3a22', '#cf9560'] },
   IRIS: { brown: ['Brown', '#6f4423', '#6f4423'], blue: ['Blue', '#8cc8f0', '#8cc8f0'], odd: ['One of each', '#8cc8f0', '#6f4423'], amber: ['Amber', '#d0963a', '#d0963a'] },
   /* A small drawing of a head in one coat. */
   head(k) {
