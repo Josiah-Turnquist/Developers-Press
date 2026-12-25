@@ -77,7 +77,7 @@ const Lens = {
         #ifdef CORNER
           { float z = min(farOf(vUv)/80., 1.); vec2 g = vUv/uHalf - .5, f = fract(g), b = (floor(g)+.5)*uHalf; float s = 0., w = 0.;
             for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1. : 0., i > 1 ? 1. : 0.); vec4 q = texture2D(tCorner, b+o*uHalf); vec2 k2 = mix(1.-f, f, o); float k = k2.x*k2.y/(.0004+abs(un(q.gb)-z)); s += q.r*k; w += k; }
-            float open = s/max(w,1e-6); open = mix(1., open, uShade*(1.-.45*smoothstep(.72,.97,dot(c,vec3(.33))))); c *= mix(uCorner, vec3(1.), open); }
+            float open = s/max(w,1e-6); open = mix(1., open, uShade*(1.-.45*smoothstep(.72,.97,dot(c,vec3(.33))))*mix(.28, 1., smoothstep(.7, 4.2, z*80.))); c *= mix(uCorner, vec3(1.), open); }
         #endif
         #ifdef SOFT
           { vec4 q = texture2D(tSoft, vUv); float own = smoothstep(.35, 1.3, blurOf(farOf(vUv))*step(uFocus, farOf(vUv))); c = mix(c, q.rgb, max(q.a, own)); }

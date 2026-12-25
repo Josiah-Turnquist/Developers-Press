@@ -1,6 +1,18 @@
 'use strict';
 /* The dog: what he decides to do on his own, how he takes commands, and what happens when you play as him. */
 
+/* Where the man's palms go when he touches a dog, so they really land on him.
+   pet: one hand strokes from his head down his neck. hug: both arms around him. carry: a forearm under his chest and one under his belly. */
+function handsOn(b, as) {
+  const kept = b.palms || (b.palms = {}); if (kept[as]) return kept[as];
+  const k = b.size / .94, at = (bone, x, y, z) => { const B = b.bone[bone]; B.updateWorldMatrix(true, false); return new V3(x * k, y * k, z * k).applyMatrix4(B.matrixWorld); }, near = () => { const m = Man.b; return (m.x - b.x) * Math.cos(b.yaw) - (m.z - b.z) * Math.sin(b.yaw) < 0 ? -1 : 1; };
+  const T = { as, out: .5 };
+  if (as === 'pet') { T.R = () => { const s = .5 - .5 * Math.cos(G.time * 2.7), p = at('head', 0, .098, -.030).lerp(at('chest', near() * .05, .190, .060), s); p.y += .035 * Math.sin(s * Math.PI) * k; return p; }; T.L = () => at('chest', near() * .150, .020, .045); }
+  if (as === 'hug') { T.R = () => at('chest', -near() * .10, .150, -.030); T.L = () => at('chest', -near() * .07, -.045, .165); T.out = .9; }
+  if (as === 'carry') { T.L = () => at('chest', -near() * .10, -.150, .020); T.R = () => at('pelvis', -near() * .10, -.135, .060); T.out = .15; }
+  return kept[as] = T;
+}
+
 const Dog = {
   b: null, x: 0, z: 0, stage: 'grown', size: 1, trust: 45, mode: 'follow', t: 0, spot: null, frozen: false, hop: 0, tired: 0, paw: 1, scared: 0, happy: 0,
   off: { side: 1.1, ahead: -.7 }, next: 0, idle: 'look', idleT: 0, stuck: 0, dodge: 0, dodgeT: 0, dodgeWay: 1, sniffing: 0, barked: -9, pant: 0, load: null, then: null, called: 0, low: false, voice: 0,
@@ -109,9 +121,9 @@ const Dog = {
   /* Kneel down with him. It warms you both and he likes it. */
   canHug() { const b = this.b; return b.root.visible && Man.b.root.visible && ['follow', 'stay', 'hide', 'task', 'lap'].includes(this.mode) && !this.noHug && Man.carrying !== 'dog' && !Man.fixed && gap(b, Man.b) < 1.9 && Man.b.speed < 1.6; },
   hug(dt) {
-    const m = Man.b, b = this.b, cold = Needs.on && Needs.chill(m.x, m.z) > .25; Needs.holding = this.heldAt = G.time; Man.busy = .14; Man.pose('kneel', cold && gap(m, b) < 1 ? 'hug' : 'pet'); m.lookAt = this.headOf(b); Man.face(b.x, b.z, dt, 8); this.petted(dt); this.trust = Math.min(100, this.trust + dt * .7); this.hugT = (this.hugT || 0) + dt;
+    const m = Man.b, b = this.b, cold = Needs.on && Needs.chill(m.x, m.z) > .25; Needs.holding = this.heldAt = G.time; Man.busy = .14; Man.pose('kneel', cold && gap(m, b) < 1 ? 'hug' : 'pet'); m.lookAt = this.headOf(b); m.touch = handsOn(b, cold && gap(m, b) < 1 ? 'hug' : 'pet'); Man.face(b.x, b.z, dt, 8); this.petted(dt); this.trust = Math.min(100, this.trust + dt * .7); this.hugT = (this.hugT || 0) + dt;
     if (this.pup && cold && gap(m, b) < .8 && this.mode !== 'lap') { this.nested = true; this.set('lap', { ahead: .27, up: .66, left: 0, turn: 1.3, pose: 'lie' }); Sound.cloth(b.x, b.z); }   // a pup fits inside the coat
-    if (gap(m, b) > (this.pup ? .7 : .95) && this.mode !== 'lap') { const a = headingTo(m.x, m.z, b.x, b.z); walkTo(m, m.x + Math.sin(a) * dt * 1.5, m.z + Math.cos(a) * dt * 1.5, .2, { climb: .6, wade: .4 }); } if (this.mode === 'follow') { b.lookAt = this.headOf(m); this.face(m.x, m.z, dt, 4); this.halt(dt); if (b.posed !== 'sit' && !this.old) b.strike('sit'); this.still_ = .3; }
+    if (gap(m, b) > (this.pup ? .6 : cold ? .62 : .84) && this.mode !== 'lap') { const a = headingTo(m.x, m.z, b.x, b.z); walkTo(m, m.x + Math.sin(a) * dt * 1.5, m.z + Math.cos(a) * dt * 1.5, .2, { climb: .6, wade: .4 }); } if (this.mode === 'follow') { b.lookAt = this.headOf(m); this.face(m.x, m.z, dt, 4); this.halt(dt); if (b.posed !== 'sit' && !this.old) b.strike('sit'); this.still_ = .3; }
     if (this.mode === 'hide') { this.scared -= dt * .8; this.calm = (this.calm || 0) + dt; if (this.calm > 1.7) { this.calm = 0; this.scared = 0; this.set('follow'); } }
   },
   headOf(p) { return this.eyes_ = (this.eyes_ || new V3()).set(p.x, (p === Man.b ? Man.headY() : p.y + .5) - .05, p.z); },

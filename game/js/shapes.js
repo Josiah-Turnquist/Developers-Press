@@ -33,6 +33,10 @@ function prepBlob(b, softness) {
   return B;
 }
 
+/* How far a point is from a pile of blobs, without building it. Used to lay straps and cloth on a body. */
+function gapTo(blobs, soft) {
+  const B = blobs.map(b => prepBlob(b, soft)); return (x, y, z) => { let d = 1e3; const mx = Math.abs(x); for (const b of B) { const e = rodGap(b.both ? (b.ax >= 0 ? mx : -mx) : x, y, z, b); if (e > d + b.k) continue; const h = b.k > 0 ? Math.max(b.k - Math.abs(d - e), 0) / b.k : 0; d = Math.min(d, e) - h * h * b.k * .25; } return d; };
+}
 /* blobs -> { position, normal, index, skinIndex, skinWeight, part } */
 function sculpt(blobs, o) {
   const all = blobs.map(b => prepBlob(b, o.soft === undefined ? .035 : o.soft)), B = all.filter(b => !b.cut), cuts = all.filter(b => b.cut), cell = o.cell, bumps = o.bumps;
@@ -42,22 +46,30 @@ function sculpt(blobs, o) {
     if (b.both && i === 0) { lo[0] = Math.min(lo[0], -b.hi[0]); hi[0] = Math.max(hi[0], -b.lo[0]); }
   }
   const pad = cell * 2.2 + (o.pad || .02), n = [0, 1, 2].map(i => { lo[i] -= pad; hi[i] += pad; return Math.ceil((hi[i] - lo[i]) / cell) + 1; }), [nx, ny, nz] = n;
-  const field = (x, y, z) => {
+  /* How far a point is from the clay (minus means inside), looking only at the blobs in the two lists. */
+  const measure = (x, y, z, L, C) => {
     let d = 1e3; const mx = Math.abs(x);
-    for (const b of B) {
-      const px = b.both ? (b.ax >= 0 ? mx : -mx) : x, far2 = Math.sqrt((px - b.cx) ** 2 + (y - b.cy) ** 2 + (z - b.cz) ** 2) - b.reach;
-      if (far2 > d + b.k) continue;
-      const e = rodGap(px, y, z, b), h = b.k > 0 ? Math.max(b.k - Math.abs(d - e), 0) / b.k : 0;
-      d = Math.min(d, e) - h * h * b.k * .25;
+    for (let i = 0; i < L.length; i++) {
+      const b = L[i], px = b.both ? (b.ax >= 0 ? mx : -mx) : x, e = rodGap(px, y, z, b); if (e > d + b.k) continue;
+      const h = b.k > 0 ? Math.max(b.k - Math.abs(d - e), 0) / b.k : 0; d = Math.min(d, e) - h * h * b.k * .25;
     }
-    for (const b of cuts) {
-      const px = b.both ? (b.ax >= 0 ? mx : -mx) : x, e = -rodGap(px, y, z, b); if (e < d - b.k) continue;
+    for (let i = 0; i < C.length; i++) {
+      const b = C[i], px = b.both ? (b.ax >= 0 ? mx : -mx) : x, e = -rodGap(px, y, z, b); if (e < d - b.k) continue;
       const h = b.k > 0 ? Math.max(b.k - Math.abs(d - e), 0) / b.k : 0; d = Math.max(d, e) + h * h * b.k * .25;
     }
-    return bumps ? d - bumps(x, y, z) : d;
+    return bumps && d < .05 && d > -.05 ? d - bumps(x, y, z) : d;
   };
-  const F = new Float32Array(nx * ny * nz);
-  for (let k = 0, q = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) F[q] = field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  /* The space is cut into little blocks. Each block remembers which blobs are close enough to matter, and blocks that are all air or all clay are skipped. */
+  const S4 = 4, mx = Math.ceil(nx / S4), my = Math.ceil(ny / S4), mz = Math.ceil(nz / S4), near = new Array(mx * my * mz), half = cell * (S4 * .5 + 1.6) * 1.7321, K = Math.max(...all.map(b => b.k)), F = new Float32Array(nx * ny * nz), rough = bumps ? .025 : 0, G_ = new Float64Array(all.length);
+  for (const b of all) b.pull = b.thin ? Math.max(1, b.ts + 1) : 1;
+  for (let k = 0, q = 0; k < mz; k++) for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++, q++) {
+    const x = lo[0] + (i * S4 + S4 * .5 - .5) * cell, y = lo[1] + (j * S4 + S4 * .5 - .5) * cell, z = lo[2] + (k * S4 + S4 * .5 - .5) * cell, ax = Math.abs(x); let least = 1e9, low = 1e9;
+    B.forEach((b, v) => { const d = G_[v] = rodGap(b.both ? (b.ax >= 0 ? ax : -ax) : x, y, z, b), r = half * b.pull; if (d + r < least) least = d + r; if (d - r < low) low = d - r; });
+    const L = B.filter((b, v) => G_[v] - half * b.pull < least + K * 2.5), C = cuts.filter(b => rodGap(b.both ? (b.ax >= 0 ? ax : -ax) : x, y, z, b) - half * b.pull < K + rough + Math.max(0, -low)); near[q] = [L, C];
+    const air = low > K * .6 + rough + cell, clay = !C.length && least < -rough - cell, i1 = Math.min(nx, i * S4 + S4), j1 = Math.min(ny, j * S4 + S4), k1 = Math.min(nz, k * S4 + S4);
+    for (let c = k * S4; c < k1; c++) for (let b = j * S4; b < j1; b++) for (let a = i * S4, w = (c * ny + b) * nx + a; a < i1; a++, w++) F[w] = air ? 1 : clay ? -1 : measure(lo[0] + a * cell, lo[1] + b * cell, lo[2] + c * cell, L, C);
+  }
+  const field = (x, y, z) => { const i = Math.round((x - lo[0]) / cell), j = Math.round((y - lo[1]) / cell), k = Math.round((z - lo[2]) / cell); if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return measure(x, y, z, B, cuts); const q = near[((k >> 2) * my + (j >> 2)) * mx + (i >> 2)]; return measure(x, y, z, q[0], q[1]); };
 
   const at = new Int32Array(nx * ny * nz).fill(-1), P = [], sy = nx, sz = nx * ny;
   const EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], g = new Float32Array(8);
@@ -86,8 +98,8 @@ function sculpt(blobs, o) {
   for (let v = 0; v < count; v++) {
     let x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], gx, gy, gz;
     for (let pass = 0; pass < 2; pass++) {
-      gx = field(x + e, y, z) - field(x - e, y, z); gy = field(x, y + e, z) - field(x, y - e, z); gz = field(x, y, z + e) - field(x, y, z - e);
-      const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
+      const a = field(x + e, y - e, z - e), b = field(x - e, y - e, z + e), c = field(x - e, y + e, z - e), d = field(x + e, y + e, z + e);
+      gx = a - b - c + d; gy = c + d - a - b; gz = b + d - a - c; const l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; gx /= l; gy /= l; gz /= l;
       if (pass === 0) { const d = clamp(field(x, y, z), -cell, cell); x -= gx * d; y -= gy * d; z -= gz * d; }
     }
     P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 3] = gx; N[v * 3 + 1] = gy; N[v * 3 + 2] = gz;

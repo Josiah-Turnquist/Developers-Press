@@ -116,7 +116,7 @@ const Wild = {
   light() { const p = Story.by(Man.b, 1.3); if (Pack.wood < 3) { Hud.pop('A fire takes 3 wood'); return null; } if (Build.den.inside || floorAt(p.x, p.z) || waterDepth(p.x, p.z) > .02) { Hud.pop('Not here'); return null; } Pack.wood -= 3; Man.act(1.2, 'kneel', 'warm'); Sound.strike(p.x, p.z); this.home = p; if (Story.onFire) Story.onFire(p); return this.addFire(p.x, p.z, { fuel: 5 }); },
 
   /* ---- the axe ---- */
-  swing(dt, at) { Man.tool('axe'); Man.busy = .12; if (at) Man.face(at.x, at.z, dt, 9); this.chop += dt; const u = this.chop % .58; Man.pose(u < .34 ? '' : 'bend', u < .34 ? 'up' : 'down'); if (Man.held) Man.held.up = u < .34 ? lerp(-.3, 2.3, smooth(0, .3, u)) : lerp(2.3, -.45, smooth(.34, .44, u)); if (u >= .43 && !this.hitAt) { this.hitAt = 1; const q = at || Story.by(Man.b, .8); Sound.chop(q.x, q.z); FX.chips(q.x, groundY(q.x, q.z) + .35, q.z, 0x9a7448, 6); } if (u < .3) this.hitAt = 0; this.swung = G.time; },
+  swing(dt, at) { Man.tool('axe'); Man.busy = .12; if (at) Man.face(at.x, at.z, dt, 9); this.chop += dt; const u = this.chop % .58; Man.pose(u < .34 ? '' : 'bend', u < .34 ? 'up' : 'down'); if (Man.held) Man.held.two = -.25; if (Man.held) Man.held.up = u < .34 ? lerp(-.3, 2.3, smooth(0, .3, u)) : lerp(2.3, -.45, smooth(.34, .44, u)); if (u >= .43 && !this.hitAt) { this.hitAt = 1; const q = at || Story.by(Man.b, .8); Sound.chop(q.x, q.z); FX.chips(q.x, groundY(q.x, q.z) + .35, q.z, 0x9a7448, 6); } if (u < .3) this.hitAt = 0; this.swung = G.time; },
 
   /* ---- fishing through the ice ---- */
   HOLES: [{ x: 78, z: -176 }, { x: 72.5, z: -180 }, { x: 212, z: riverZ(212) }, { x: 246, z: riverZ(246) }, { x: -58, z: 212 }],

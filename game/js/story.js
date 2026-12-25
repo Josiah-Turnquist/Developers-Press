@@ -137,7 +137,7 @@ const Story = {
   /* Kneel down and pet him for a bit. */
   *pet(secs = 1.6, arms = 'pet') {
     const m = Man.b, d = Dog.b; this.freeze(); const mode = Dog.mode; Dog.set('task', { pose: Dog.old ? '' : 'sit', look: () => Dog.headOf(m), face: m }); Dog.frozenWiggle = true; let t = 0;
-    yield dt => { Man.face(d.x, d.z, dt, 9); if (gap(m, d) < .72) { m.x += (m.x - d.x) * dt; m.z += (m.z - d.z) * dt; } if (gap(m, d) > 1.05) { const a = headingTo(m.x, m.z, d.x, d.z); m.x += Math.sin(a) * dt * 1.6; m.z += Math.cos(a) * dt * 1.6; } Man.pose('kneel', arms); Needs.holding = G.time; m.lookAt = Dog.headOf(d); Dog.petted(dt); t += dt; return t > secs; };
+    yield dt => { Man.face(d.x, d.z, dt, 9); if (gap(m, d) < (arms === 'hug' ? .5 : .66)) { m.x += (m.x - d.x) * dt; m.z += (m.z - d.z) * dt; } if (gap(m, d) > (arms === 'hug' ? .64 : .84)) { const a = headingTo(m.x, m.z, d.x, d.z); m.x += Math.sin(a) * dt * 1.6; m.z += Math.cos(a) * dt * 1.6; } Man.pose('kneel', arms); m.touch = handsOn(d, arms); Needs.holding = G.time; m.lookAt = Dog.headOf(d); Dog.petted(dt); t += dt; return t > secs; };
     Dog.trust = Math.min(100, Dog.trust + 2); Dog.frozenWiggle = false; Man.pose(); m.lookAt = null; Dog.set(mode === 'stay' ? 'stay' : 'follow', mode === 'stay' ? { x: d.x, z: d.z } : null); if (mode === 'stay') Dog.patience = 1e9; this.freeze(false);
   },
 };
@@ -153,7 +153,7 @@ const Little = {
   send(x, z, secs = 9) { this.goal = { x, z }; this.t = secs; this.b.strike(''); },
   update(dt) {
     const b = this.b; if (!b) return; this.t -= dt; const D = Dog.b, o = this.held;
-    if (o && o.up !== undefined) { const m = Man.b, q = Story.by(m, o.ahead, o.left); b.x = q.x; b.z = q.z; b.y = m.y + o.up; b.yaw = m.yaw + o.turn; b.speed = b.turning = 0; b.dangle = o.dangle; if (b.posed !== o.pose) b.strike(o.pose); b.update(dt); return; } b.dangle = 0;
+    if (o && o.up !== undefined) { const m = Man.b, q = Story.by(m, o.ahead, o.left); b.x = q.x; b.z = q.z; b.y = m.y + o.up; b.yaw = m.yaw + o.turn; b.speed = b.turning = 0; b.dangle = o.dangle; if (b.posed !== o.pose) b.strike(o.pose); b.update(dt); if (['carry', 'hug', 'pet'].includes(m.handsPose)) m.touch = handsOn(b, m.handsPose); return; } b.dangle = 0;
     if (!this.held) { if (this.t < 0) { this.t = rand(.8, 2.6); const r = Math.random(), who = r < .55 ? D : Man.b, a = rand(TAU), q = r < .3 ? .55 : rand(1, 4.5); this.goal = { x: who.x + Math.sin(a) * q, z: who.z + Math.cos(a) * q }; if (r > .9) { b.barkKick = 1; Sound.bark(b.x, b.z, .42, .55); } b.strike(r < .12 ? 'bow' : ''); }
       const d = far(b.x, b.z, this.goal.x, this.goal.z), v = d < .3 ? 0 : Math.min(4.6, .8 + d * 1.6), tn = clamp(turnGap(b.yaw, headingTo(b.x, b.z, this.goal.x, this.goal.z)) * 8, -7, 7); if (v) b.yaw += tn * dt; b.turning = v ? tn * .4 : 0; b.speed += (v * clamp(Math.cos(tn / 8) * 1.1, .1, 1) - b.speed) * ease(7, dt); if (b.speed < .05) b.speed = 0; if (b.speed) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .12, { climb: .5, small: true }); }
     const g = groundY(b.x, b.z); b.y += (g - b.y) * ease(16, dt); b.update(dt);

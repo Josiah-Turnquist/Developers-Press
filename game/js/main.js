@@ -85,7 +85,7 @@ const Game = {
       Acts.update(dt, Story.who, this.as, Man.busy > 0 || Man.frozen && this.as === 'man' || Dog.frozen && this.as === 'dog');
     } else if (this.state === 'title') this.titleStep(dt);
     if (Dog.mode === 'lap') { const m = Man.b, d = Dog.b, o = Dog.spot || {}, q = Story.by(m, o.ahead === undefined ? .3 : o.ahead, o.left || 0); d.x = q.x; d.z = q.z; d.y = m.y + (o.up === undefined ? .3 : o.up); d.yaw = m.yaw + (o.turn === undefined ? 1.4 : o.turn); d.speed = 0; if (d.posed !== (o.pose || 'sleep')) d.strike(o.pose || 'sleep'); }
-    if (Dog.mode === 'carried') { const m = Man.b, d = Dog.b, s = Math.sin(m.yaw), c = Math.cos(m.yaw), pup = Dog.pup; d.x = m.x + s * (pup ? .3 : .44); d.z = m.z + c * (pup ? .3 : .44); d.y = m.y + (pup ? 1.02 : .72); d.yaw = m.yaw + Math.PI / 2; d.dangle = 1; d.speed = 0; d.strike(''); d.lookAt = pup ? null : Dog.headOf(m); }
+    if (Dog.mode === 'carried') { const m = Man.b, d = Dog.b, s = Math.sin(m.yaw), c = Math.cos(m.yaw), pup = Dog.pup; d.x = m.x + s * (pup ? .27 : .37); d.z = m.z + c * (pup ? .27 : .37); d.y = m.y + (pup ? 1.02 : .62); m.touch = handsOn(d, 'carry'); d.yaw = m.yaw + Math.PI / 2; d.dangle = 1; d.speed = 0; d.strike(''); d.lookAt = pup ? null : Dog.headOf(m); }
     Man.update(dt); Dog.update(dt); Little.update(dt); Flock.update(dt); Thieves.update(dt); Build.update(dt); if (this.state === 'play') { Clock.update(dt); Needs.update(dt); } Wild.update(dt);
     if (this.state === 'play') { Build.peekInside(this.as === 'dog' ? Dog.b : Man.b, G.camera.position); Cam.update(dt, Story.who, this.as === 'dog' ? (Dog.pup ? 'pup' : 'dog') : Man.low ? 'low' : 'man'); } else Build.peekInside({ x: 0, z: 0 }, G.camera.position);
   },

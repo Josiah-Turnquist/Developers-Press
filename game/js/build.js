@@ -98,7 +98,7 @@ const Build = {
   /* Switch between the home and what the men left of it. */
   burn(on) { if (!this.cabin) return; this.cabin.visible = !on; this.ruin.visible = on; this.porchLamp.visible = !on; },
   /* A lantern on a hook. */
-  lamp(x, y, z) { const m = new THREE.Mesh(shapeOnce('lantern', lanternShape), plainMat({})); m.position.set(x, y, z); this.all.add(m); return m; },
+  lamp(x, y, z) { const m = new THREE.Mesh(shapeOnce('lantern', lanternShape), wearMat({ twoSided: 1 })); m.position.set(x, y, z); this.all.add(m); return m; },
 
   barn() {
     const X = 45, Z = 264, Y = landY(44, 262), w = 5, d = 6.4, h = 3.4, k = new Kit(71), red = 0x8d4438, trim = 0xcfc2aa;
@@ -298,8 +298,8 @@ const Thing = {
   },
   bowl() { return this.mesh('bowl', () => { const k = new Kit(6), n = 12; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, p = (q, r, y) => [Math.cos(q) * r, y, Math.sin(q) * r]; k.face([p(a, .11, 0), p(a, .135, .07), p(b, .135, .07), p(b, .11, 0)], 0x4f7f96); k.face([p(a, .118, .07), p(a, .1, .03), p(b, .1, .03), p(b, .118, .07)], 0x3f6a80); k.face([p(a, .135, .07), p(a, .118, .07), p(b, .118, .07), p(b, .135, .07)], 0x5b8ca4); k.face([[0, .045, 0], p(b, .108, .045), p(a, .108, .045)], 0xa4683c); } return k.shape(); }); },
   stick() { return this.mesh('stick', () => { const k = new Kit(6); k.pole([-.2, 0, 0], [.02, .015, .01], .017, .016, 0x8b6a47, 6); k.pole([.02, .015, .01], [.2, 0, -.01], .016, .012, 0x8b6a47, 6); k.pole([.05, .012, 0], [.09, .05, .03], .008, .005, 0x8b6a47, 4); return k.shape(); }); },
-  hat() { return this.mesh('hat', () => { const g = capShape(OUTFITS.man.cap, OUTFITS.man.capRim).clone(); g.translate(0, -1.665, 0); g.scale(1, .62, 1.05); return g; }, plainMat({ twoSided: 1, snow: .3 })); },
-  axe() { return this.mesh('axe', () => { const k = new Kit(6); k.pole([0, 0, -.3], [0, .01, .36], .016, .015, 0x8a6a44, 6); k.box(.034, .17, .085, 0x6f757a, 0, -.035, .31); k.box(.014, .05, .11, 0xb4bbc0, 0, -.135, .31); return k.shape(); }); },
+  hat() { return this.mesh('hat', () => { const g = capShape(OUTFITS.man.cap, OUTFITS.man.capRim).clone(); g.scale(1, .55, 1.03); return g; }, wearMat({ twoSided: 1 })); },
+  axe() { return this.mesh('axe', axeShape, wearMat({ twoSided: 1 })); },
   round() { return this.mesh('round', () => { const k = new Kit(6); k.pole([0, 0, 0], [0, .36, 0], .125, .118, 0x8f6e4b, 9, { vary: .2 }); k.pole([0, .355, 0], [0, .364, 0], .108, .108, 0xc9a878, 9, { vary: .05 }); return k.shape(); }, plainMat({ snow: .4 })); },
   half() { return this.mesh('half', () => { const k = new Kit(6), n = 6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI, p = (q, z) => [Math.cos(q) * .12, Math.sin(q) * .12, z]; k.face([p(a, -.18), p(a, .18), p(b, .18), p(b, -.18)], 0x8f6e4b, { vary: .2 }); k.face([[0, 0, .18], p(b, .18), p(a, .18)], 0xc9a878); k.face([[0, 0, -.18], p(a, -.18), p(b, -.18)], 0xc9a878); } k.face([[-.12, 0, -.18], [.12, 0, -.18], [.12, 0, .18], [-.12, 0, .18]], 0xd0b080); return k.shape(); }); },
   rag() { return this.mesh('rag', () => { const k = new Kit(6), P = [[0, .02, 0], [.16, .05, .03], [.22, .01, .16], [.05, .06, .15], [-.1, .02, .12], [-.14, .05, -.02], [.03, .03, -.12]]; for (let i = 1; i < 6; i++) k.face([P[0], P[i], P[i + 1]], 0xc23b2a, { vary: .25 }); k.face([P[0], P[6], P[1]], 0xb23325); return k.shape(); }); },
@@ -309,7 +309,7 @@ const Thing = {
   fish() { return this.mesh('fish', () => { const k = new Kit(6); k.lump(.07, 0x8fa3a6, 0, .04, 0, { flat: .6, rough: .05 }); k.pole([0, .04, -.16], [0, .04, .1], .012, .05, 0x8fa3a6, 7); k.pole([0, .04, .1], [0, .04, .24], .05, .016, 0x9db0b0, 7); k.face([[0, .04, -.14], [.0, .1, -.24], [.0, -.01, -.24]], 0x7c9092); return k.shape(); }); },
   berries() { return this.mesh('berries', () => { const k = new Kit(9), r = k.r; for (let i = 0; i < 7; i++) { const a = i * 2.4, l = .5 + r() * .3; k.pole([0, 0, 0], [Math.cos(a) * l * .7, l, Math.sin(a) * l * .7], .016, .007, 0x6b4a3a, 4); } for (let i = 0; i < 26; i++) { const a = r() * TAU, q = r() * .5; k.lump(.034, 0xc02b2b, Math.cos(a) * q, .35 + r() * .45, Math.sin(a) * q, { detail: 0, rough: .05 }); } return k.shape(); }, plainMat({ snow: .3 })); },
   bandage() { return this.mesh('bandage', () => { const k = new Kit(6); k.pole([0, -.035, 0], [0, .035, 0], .038, .036, 0xc23b2a, 9); k.face([[.036, .02, 0], [.07, .045, .012], [.066, .0, .01]], 0xb23325); return k.shape(); }); },
-  rifle() { return this.mesh('rifle', rifleShape); },
-  lantern() { return this.mesh('lamp', lanternShape); },
+  rifle() { return this.mesh('rifle', rifleShape, wearMat({ twoSided: 1 })); },
+  lantern() { return this.mesh('lamp', lanternShape, wearMat({ twoSided: 1 })); },
   key() { return this.mesh('key', () => { const k = new Kit(6); k.pole([0, 0, 0], [.09, 0, 0], .008, .008, 0xb9923f, 6); k.box(.02, .03, .008, 0xb9923f, .08, -.018, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, b = (i + 1) / 8 * TAU; k.pole([-.025 + Math.cos(a) * .025, Math.sin(a) * .025, 0], [-.025 + Math.cos(b) * .025, Math.sin(b) * .025, 0], .007, .007, 0xb9923f, 5); } return k.shape(); }); },
 };
