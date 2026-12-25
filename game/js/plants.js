@@ -310,7 +310,8 @@ function sowGrass(scene, count, flower) {
       float patchy = .45 + .9*softNoise(w*.16+3.), clump = softNoise(w*.55+11.)*.6 + softNoise(w*.13+4.)*.5;
       float tall = gy*edge*patchy*(.55+.75*aRnd.y)*uGrassTall*(.75+.6*m.b)*smoothstep(.04,.18,m.b);
       ${flower ? 'tall = gy*edge*(.55+.5*aRnd.y)*step(.5,uFlowers)*step(.47, m.b + (softNoise(w*.11)-.5)*.35)*step(gy*1.02, 1.03)*step(.8,gy);' : 'tall *= step(aRnd.z, .25+gy)*mix(1., step(fract(aRnd.z*7.3), .50)*smoothstep(.52,.74,clump)*(1.7+.5*aRnd.y), snowy);'}
-      tall *= mix(.16, 1., smoothstep(uTrim.z*.8, uTrim.z, length(w - uTrim.xy)));   // short grass in front of a close shot
+      tall *= mix(.30, 1., smoothstep(uTrim.z*.8, uTrim.z, length(w - uTrim.xy)));   // short grass in front of a close shot
+      ${flower ? '' : 'tall = max(tall, (1.-snowy)*edge*smoothstep(.3,.7,gy)*smoothstep(.0,.05,m.b)*(.17+.15*aRnd.y)); transformed.xz *= mix(.42, 1., smoothstep(.12,.62,tall));'}   // between the tall tufts the grass is short, never bare
       float a = aRnd.x*6.283; mat2 rot = mat2(cos(a),sin(a),-sin(a),cos(a));
       transformed.xz = rot*transformed.xz*(.75+.55*aRnd.w)*mix(1., .8, snowy);
       transformed.y *= tall*.66;

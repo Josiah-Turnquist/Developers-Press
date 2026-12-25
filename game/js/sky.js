@@ -39,8 +39,8 @@ const HOURS = {
     punch: 1.02, depthy: .2, darkTint: [-.004, .002, .012], litTint: [0, .002, .004], corner: [.46, .5, .6], rayTint: [1, 1, 1], glowPower: .2, glowFrom: .9, rays: 0 },
 };
 const SEASONS = {
-  spring: { bush: 0x7f9a5e, grassA: 0x87965a, grassB: 0x62794a, dirt: 0x86694e, forest: 0x565236, leaf: 0x8fae4e, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0 },
-  fall: { bush: 0xa8713f, grassA: 0xbd9f5e, grassB: 0x90814a, dirt: 0x8a6a4a, forest: 0x71562f, leaf: 0xf0b02c, leaves: 1, flowers: 0, tall: 1.15, dry: .55, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1 },
+  spring: { bush: 0x7f9a5e, grassA: 0x808a58, grassB: 0x5c6c46, dirt: 0x7b6654, forest: 0x544f38, leaf: 0x879f50, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0 },
+  fall: { bush: 0xa8713f, grassA: 0xb39a62, grassB: 0x8a7d4e, dirt: 0x7d664f, forest: 0x71562f, leaf: 0xf0b02c, leaves: 1, flowers: 0, tall: 1.15, dry: .55, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1 },
   lateFall: { bush: 0x8f6442, grassA: 0xa99763, grassB: 0x82764a, dirt: 0x7d6349, forest: 0x64502f, leaf: 0xc9822c, leaves: 1, flowers: 0, tall: .85, dry: .8, snow: .1, ice: 0, wind: .8, mtSnow: .7, falling: .12, drift: 1 },
   firstSnow: { bush: 0x7d6450, grassA: 0x9a9070, grassB: 0x7b7455, dirt: 0x75604c, forest: 0x5d4e35, leaf: 0xb0702c, leaves: 0, flowers: 0, tall: .7, dry: .9, snow: .62, ice: 0, wind: .8, mtSnow: .9, falling: .5, drift: 0 },
   winter: { bush: 0x7a6a5a, grassA: 0x99917a, grassB: 0x7d775f, dirt: 0x74624f, forest: 0x5c5039, leaf: 0xa0682c, leaves: 0, flowers: 0, tall: .6, dry: 1, snow: 1, ice: 1, wind: .6, mtSnow: 1, falling: .28, drift: 0 },
@@ -146,22 +146,28 @@ const Sky = {
     const mat = paint(new THREE.MeshLambertMaterial({ transparent: true }), {
       key: 'water',
       vHead: 'attribute vec2 aSide; varying vec2 vSide;', vPlace: 'vSide = aSide;',
-      fHead: 'varying vec2 vSide; uniform vec3 uWaterDeep, uWaterSky; uniform float uIce;',
-      fNormal: `{
-        vec2 p = vGround.xz; float run = vSide.y;
-        float a = softNoise(vec2(p.x*.22-uTime*1.5*run, p.y*.9 + sin(p.x*.12)*1.5)), b = softNoise(vec2(p.x*.7-uTime*2.4*run+3., p.y*2.1+uTime*.15));
-        float rip = softNoise(p*1.6+vec2(uTime*.35,-uTime*.28))*.5 + softNoise(p*3.1-uTime*.4)*.5;
-        vec3 bump = normalize(vec3((rip-.5)*.28, 1., (b-.5)*.28));
-        vec3 vn = normalize((viewMatrix*vec4(bump,0.)).xyz); float fres = pow(1.-max(dot(vn, normalize(vViewPosition)),0.), 3.);
-        float foam = smoothstep(.86,1.12, a*.62+b*.42 + vSide.x*.42)*run + smoothstep(.90,.99,vSide.x + (b-.5)*.2)*.5;
-        vec3 wet = mix(uWaterDeep*(.8+.4*a), vec3(.75,.84,.88), clamp(foam,0.,1.)*.75);
-        float crack = smoothstep(.035,.0,abs(softNoise(p*.55)-.5)) * .5;
-        vec3 ice = mix(vec3(.62,.75,.83), vec3(.86,.92,.97), softNoise(p*.4)) - crack*.2;
-        ice = mix(ice, uSnowTint, smoothstep(.45,.7,softNoise(p*.22+9.)));
-        diffuseColor.rgb = mix(wet, ice, uIce); diffuseColor.a = mix(.93, 1., uIce);
-        normal = vn;
-        totalEmissiveRadiance += uWaterSky*fres*mix(.5,.1,uIce);
-      }`,
+      fHead: `varying vec2 vSide; uniform vec3 uWaterDeep, uWaterSky; uniform float uIce; uniform sampler2D uBed, uDrift;
+        float chop(vec2 p, float run){ float t = uTime; return softNoise(vec2(p.x*.55-t*1.5*run, p.y*1.25+t*.12))*.50 + softNoise(vec2(p.x*1.5-t*2.7*run+4., p.y*2.7-t*.22))*.30 + softNoise(vec2(p.x*3.9-t*4.4*run, p.y*5.6+t*.5))*.20; }
+        float cracks(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)), q = c + vec2(hash1(i+c), hash1(i+c+7.3)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b)-sqrt(a); }`,
+      fNormal: `float icy = uIce, glint = 0.; {
+        vec2 p = vGround.xz; float run = vSide.y, away = length(vViewPosition), shore = vSide.x; vec3 toMe = normalize(cameraPosition-vGround), up;
+        if (uIce < .5) {
+          float h = chop(p, run), k = (run > .5 ? .55 : .22)/(1.+away*.012); up = normalize(vec3((h-chop(p+vec2(.09,0.), run))*k*7., 1., (h-chop(p+vec2(0.,.09), run))*k*7.));
+          float deep = smoothstep(1.02, .45, shore); vec4 bed = texture2D(uBed, p*.13+up.xz*.05); vec3 c = mix(uWaterDeep*2.1+vec3(.05,.045,.02)*bed.b, uWaterDeep*(.55+.3*h), deep);
+          float lace = softNoise(vec2(p.x*3.-uTime*3.*run, p.y*4.1))*.42+softNoise(vec2(p.x*8.-uTime*5.*run, p.y*9.))*.34+softNoise(vec2(p.x*21.-uTime*8.*run, p.y*24.))*.24*(1.-smoothstep(6.,26.,away))+.12*smoothstep(6.,26.,away), rapid = smoothstep(.60,.86, softNoise(vec2(p.x*.24-uTime*1.0, p.y*1.05+sin(p.x*.1)*2.))*.62+h*.42)*run, edge = smoothstep(.86,1.02, shore+(h-.5)*.20)*mix(.30,.72,run), foam = clamp(rapid*smoothstep(.30,.62,lace)+edge*smoothstep(.36,.66,lace), 0., 1.);
+          c = mix(c, vec3(.70,.78,.80), foam*.85); float fres = .03+.97*pow(1.-max(dot(up, toMe), 0.), 5.); totalEmissiveRadiance += mix(uWaterSky, uHaze, .35)*fres*.62*(1.-foam); c *= 1.-fres*.8; diffuseColor = vec4(c, mix(.62, .97, max(deep, foam))); glint = (1.-foam)*1.0;
+        } else {
+          float big = softNoise(p*.16+9.)*.6+softNoise(p*.47)*.4, d1 = texture2D(uDrift, p*mat2(.045,.027,-.027,.045)).b, d2 = texture2D(uDrift, p*.19).b, dust = smoothstep(.44,.62, big*.62+d1*.34+d2*.16-.02+.35*smoothstep(.72,1.,shore));
+          float web = cracks(p*.27), fine = cracks(p*.95+3.), line = (1.-smoothstep(.0,.030+.0012*away, web))*.85 + (1.-smoothstep(.0,.05+.002*away, fine))*.32*smoothstep(.45,.7,softNoise(p*.21)), milk = softNoise(p*.8+4.)*.6+softNoise(p*2.7)*.4, bubble = smoothstep(.80,.86,softNoise(p*11.))*smoothstep(.5,.75,softNoise(p*.9+17.));
+          vec3 ice = mix(vec3(.045,.125,.155), vec3(.20,.36,.42), smoothstep(.25,.85,milk)); ice = mix(ice, vec3(.62,.74,.80), clamp(line+bubble*.5,0.,1.)*.8);
+          up = normalize(vec3((softNoise(p*1.9)-.5)*.05, 1., (softNoise(p*1.9+8.)-.5)*.05)); vec3 sn = normalize(vec3(texture2D(uDrift, p*.19).x-.5, 1.7, texture2D(uDrift, p*.19).y-.5)); up = normalize(mix(up, sn, dust));
+          float fres = .04+.96*pow(1.-max(dot(up, toMe), 0.), 5.); totalEmissiveRadiance += mix(uWaterSky, uHaze, .4)*fres*.75*(1.-dust); diffuseColor = vec4(mix(ice*(1.-fres*.7), uSnowTint*(.93+.07*d2), dust), 1.); glint = 1.-dust;
+        }
+        normal = normalize((viewMatrix*vec4(up,0.)).xyz); }`,
+      fLight: `
+      #if NUM_DIR_LIGHTS > 0
+        if (glint > .01) { vec3 R = reflect(-directLight.direction, normal); float s = max(dot(R, normalize(vViewPosition)), 0.); totalEmissiveRadiance += directLight.color*glint*(icy > .5 ? pow(s, 160.)*.8+pow(s, 14.)*.035 : pow(s, 260.)*1.6+pow(s, 30.)*.05); }
+      #endif`, uniforms: { uBed: { value: TILES.rock() }, uDrift: { value: TILES.drift() } },
     });
     const strip = (pts, side) => {
       const g = new THREE.BufferGeometry();

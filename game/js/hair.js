@@ -27,7 +27,8 @@ const cloudy = (() => {
 })();
 
 /* Plant tufts on a skin. rule(part, x, y, z, n) says what grows there:
-   { many: tufts per square cm, len, wide, lift: how much it stands up, comb: [x,y,z] the way it lies, messy, swirl, shine } or null for bare skin.
+   { many: tufts per square cm, len, wide, lift: how much it stands up, comb: [x,y,z] the way it lies, messy, swirl, shine,
+     pick: which of the drawn tufts to use, late: the first to be left out far away } or null for bare skin.
    buried(x, y, z) is true for spots hidden inside another piece. */
 function growHair(skin, rule, seed, buried) {
   const r = makeRandom(seed), P = skin.position, N = skin.normal, I = skin.index, F = skin.flow, list = [], n = new V3(), c = new V3(), e1 = new V3(), e2 = new V3(), at = (A, i, o) => o.set(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]);
@@ -41,7 +42,7 @@ function growHair(skin, rule, seed, buried) {
       if (buried && buried(x, y, z)) continue; n.set(N[a * 3] * w + N[b * 3] * u + N[d * 3] * v, N[a * 3 + 1] * w + N[b * 3 + 1] * u + N[d * 3 + 1] * v, N[a * 3 + 2] * w + N[b * 3 + 2] * u + N[d * 3 + 2] * v).normalize();
       const o = rule(part, x, y, z, n); if (!o || o.len < .0008) continue; if (o.comb) c.set(o.comb[0], o.comb[1], o.comb[2]).normalize(); else at(F, a, c);
       const mess = o.messy === undefined ? .2 : o.messy, sw = o.swirl || 0, f = o.swirlSize || 26; if (sw) { c.x += (cloudy(x * f, y * f, z * f) - .5) * sw * 2; c.y += (cloudy(x * f + 9, y * f, z * f + 3) - .5) * sw * 2; c.z += (cloudy(x * f, y * f + 5, z * f + 8) - .5) * sw * 2; } c.x += (r() - .5) * mess * 2; c.y += (r() - .5) * mess * 2; c.z += (r() - .5) * mess * 2; c.addScaledVector(n, -c.dot(n)); if (c.lengthSq() < 1e-6) c.set(n.z, n.x, n.y).addScaledVector(n, -(n.z * n.x + n.x * n.y + n.y * n.z)); c.normalize();
-      const near = w > u && w > v ? a : u > v ? b : d; list.push({ x, y, z, n: n.clone(), c: c.clone(), len: o.len * (.72 + r() * .56), wide: o.wide * (.8 + r() * .4), lift: o.lift * (.7 + r() * .6), rnd: r(), near, part, shine: o.shine === undefined ? .5 : o.shine, key: r() });
+      const near = w > u && w > v ? a : u > v ? b : d; list.push({ x, y, z, n: n.clone(), c: c.clone(), len: o.len * (.72 + r() * .56), wide: o.wide * (.8 + r() * .4), lift: o.lift * (.7 + r() * .6), rnd: o.pick ? lerp(o.pick[0], o.pick[1], r()) : r(), near, part, shine: o.shine === undefined ? .5 : o.shine, key: r() + (o.late || 0) });
     }
   }
   list.sort((a, b) => a.key - b.key);                                   // mixed up, so using only the first half still covers the whole body evenly
@@ -58,7 +59,7 @@ function hairGeo(h, tone, more) {
   const g = new THREE.InstancedBufferGeometry(), s = strip(); g.setAttribute('position', s.p); g.setAttribute('normal', s.n); g.setIndex(s.i);
   g.setAttribute('aRoot', h.root); g.setAttribute('aUp', h.up); g.setAttribute('aComb', h.comb); g.setAttribute('aHair', h.hair); g.setAttribute('skinIndex', h.si); g.setAttribute('skinWeight', h.sw); g.setAttribute('aTone', tone); g.setAttribute('aMore', more); g.instanceCount = h.n; g.full = h.n; return g;
 }
-const hairTone = (o = {}) => ({ uStrands: { value: strandPicture() }, uWide: { value: 1 }, uFlow: { value: new V3() }, uDroop: { value: .22 }, uOld: { value: 0 }, uWetDog: { value: 0 }, uSnowy: { value: 0 }, uBand: { value: 0 }, uCoat: { value: 0 }, uRootDark: { value: .4 }, ...o });
+const hairTone = (o = {}) => ({ uStrands: { value: strandPicture() }, uWide: { value: 1 }, uFlow: { value: new V3() }, uDroop: { value: .22 }, uOld: { value: 0 }, uWetDog: { value: 0 }, uSnowy: { value: 0 }, uBand: { value: 0 }, uCoat: { value: 0 }, uRootDark: { value: .4 }, uCurl: { value: 0 }, ...o });
 const hairMat = tone => paint(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }), {
   key: 'hair', uniforms: tone,
   vHead: `attribute vec3 aRoot, aUp, aComb, aTone; attribute vec4 aHair, aMore; uniform float uWide, uBand, uCoat, uDroop; uniform vec3 uFlow;
@@ -70,10 +71,10 @@ const hairMat = tone => paint(new THREE.MeshLambertMaterial({ side: THREE.Double
   vSkinned: `{ vec3 sway = vec3(sin(uTime*2.1 + aRoot.z*9. + aHair.w*2.), 0., cos(uTime*1.7 + aRoot.y*8.))*uWind*.12;
     transformed += (uFlow + sway - vec3(0., uDroop, 0.))*hLen*hT*hT*(1.-hPress);
     vStrand = normalMatrix * mat3(skinMatrix) * (aComb*(1.-.2*hT) + aUp*hLift*(1.4-1.6*hT)); }`,
-  fHead: 'uniform sampler2D uStrands; uniform float uOld, uWetDog, uSnowy, uRootDark; varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec3 vMore;',
+  fHead: 'uniform sampler2D uStrands; uniform float uOld, uWetDog, uSnowy, uRootDark, uCurl; varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec3 vMore;',
   fColor: `{ vec4 h = texture2D(uStrands, vec2((vTuft.x*.47+.5+floor(vTone.a*3.999))*.25, vTuft.y));
     float a = clamp((h.a-.42)/max(fwidth(h.a)*1.1, .07)+.5, 0., 1.); if (a < .08) discard;
-    vec3 c = mix(vTone.rgb, vec3(.56,.55,.54), vMore.x*uOld); float pale = clamp(max(c.r, max(c.g, c.b))*1.15, 0., 1.);
+    vec3 c = mix(vTone.rgb, vec3(.56,.55,.54), vMore.x*uOld); float pale = clamp(max(c.r, max(c.g, c.b))*1.15, 0., 1.)*(1.-uCurl*.8*step(vTone.a,.75));
     c *= mix(mix(uRootDark, .82, pale), 1.08, smoothstep(-.05, .7, vTuft.y))*mix(.58+.84*h.r, .84+.32*h.r, pale)*(.84+.32*fract(vTone.a*13.7))*(1.-uWetDog*.45);
     c = mix(c, vec3(.84,.88,.95), uSnowy*smoothstep(.15,.75,vMore.z)*smoothstep(.35,.8,vTuft.y)*step(.45,fract(vTone.a*5.3)));
     diffuseColor = vec4(c, a); }`,

@@ -43,12 +43,11 @@ function gableEnd(k, x, d, h, rise, color) {
     if (i) k.box(.17, t0 - h - .02, .045, color, x, (h + t0) / 2, z0, 0, 0, 0, { vary: .3 });
   }
 }
-function windowAt(k, group, x, y, z, turn, w = .8, h = .7, spot) {
-  const c = Math.cos(turn), s = Math.sin(turn), P = (a, b, o) => [x + a * c + o * s, y + b, z - a * s + o * c];
-  k.box(w + .16, .09, .3, WOOD.dark, ...P(0, h / 2, 0), 0, turn); k.box(w + .2, .09, .36, WOOD.dark, ...P(0, -h / 2, 0), 0, turn);
-  k.box(.09, h, .3, WOOD.dark, ...P(-w / 2, 0, 0), 0, turn); k.box(.09, h, .3, WOOD.dark, ...P(w / 2, 0, 0), 0, turn);
-  k.box(.04, h, .06, WOOD.dark, ...P(0, 0, 0), 0, turn); k.box(w, .04, .06, WOOD.dark, ...P(0, 0, 0), 0, turn);
-  const g = new THREE.Mesh(shapeOnce('pane', () => new THREE.BoxGeometry(1, 1, .03)), windowMat); g.scale.set(w, h, 1); g.position.set(x, y, z); g.rotation.y = turn; group.add(g);
+function windowAt(k, group, x, y, z, turn, w = .8, h = .7, lift = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn), P = (a, b, o) => [x + a * c + o * s, y + b, z - a * s + o * c], bar = (bw, bh, bd, a, b) => k.box(bw, bh, bd, WOOD.dark, ...P(a, b, 0), 0, turn, 0, { vary: .12 });
+  bar(w + .26, .11, .37, 0, h / 2 + .05); bar(w + .32, .07, .46, 0, -h / 2 - .04); for (const q of [-1, 1]) bar(.10, h + .02, .35, q * (w / 2 + .04), 0);
+  bar(.035, h, .075, 0, 0); for (const q of [-1, 1]) bar(w, .03, .07, 0, q * h / 6);
+  const g = new THREE.Mesh(shapeOnce('pane', () => new THREE.BoxGeometry(1, 1, .03)), windowMat); g.scale.set(w, h, 1); g.position.set(x, y + lift, z); g.rotation.y = turn; group.add(g);
 }
 
 const Build = {
@@ -71,7 +70,7 @@ const Build = {
     gableEnd(k, -w, d, h, rise, WOOD.plank); gableEnd(k, w, d, h, rise, WOOD.plank);
     boards(k, -w - .55, w + .55, h - .28, -d - .5, h + rise + .06, .04, WOOD.roof); boards(k, -w - .55, w + .55, h - .28, d + .5, h + rise + .06, -.04, WOOD.roof);
     k.box(1.0, 2.1, .1, 0x5f4a35, 0, 1.06, -d); for (const x of [-.3, 0, .3]) k.box(.02, 2.0, .12, 0x3b2d20, x, 1.05, -d); k.box(.9, .1, .13, 0x4a3828, 0, .5, -d); k.box(.9, .1, .13, 0x4a3828, 0, 1.6, -d); k.lump(.045, 0xb08a3c, .38, 1.02, -d - .09, { detail: 1, rough: 0 });
-    windowAt(k, g, -2.22, 1.42 + base, -d, 0, .95, .85); windowAt(k, g, 2.22, 1.42 + base, -d, 0, .95, .85); windowAt(k, g, w, 1.42 + base, -1.45, Math.PI / 2, .9, .85); windowAt(k, g, -w, 1.42 + base, 0, Math.PI / 2, 1, .85);
+    windowAt(k, g, -2.22, 1.425, -d, 0, .92, .83, base); windowAt(k, g, 2.22, 1.425, -d, 0, .92, .83, base); windowAt(k, g, w, 1.425, -1.45, Math.PI / 2, .88, .83, base); windowAt(k, g, -w, 1.425, 0, Math.PI / 2, .97, .83, base);
     chimney(k, w + .45, .9, h + rise + .5);
     // porch
     const pz = -d - 3.2; k.dry = true;
@@ -315,7 +314,13 @@ const Thing = {
   tin() { return this.mesh('tin', () => { const k = new Kit(6); k.pole([0, 0, 0], [0, .11, 0], .045, .045, 0x9da3a8, 9); k.pole([0, .02, 0], [0, .09, 0], .047, .047, 0xa8412f, 12, { kind: 'paint' }); return k.shape(); }); },
   sack() { return this.mesh('sack', () => { const k = new Kit(6); k.lump(.2, 0xb79f74, 0, .17, 0, { flat: 1.1, rough: .16, detail: 2, kind: 'canvas' }); k.pole([0, .33, 0], [0, .44, 0], .06, .1, 0xa89068, 9, { kind: 'canvas' }); k.pole([0, .335, 0], [0, .36, 0], .066, .066, 0x7d5a38, 9, { kind: 'rope' }); return k.shape(); }, plainMat({ snow: .4 })); },
   fish() { return this.mesh('fish', () => { const k = new Kit(6); k.lump(.07, 0x8fa3a6, 0, .04, 0, { flat: .6, rough: .05, detail: 2, kind: 'metal' }); k.pole([0, .04, -.16], [0, .04, .1], .012, .05, 0x8fa3a6, 10, { kind: 'metal' }); k.pole([0, .04, .1], [0, .04, .24], .05, .016, 0x9db0b0, 10, { kind: 'metal' }); k.face([[0, .04, -.14], [.0, .1, -.24], [.0, -.01, -.24]], 0x7c9092); return k.shape(); }); },
-  berries() { return this.mesh('berries', () => { const k = new Kit(9), r = k.r; for (let i = 0; i < 7; i++) { const a = i * 2.4, l = .5 + r() * .3; k.pole([0, 0, 0], [Math.cos(a) * l * .7, l, Math.sin(a) * l * .7], .016, .007, 0x6b4a3a, 4); } for (let i = 0; i < 26; i++) { const a = r() * TAU, q = r() * .5; k.lump(.034, 0xc02b2b, Math.cos(a) * q, .35 + r() * .45, Math.sin(a) * q, { low: 1, rough: .05 }); } return k.shape(); }, plainMat({ snow: .3 })); },
+  berries() { return this.mesh('berries', () => {
+    const k = new Kit(9), r = k.r, tips = [], unit = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+    const grow = (a, d, len, w, left) => { const b = [a[0] + d[0] * len, a[1] + d[1] * len, a[2] + d[2] * len]; k.pole(a, b, w, w * .72, 0x5e4436, left ? 5 : 4, { kind: 'bark', bare: 1, open: 1, straight: 1, vary: .2 }); if (!left) { tips.push(b); return; } if (r() < .5) tips.push(b); for (let i = 0; i < left + 1; i++) grow(b, unit(d[0] + (r() - .5) * 1.2, d[1] + (r() - .4) * .7, d[2] + (r() - .5) * 1.2), len * (.58 + r() * .26), w * .7, left - 1); };
+    for (let i = 0; i < 10; i++) { const a = i * 2.4, o = .22 + r() * .50; grow([Math.cos(a) * .03, -.04, Math.sin(a) * .03], unit(Math.cos(a) * o, .9, Math.sin(a) * o), .19 + r() * .09, .0075, 2); }
+    tips.forEach((t, i) => { if (r() < .45) return; const n = 3 + Math.floor(r() * 5), red = pick([0xa81f1c, 0xb8302a, 0x8f1a1a]); for (let j = 0; j < n; j++) k.lump(.0125 + r() * .003, red, t[0] + (r() - .5) * .046, t[1] - .008 - r() * .042, t[2] + (r() - .5) * .046, { low: 1, rough: 0, soft: 1, vary: .12, kind: 'plain' });
+      if (r() < .4) { const a = r() * TAU, l = .035 + r() * .02, x = Math.cos(a) * l, z = Math.sin(a) * l; k.face([t, [t[0] + x * .5 - z * .4, t[1] - .010, t[2] + z * .5 + x * .4], [t[0] + x, t[1] - .024, t[2] + z], [t[0] + x * .5 + z * .4, t[1] - .010, t[2] + z * .5 - x * .4]], pick([0x7a3f24, 0x8a5a2c, 0x6a3426]), { kind: 'plain', vary: .2 }); } });
+    return k.shape(); }, plainMat({ snow: .55, twoSided: 1 })); },
   bandage() { return this.mesh('bandage', () => { const k = new Kit(6); k.pole([0, -.035, 0], [0, .035, 0], .038, .036, 0xc23b2a, 9); k.face([[.036, .02, 0], [.07, .045, .012], [.066, .0, .01]], 0xb23325); return k.shape(); }); },
   rifle() { return this.mesh('rifle', rifleShape, wearMat({ twoSided: 1 })); },
   lantern() { return this.mesh('lamp', lanternShape, wearMat({ twoSided: 1 })); },

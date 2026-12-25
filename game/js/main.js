@@ -20,7 +20,7 @@ const Game = {
     this.load(); this.view = view; const forced = this.options.detail; G.detail = DETAIL[forced] || DETAIL[matchMedia('(pointer: coarse)').matches ? 'low' : 'medium']; this.auto = !forced;
     const r = G.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(56, 1, .1, 2600); this.size(); addEventListener('resize', () => this.size()); yield .1;
-    Lens.build(); Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('grown'); yield .86; Dog.make('pup'); sheepSkin('dark'); sheepSkin('pale'); yield .92;
+    Lens.build(); Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('grown'); yield .86; Dog.make('pup'); yield .9; dressSheep('dark'); dressSheep('pale'); yield .94;
     Input.init(view); Input.pause = () => Menu.pause(); Cam.look = this.options.look; Cam.flip = this.options.flip; Sound.level = this.options.sound; Sound.song = this.options.song;
     addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
   },

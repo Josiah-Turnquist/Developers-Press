@@ -174,7 +174,7 @@ const maskData = new Uint8Array(MASK * MASK * 4);
     maskData[k + 1] = woods(x, z) * 255;
     const slope = Math.hypot(landY(x + 1.5, z) - landY(x - 1.5, z), landY(x, z + 1.5) - landY(x, z - 1.5)) / 3;
     maskData[k + 2] = clamp(.5 + layered(x * .03 + 31, z * .03, 3), .2, 1) * (1 - smooth(.55, .85, slope)) * 255;   // 0 = too steep for grass
-    for (const [fx, fz, w, l] of [[0, 258, 5.4, 6.4], [45, 264, 6.6, 7.4], [40, -206, 4.4, 3.8]]) if (Math.abs(x - fx) < w && Math.abs(z - fz) < l) maskData[k + 2] = 0;   // no grass under the buildings
+    for (const [fx, fz, w, l] of [[0, 258, 5.4, 6.4], [45, 264, 6.6, 7.4], [40, -206, 4.4, 3.8], [14, 10.6, 2, 2.2], [14, -17.4, 2, 2.2]]) if (Math.abs(x - fx) < w && Math.abs(z - fz) < l) maskData[k + 2] = 0;   // no grass under the buildings
     maskData[k + 3] = wet * 255;
   }
 })();
@@ -215,8 +215,8 @@ function buildLand(scene) {
       float white = 0.; {
       vec3 un = normalize((vec4(normal,0.)*viewMatrix).xyz), n = un; vec2 p = vGround.xz; float away = length(vViewPosition), close = 1.-smoothstep(20., 90., away);
       vec4 gm = groundMask(p); float gy; vec3 c = groundColor(p, gm, gy); vec4 so = texture2D(uSoil, p*.31), so2 = texture2D(uSoil, p*.071+.37);
-      float bare = max(1.-gy, (1.-smoothstep(.02,.16,gm.b + (softNoise(p*1.7)-.5)*.10))*smoothstep(.84,.95,un.y)*.8); c = mix(c, uDirt*.8, (bare-(1.-gy))*.75); c *= mix(mix(.70+.62*so.a, 1., .35)*(.72+.56*so2.a), .62+.75*mix(so.b, so2.b, .35), bare); c *= 1.-.30*smoothstep(.35,.9,gm.g);
-      n = tilt(n, lean(uSoil, p, mat2(.31)), .55*bare*close);
+      vec4 so3 = texture2D(uSoil, p*1.33+.21); float tight = 1.-smoothstep(5., 17., away); float bare = max(1.-gy, (1.-smoothstep(.02,.16,gm.b + (softNoise(p*1.7)-.5)*.10))*smoothstep(.84,.95,un.y)*.8); c = mix(c, uDirt*.8, (bare-(1.-gy))*.75); c *= mix(mix(.70+.62*so.a, 1., .35)*(.72+.56*so2.a), .62+.75*mix(so.b, so2.b, .35), bare); c *= 1.-.30*smoothstep(.35,.9,gm.g); c *= 1.-.20*(1.-bare);
+      c *= 1.+(so3.b-.5)*.75*tight*mix(.35,1.,bare); n = tilt(n, lean(uSoil, p, mat2(.31)), .55*bare*close); if (tight > .01) n = tilt(n, lean(uSoil, p, mat2(1.33)), .42*tight*mix(.3,1.,bare));
       float cliff = smoothstep(.80, .66, un.y + (softNoise(p*.8)-.5)*.10), relief = .5; vec3 rn = un;
       if (cliff > .004) {
         vec2 a = layTile(uRockTile, vGround*vec3(.019,.0095,.019)+vec3(0.,softNoise(p*.03)*.35,0.), rn, 1.0), b = layTile(uRockTile, vGround*vec3(.071,.045,.071)+.2, rn, .85), d = layTile(uRockTile, vGround*.31+.6, rn, .5*close); relief = a.x*.5+b.x*.35+d.x*.15;
