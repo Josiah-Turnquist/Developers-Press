@@ -60,6 +60,8 @@ const Hud = {
     if (text !== was) { e.classList.toggle('late', !!was && !Cam.shotNow); e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }
   },
   show(on) { $('hud').classList.toggle('off', !on); },
+  /* He took a picture. It slides in at the side, comes up slowly, and goes into the box. */
+  photo(pic, words) { const p = pola(pic, words); p.id = 'snap'; const old = $('snap'); if (old) old.remove(); $('hud').append(p); setTimeout(() => p.remove(), 5600); },
   film(on) { document.body.classList.toggle('filming', on); $('film').classList.toggle('film', on); $('hud').classList.toggle('quiet', on); },
   fade(v) { $('fade').style.opacity = v; },
 

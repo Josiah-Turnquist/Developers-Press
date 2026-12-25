@@ -14,7 +14,7 @@ const Scav = {
   WAYS: {
     cabin: ['Hold to search the car', 1.6, 'bend', 1.0, 'cloth'], trunk: ['Hold to open the trunk', 1.4, 'bend', .95, 'cloth'], bed: ['Hold to search the back', 1.4, 'bend', 1.1, 'wood'], box: ['Hold to open the truck', 1.8, 'bend', 1.3, 'wood'],
     hood: ['Hold to pull off scrap metal', 1.8, 'bend', 1.0, 'cans'], bins: ['Hold to open the side bins', 1.6, 'bend', 1.0, 'cans'], shelf: ['Hold to search the shelf', 1.3, '', 1.2, 'cans'], counter: ['Hold to look under the counter', 1.3, 'bend', .9, 'cloth'],
-    lunch: ['Open the lunch box', 0, 'kneel', .35, ''], wheel: ['Look at the clipboard', 0, 'bend', 1.0, ''],
+    lunch: ['Open the lunch box', 0, 'kneel', .35, ''], wheel: ['Look at the clipboard', 0, 'bend', 1.0, ''], rules: ['Read their rules', 0, 'bend', .75, ''],
   },
   /* What can be in there: how likely, what, and what he sees. */
   LOTS: {
@@ -33,7 +33,7 @@ const Scav = {
     '9:box': [{ food: 4 }, 'Mail, and somebody\'s groceries under it', 'post'], '7:cabin': [{ med: 1 }, 'Aspirin and clean gauze', 'list'], '5:cabin': [{ cloth: 2 }, 'A sleeping bag, or most of one'],
     '18:cabin': [{ cloth: 1 }, 'My old rain coat', 'order'], '18:bins': [{ tape: 3, cord: 3 }, 'My own tape. My own rope'], '18:hood': [{ scrap: 2 }, 'Sorry, old girl'],
     '0:cabin': [{ med: 1 }, 'A first aid kit'], '3:cabin': [{ water: 2 }, 'Two bottles, still sealed', 'tunnel'], '2:box': [{ water: 3 }, 'Water, under the pallets'], '16:cabin': [{ cord: 1 }, 'Fishing gear, all in one knot'],
-    'shop:0': [{ food: 2 }, 'Two cans at the back of the shelf'], 'shop:1': [{ water: 2 }, 'Two bottles nobody saw'], 'shop:2': [{ tape: 1, med: 1 }, 'Aspirin and tape, by the till', 'napkin'], 'bus:lunch': [{ food: 1 }, 'A can of fruit. It outlived the bus', 'lunch'], 'bus:wheel': [{}, '', 'driver'],
+    'shop:0': [{ food: 2 }, 'Two cans at the back of the shelf'], 'shop:1': [{ water: 2 }, 'Two bottles nobody saw'], 'shop:2': [{ tape: 1, med: 1 }, 'Aspirin and tape, by the till', 'napkin'], 'bus:lunch': [{ food: 1 }, 'A can of fruit. It outlived the bus', 'lunch'], 'bus:wheel': [{}, '', 'driver'], 'toll:rules': [{}, '', 'rules'],
   },
 
   /* ---- things people wrote. Kind of paper, and the words. ---- */
@@ -48,6 +48,7 @@ const Scav = {
     napkin: ['napkin', 'We take turns watching the road.\n\nNobody came Tuesday.\nNobody came Wednesday.\n\nIf you are reading this, somebody came.'],
     post: ['post', 'The lights are out here too. The whole town came down to the beach to look at the stars.\n\nYou would not believe how many there are.\n\nJ.'],
     order: ['pad', '|WORK ORDER 4471\n|SKYLINE SUBSTATION\nPower out at the whole station.\nProbably nothing.\n\nEleven years. I never closed it.'],
+    rules: ['pad', 'RULES\n\n1. Everybody pays.\n2. If they pay, nobody gets hurt.\n3. No dogs on the bridge.\n4. Whoever has the watch does NOT sleep.\n\nThis means you, GARY.'],
     list: ['receipt', 'FIRST THINGS I WILL BUY\n\nA cold root beer\nSocks\nMore socks\nA ticket to anywhere\n\n(ask Mom for her number, I never learned it)'],
     tunnel: ['note', 'Do not go in.\n\nWe tried. A little more of it comes down every time it rains.\n\nThere is a valley behind you. There are worse places to be stuck.\nM.'],
   },
@@ -57,7 +58,7 @@ const Scav = {
     const put = o => { const s = { type: 'search', turn: 0, size: 1, back: 0, n: this.spots.length, ...o }; this.spots.push(s); list.push(s); return s; };
     Road.wrecks.forEach((w, i) => { const { x, z, yaw } = w.at, c = Math.cos(yaw), s = Math.sin(yaw); for (const [part, a, b] of this.PARTS[w.kind] || []) put({ id: `${i}:${part}`, part, car: i, x: x + c * a + s * b, z: z - s * a + c * b }); });
     const R = Road.SHOP; [['shelf', -.2, -2.6], ['shelf', -.3, -.7], ['counter', -1.75, 2.75]].forEach(([part, x, z], i) => put({ id: 'shop:' + i, part, in: R, x: R.x + x, z: R.z + z, y: R.y }));
-    for (const [part, x, z] of [['lunch', -.92, -3.72], ['wheel', .42, 1.55]]) { const p = Bus.at(x, z, .8); put({ id: 'bus:' + part, part, in: Bus.room, x: p.x, z: p.z, y: p.y }); }
+    put({ id: 'toll:rules', part: 'rules', x: Road.RULES.x, z: Road.RULES.z }); for (const [part, x, z] of [['lunch', -.92, -3.72], ['wheel', .42, 1.55]]) { const p = Bus.at(x, z, .8); put({ id: 'bus:' + part, part, in: Bus.room, x: p.x, z: p.z, y: p.y }); }
   },
   label(s) { const t = this.WAYS[s.part][0]; return s.part === 'cabin' && s.car !== undefined && !/sedan|wagon/.test(Road.wrecks[s.car].kind) ? 'Hold to search the cab' : t; },
   hold(s) { return this.WAYS[s.part][1]; },
@@ -83,8 +84,8 @@ const Scav = {
   },
   /* Read something. The game holds still while the paper is up. */
   show(id) { this.keep(id); Game.held = true; Hud.found(...this.NOTES[id], { text: 'Keep it', icon: 'note', after: () => { Game.held = false; if (this.onRead) this.onRead(id); } }); },
-  keep(id) { const L = Game.papers || (Game.papers = []); if (!L.includes(id)) { L.push(id); Game.keep(false); } },
-  get papers() { return (Game.papers || []).filter(k => this.NOTES[k]); },
+  keep(id) { const L = Game.papers; if (!L.includes(id)) { L.push(id); Game.keep(false); } },
+  get papers() { return Game.papers.filter(k => this.NOTES[k]); },
   /* Everything he has read so far, laid out. */
   album(back) {
     const L = this.papers, n = Object.keys(this.NOTES).length, shut = () => { Menu.backTo = null; $('over').hidden = true; $('over').textContent = ''; Game.held = false; Game.free(false); $('pause').hidden = false; back(); }; Game.held = true; Game.free(true); $('pause').hidden = true; Menu.open('What people wrote', s => { const g = el('div', 'papers'); L.forEach((k, i) => { const p = Hud.paper(...this.NOTES[k]); p.style.setProperty('--tilt', [-1.6, 1.1, -.5, 1.8, -1.1][i % 5] + 'deg'); g.append(p); }); s.append(g); }, shut, { on: 'tarp', dark: !!Build.room || (Clock.on && Clock.dark), aside: L.length < n ? `${L.length} so far. There are more out there` : 'That is all of them', cls: 'album' });

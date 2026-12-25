@@ -17,18 +17,19 @@ const Spots = {
     inst('berry', () => Thing.berries().geometry, 20, .35);
     inst('cache', () => { const k = new Kit(5); k.box(.5, .26, .36, 0x7c6448, 0, .02, 0, .34, 0, .22, { vary: .2 }); k.box(.53, .04, .1, 0x4a3a2a, .02, .13, .1, .34, 0, .22); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.lump(.13 + k.r() * .06, 0x6b5a48, Math.cos(a) * .34, .0, Math.sin(a) * .3, { detail: 0, flat: .6 }); } return k.shape(); }, 6, .55); Scav.build(this.list);
   },
-  near: null, close: [],
+  near: null, close: [], bare: 0,      // how many of the bushes have nothing on them: 0 none, 1 all
+  gone(s) { return s.type === 'berry' && (s.turn + Scav.seed) % TAU < this.bare * TAU; },
   update(dt, who) {
     if (!this.on) { for (const n in this.meshes) this.meshes[n].count = 0; return; }
     this.tick -= dt; if (this.tick <= 0) {
       this.tick = .4; const c = { stick: 0, log: 0, berry: 0, cache: 0 }; this.close = [];
       for (const s of this.list) {
-        if (s.back > this.day) continue; const dx = s.x - who.x, dz = s.z - who.z, d = dx * dx + dz * dz; if (d > 5600) continue; if (d < 900) this.close.push(s); const m = this.meshes[s.type]; if (!m || c[s.type] >= m.instanceMatrix.count) continue;
+        if (s.back > this.day || this.gone(s)) continue; const dx = s.x - who.x, dz = s.z - who.z, d = dx * dx + dz * dz; if (d > 5600) continue; if (d < 900) this.close.push(s); const m = this.meshes[s.type]; if (!m || c[s.type] >= m.instanceMatrix.count) continue;
         tmpQ.setFromEuler(tmpE.set(0, s.turn, 0)); m.setMatrixAt(c[s.type]++, tmpM.compose(tmpV.set(s.x, landY(s.x, s.z), s.z), tmpQ, scrap.setScalar(s.size)));
       }
       for (const n in c) { this.meshes[n].count = c[n]; this.meshes[n].instanceMatrix.needsUpdate = true; }
     }
-    let best = 2.1; this.near = null; for (const s of this.close || []) { if (s.back > this.day || (s.only && !s.only()) || (s.type === 'search' && (s.in || null) !== Build.room)) continue; const d = far(s.x, s.z, who.x, who.z) - (s.type === 'log' ? .5 : 0); if (d < best) { best = d; this.near = s; } }
+    let best = 2.1; this.near = null; for (const s of this.close || []) { if (s.back > this.day || (s.only && !s.only()) || (s.type === 'search' && (s.in || null) !== Build.room)) continue; const d = far(s.x, s.z, who.x, who.z) - (s.type === 'log' ? .5 : s.type === 'search' && !s.in ? .35 : 0); if (d < best) { best = d; this.near = s; } }
   },
   LABEL: { stick: 'Pick up wood', log: 'Hold to chop this log', berry: 'Pick berries', cache: 'Dig up the box' },
   LOOT: [[{ food: 2 }, 'An old food tin'], [{ food: 3 }, 'Two tins and dried beans'], [{ hide: 1, cord: 1 }, 'A hide, tied with cord'], [{ food: 1, cord: 2 }, 'A tin and some rope'], [{ food: 2, cord: 1 }, 'Somebody hid their supplies']],
@@ -122,7 +123,7 @@ const Wild = {
   on: false, fires: [], shelters: [], snares: [], rabbits: [], holes: [], fishing: null, home: null, rabbitT: 0, growl: 0, scentT: 0, men: false, note: null, onQuiet: null, onNight: null, chop: 0, slept: 0,
 
   start(o = {}) {
-    this.stop(); Object.assign(this, { on: true, rabbitsMax: 4, fish: true, sleepy: true, dig: true, onQuiet: null, onWake: null, onBlack: null, home: null, quick: 1, wolfHour: undefined, wolfCount: 3, fishMax: 99, onSaved: null, storms: null, noDays: false, shut: -1, hunted: 0, caught: 0, slept: 0, ...o }); Spots.on = true; Spots.day = Clock.on ? Clock.day : 1; Spots.tick = 0;
+    this.stop(); Object.assign(this, { on: true, rabbitsMax: 4, fish: true, sleepy: true, dig: true, onQuiet: null, onWake: null, onBlack: null, home: null, quick: 1, wolfHour: undefined, wolfCount: 3, fishMax: 99, onSaved: null, storms: null, noDays: false, shut: -1, hunted: 0, caught: 0, slept: 0, ...o }); Spots.on = true; Spots.bare = 0; Spots.day = Clock.on ? Clock.day : 1; Spots.tick = 0;
     if (o.regrow) { for (const s of Spots.list) s.back = 0; Spots.list = Spots.list.filter(s => !s.extra); Scav.reset(o.seed); } const me = () => Man.b, free = () => !this.busy && Man.carrying !== 'dog';
     Acts.add({ who: 'man', r: 99, rank: 2, at: me, on: () => !!Spots.near && !this.fishing && free(), label: () => (Spots.near.type === 'search' ? Scav.label(Spots.near) : Spots.LABEL[Spots.near.type]), hold: () => (Spots.near.type === 'log' ? 1.75 : Spots.near.type === 'search' ? Scav.hold(Spots.near) : 0), during: dt => { if (Spots.near.type === 'log') this.swing(dt, Spots.near); else if (Spots.near.type === 'search') Scav.dig(dt, Spots.near); }, fn: () => Spots.take(Spots.near), place: () => Spots.near && (Spots.near.type === 'search' ? Scav.place(Spots.near) : { x: Spots.near.x, z: Spots.near.z, up: Spots.near.type === 'berry' ? .8 : .5 }) });
     Acts.add({ who: 'dog', r: 99, rank: 2, at: () => Dog.b, on: () => !!Spots.near && Spots.near.type === 'cache', label: 'Hold to dig', hold: 1.3, during: dt => { Dog.b.dig = 1; Dog.digT = .1; if (Math.random() < dt * 9) FX.dust(Spots.near.x, groundY(Spots.near.x, Spots.near.z), Spots.near.z, 2); }, fn: () => { Dog.b.dig = 0; Spots.take(Spots.near); }, place: () => Spots.near && { x: Spots.near.x, z: Spots.near.z, up: .4 } });
@@ -164,7 +165,7 @@ const Wild = {
   /* Open water he can reach from where he stands, to fill the bottles. */
   bank(p = Man.b) {
     if (p.bankT > G.time && p.bankT < G.time + .3) return this.bankAt; p.bankT = G.time + .2; this.bankAt = null; if (iceOn || Build.room || floorAt(p.x, p.z)) return null; const y = groundY(p.x, p.z);
-    for (const r of [.9, 1.5]) for (let i = 0; i < 8; i++) { const a = p.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 8, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (waterDepth(x, z) > .1 && Math.abs(waterY(x, z) - y) < .9) return this.bankAt = { x, z, y: waterY(x, z) }; } return null;
+    for (const r of [.9, 1.5]) for (let i = 0; i < 8; i++) { const a = (p.yaw || 0) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 8, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (waterDepth(x, z) > .1 && Math.abs(waterY(x, z) - y) < .9) return this.bankAt = { x, z, y: waterY(x, z) }; } return null;
   },
   /* The closest place around the dog where he can drink. */
   drinkAt(b, reach = 13) { if (iceOn) return null; for (let r = 1.5; r < reach; r += 1.5) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r, d = waterDepth(x, z); if (d > .05 && d < .9 && Math.abs(waterY(x, z) - b.y) < 2.2) { const p = Paths.find(b.x, b.z, x - Math.sin(a) * .5, z - Math.cos(a) * .5, true); if (p && p.reached) return { x: x - Math.sin(a) * .45, z: z - Math.cos(a) * .45, wx: x, wz: z }; } } return null; },
@@ -229,7 +230,7 @@ const Wild = {
     if (Pack.torch > 0) { Pack.torch -= dt; const h = Man.b.bone.handL; if (this.flame) { this.flame.getWorldPosition(tmpV); this.flameSrc.x = tmpV.x; this.flameSrc.y = tmpV.y + .42; this.flameSrc.z = tmpV.z; { const z = lerp(.28, .5, part(0, 12, Pack.torch)); FX.flame(tmpV.x, tmpV.y + .36, tmpV.z, z, 1, 3.1); FX.flame(tmpV.x, tmpV.y + .34, tmpV.z, z * .72, 1, 11.7); } if (Math.random() < dt * 5) FX.puff(true, tmpV.x, tmpV.y + .6, tmpV.z, { size: .035, life: rand(.5, 1.1), v: [rand(-.3, .3), rand(.8, 1.6), rand(-.3, .3)], drag: .4, color: 0xffb04a, alpha: 1, windy: 1 }); } if (Pack.torch <= 0) { this.torchOff(); Hud.pop('The torch burned out'); } }
     if (!this.on) return;
     for (const f of this.fires) if (f.on && !f.free) { f.fuel -= dt * Clock.RATE * (1 + Sky.storm * .5) * (f.den ? .72 : 1); f.src.power = f.bright * lerp(.4, 1, part(0, 2, f.fuel)); if (f.fuel <= 0) { f.on = false; if (far(f.x, f.z, who.x, who.z) < 25) Hud.pop('The fire went out'); } }
-    this.fishStep(dt); this.holesShown(iceOn); Made.update(dt); if (Dog.pose_ === 'graze' && G.time - (this.lapped || -9) > .2) Dog.pose_ = '';
+    this.fishStep(dt); this.holesShown(iceOn); Made.update(dt); if ((Dog.pose_ === 'graze' || Dog.pose_ === 'sniff') && G.time - (this.lapped || -9) > .2) Dog.pose_ = '';
     // rabbits come and go
     this.rabbitT -= dt; if (this.rabbitT < 0) { this.rabbitT = rand(2, 5); if (this.rabbits.length < this.rabbitsMax && Sky.storm < .5) for (let i = 0; i < 12; i++) { const a = rand(TAU), r = rand(26, 62), x = who.x + Math.sin(a) * r, z = who.z + Math.cos(a) * r; if (riverGap(x, z) < 6 || (!iceOn && (z - riverZ(x)) * (who.z - riverZ(who.x)) < 0) || waterY(x, z) > landY(x, z) || Math.abs(landY(x + 2, z) - landY(x - 2, z)) > 2 || floorAt(x, z)) continue; const front = Math.abs(turnGap(Cam.yaw, headingTo(who.x, who.z, x, z))) < .7; if (front && r < 46) continue; this.rabbits.push(new Rabbit(x, z)); break; } }
     for (const r of this.rabbits) { r.update(dt); if (gap(r, who) > 105) r.gone = true; if (r.gone) r.drop(); } this.rabbits = this.rabbits.filter(r => !r.gone);
@@ -241,8 +242,8 @@ const Wild = {
     if (this.storms && Clock.on) this.weather(dt);
     if (Game.as === 'dog') { this.scentT -= dt; if (this.scentT < 0) { this.scentT = 3; Scent.remove('prey'); const r = this.rabbits.slice().sort((a, b) => gap(a, D) - gap(b, D))[0]; if (r) { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([lerp(D.x, r.x, t) + Math.sin(i * 1.7 + r.weave) * 1.6 * (t < 1 ? 1 : 0), lerp(D.z, r.z, t) + Math.cos(i * 1.3 + r.weave) * 1.6 * (t < 1 ? 1 : 0)]); } Scent.add('prey', pts, 0x7fb4ff); } this.trace('cache', (Spots.near2 = Spots.close.filter(c => (c.type === 'cache' && c.back <= Spots.day) || Scav.smells(c)).sort((a, b) => far(a.x, a.z, D.x, D.z) - far(b.x, b.z, D.x, D.z))[0]), 0x7fb4ff); this.trace('men', Thieves.all.map(t => t.b).sort((a, b) => gap(a, D) - gap(b, D))[0], 0xf2f4ff); if (Man.b.root.visible && !Story.noTrail) this.trace('man', Man.b, 0xffc44d); } }
   },
-  /* Storms that come by themselves. storms: { from: first day, chance, long: hours } */
-  weather(dt) { const w = this.storms; if (w.day !== Clock.day) { w.day = Clock.day; const on = Clock.day >= w.from && (Clock.day === w.from || Math.random() < w.chance); w.at = on ? rand(8, 19) : 99; w.end = w.at + rand(w.long * .7, w.long * 1.3); w.gray = !on && Math.random() < .45; Clock.gray = w.gray; } const h = Clock.h, now = h > w.at && h < w.end; if (h > w.at - 1.4 && h < w.at && !w.said) { w.said = true; Hud.pop('A storm is coming'); Dog.whine(); Clock.gray = true; } if (h > w.end) w.said = false; Story.stormGoal = now ? w.power || .9 : 0; },
+  /* Storms that come by themselves. storms: { from: first day, chance, long: hours }, or { plan } that says what each day brings: a storm from at to end, or a little rain */
+  weather(dt) { const w = this.storms; if (w.day !== Clock.day && w.plan) { w.day = Clock.day; Object.assign(w, w.plan(Clock.day)); Clock.gray = w.gray; } if (w.soft) Sky.showerGoal = Clock.h > w.soft[0] && Clock.h < w.soft[1] ? .55 : 0; if (w.day !== Clock.day) { w.day = Clock.day; const on = Clock.day >= w.from && (Clock.day === w.from || Math.random() < w.chance); w.at = on ? rand(8, 19) : 99; w.end = w.at + rand(w.long * .7, w.long * 1.3); w.gray = !on && Math.random() < .45; Clock.gray = w.gray; } const h = Clock.h, now = h > w.at && h < w.end; if (h > w.at - 1.4 && h < w.at && !w.said) { w.said = true; Hud.pop('A storm is coming'); Dog.whine(); Clock.gray = true; } if (h > w.end) w.said = false; Story.stormGoal = now ? w.power || .9 : 0; },
   /* A wavy scent line from the dog to something. */
   trace(name, to, color) { Scent.remove(name); const D = Dog.b; if (!to || gap(to, D) > 90 || gap(to, D) < 4) return; const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, w = 1.5 * Math.sin(t * Math.PI); pts.push([lerp(D.x, to.x, t) + Math.sin(i * 1.7 + color) * w, lerp(D.z, to.z, t) + Math.cos(i * 1.3 + color) * w]); } Scent.add(name, pts, color); },
   catchRabbit(r) { r.gone = true; Sound.growl(r.x, r.z, .5, .3); FX.dust(r.x, r.y, r.z, 7); const m = hareBody(); m.limp(); Dog.bite(m); m.position.set(.015, -.222, .150); m.rotation.set(0, Math.PI / 2, 0); Dog.prize = true; Dog.happy = 1; this.hunted = (this.hunted || 0) + 1; },

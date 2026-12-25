@@ -11,9 +11,10 @@ const Game = {
   when: 0,      // when this save was last played
   load() { try { this.adopt(JSON.parse(localStorage.getItem('hard-winter') || 'null')); } catch (_) {} },
   store() { try { localStorage.setItem('hard-winter', JSON.stringify(this.all())); } catch (_) {} },
-  all() { return { when: this.when, saved: this.saved, options: this.options, best: this.best, run: this.run, dog: this.dogInfo }; },
+  all() { return { when: this.when, saved: this.saved, options: this.options, best: this.best, run: this.run, dog: this.dogInfo, papers: this.papers }; },
+  papers: [],      // what he has read so far, by name
   adopt(s, options = true) {
-    if (!s) return; if (options && s.options) Object.assign(this.options, s.options); this.when = s.when || 0; this.best = Math.max(this.best, s.best || 0); this.run = s.run || null; this.saved = null; if (s.dog) Object.assign(this.dogInfo, s.dog);
+    if (!s) return; if (options && s.options) Object.assign(this.options, s.options); this.when = s.when || 0; this.best = Math.max(this.best, s.best || 0); this.run = s.run && s.run.cars ? s.run : null; for (const k of s.papers || []) if (!this.papers.includes(k)) this.papers.push(k); this.saved = null; if (s.dog) Object.assign(this.dogInfo, s.dog);
     if (s.saved && CHAPTERS[s.saved.ch] && CHAPTERS[s.saved.ch].scenes[s.saved.at]) { this.saved = s.saved; Object.assign(this.dogInfo, s.saved.dog); }
   },
   /* played: false when only a setting changed. */
@@ -37,7 +38,7 @@ const Game = {
     r.setRenderTarget(Lens.main); r.compile(G.scene, G.camera); r.setRenderTarget(null); hare.removeFromParent(); for (const b of all) b.root.removeFromParent(); fire.remove(true); this.spare = [hare, fire, ...all]; this.isReady = true;   // kept, so what was made for them is kept too
   },
   /* The narrow places a path can go through: the bridge and the fallen log. */
-  ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); },
+  ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); const s = Road.span; Paths.link(s.x, s.z + s.L + 2.2, s.x, s.z - s.L - 2.2); },
   size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); Lens.size(); },
   /* Draw more or less, depending on how fast this machine is. */
   setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); Sky.closeUp(); for (const b of [Dog.b, Little.b]) if (b) b.furry(b.share); },
@@ -104,7 +105,7 @@ const Game = {
     } else if (this.state === 'title') this.titleStep(dt);
     if (Dog.mode === 'lap') { const m = Man.b, d = Dog.b, o = Dog.spot || {}, q = Story.by(m, o.ahead === undefined ? .3 : o.ahead, o.left || 0); d.x = q.x; d.z = q.z; d.y = m.y + (o.up === undefined ? .3 : o.up); d.yaw = m.yaw + (o.turn === undefined ? 1.4 : o.turn); d.speed = 0; if (d.posed !== (o.pose || 'sleep')) d.strike(o.pose || 'sleep'); }
     if (Dog.mode === 'carried') { const m = Man.b, d = Dog.b, s = Math.sin(m.yaw), c = Math.cos(m.yaw), pup = Dog.pup; d.x = m.x + s * (pup ? .27 : .37); d.z = m.z + c * (pup ? .27 : .37); d.y = m.y + (pup ? 1.02 : .62); m.touch = handsOn(d, 'carry'); d.yaw = m.yaw + Math.PI / 2; d.dangle = 1; d.speed = 0; d.strike(''); d.lookAt = pup ? null : Dog.headOf(m); }
-    Man.update(dt); Dog.update(dt); Little.update(dt); Flock.update(dt); Thieves.update(dt); Build.update(dt); Road.update(dt); if (this.state === 'play') { Clock.update(dt); Needs.update(dt); } Wild.update(dt);
+    Man.update(dt); Dog.update(dt); Little.update(dt); Flock.update(dt); Thieves.update(dt); Build.update(dt); Road.update(dt); if (this.state === 'play') { Clock.update(dt); Needs.update(dt); Others.update(dt); } Wild.update(dt);
     if (this.state === 'play') { Build.peekInside(this.as === 'dog' ? Dog.b : Man.b, G.camera.position); Cam.update(dt, Story.who, this.as === 'dog' ? (Dog.pup ? 'pup' : 'dog') : Man.low ? 'low' : 'man'); } else Build.peekInside({ x: 0, z: 0 }, G.camera.position);
   },
   /* Everything that only matters for the picture and the sound. */

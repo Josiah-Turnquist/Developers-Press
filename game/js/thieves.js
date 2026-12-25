@@ -32,7 +32,7 @@ class Thief {
 
   /* Can this man see that spot? Gives 0 (no) to 1 (plainly). */
   sees(x, y, z, showing, reach = this.range) {
-    if (this.state === 'sleep') return 0; const b = this.b, d = far(b.x, b.z, x, z), r = reach * showing; if (d > r) return 0;
+    if (this.state === 'sleep' || this.nap) return 0; const b = this.b, d = far(b.x, b.z, x, z), r = reach * showing; if (d > r) return 0;
     const side = Math.cos(turnGap(b.yaw + b.lookYaw * .6, headingTo(b.x, b.z, x, z))), close = d < 2.6 * Math.max(showing, .5); if (side < .3 && !close) return 0; if (sightBlocked(b.x, this.eyeY(), b.z, x, y, z)) return 0;
     return clamp(1.15 - d / r, .12, 1);
   }
@@ -48,7 +48,7 @@ class Thief {
     else if (this.state === 'chase') this.chase(dt, m);
     else if (this.state === 'aim') { this.halt(dt); this.face(m.x, m.z, dt, 9); b.lookAt = null; if (this.t > this.hold) this.fire(m); }
     else if (this.state === 'told') { const q = this.goal; if (q) { const d = this.step(dt, q.x, q.z, q.speed || 1.3, .4); if (d < .7) { if (q.face) this.face(q.face.x, q.face.z, dt); if (q.then) { const f = q.then; q.then = null; f(this); } } } else this.halt(dt); if (this.look) this.face(this.look.x, this.look.z, dt); }
-    else if (this.state !== 'sleep') this.halt(dt); else b.speed = 0;
+    else if (this.state !== 'sleep') { this.halt(dt); if (this.nap) b.lookAt = (this.doze || (this.doze = new V3())).set(b.x + Math.sin(b.yaw + .35) * .5, b.y + .25 + .03 * Math.sin(G.time * 1.1), b.z + Math.cos(b.yaw + .35) * .5); } else b.speed = 0;
     const g = groundY(b.x, b.z) - (this.sunk || 0); b.y += (g - b.y) * ease(16, dt); if (Math.abs(g - b.y) > 2) b.y = g;
     const near = far(b.x, b.z, G.camera.position.x, G.camera.position.z); b.root.visible = near < 190; if (b.root.visible) b.update(dt);
     if (this.light) { this.lamp.getWorldPosition(tmpV); this.light.x = tmpV.x; this.light.y = tmpV.y - .2; this.light.z = tmpV.z; this.light.on = b.root.visible; }
@@ -80,7 +80,7 @@ const Thieves = {
   spot(t) { if (this.onSpot) { const f = this.onSpot; this.onSpot = null; f(t); return; } this.wake(); },
   wake() { this.watch = false; for (const t of this.all) if (t.state !== 'told') { t.set('chase'); t.cool = rand(.8, 2.6); } },
   /* A bark in the dark: whoever is on his feet nearby goes to look. */
-  hear(x, z) { let n = 0; for (const t of this.all) if (['round', 'idle', 'check', 'lured'].includes(t.state) && far(t.x, t.z, x, z) < this.loud) { t.last = { x: lerp(t.x, x, .82), z: lerp(t.z, z, .82) }; t.set('lured'); t.t = 0; n++; } return n; },
+  hear(x, z) { let n = 0; for (const t of this.all) if (t.nap) { if (far(t.x, t.z, x, z) < 15) { t.nap = false; t.last = { x, z }; t.set('check'); n++; } } else if (['round', 'idle', 'check', 'lured'].includes(t.state) && far(t.x, t.z, x, z) < this.loud) { t.last = { x: lerp(t.x, x, .82), z: lerp(t.z, z, .82) }; t.set('lured'); t.t = 0; n++; } return n; },
   say() {},
   update(dt) {
     this.turn -= dt; for (const t of this.all) t.update(dt); if (this.all.some(t => t.gone)) { for (const t of this.all) if (t.gone) t.drop(); this.all = this.all.filter(t => !t.gone); }

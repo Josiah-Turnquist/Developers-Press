@@ -14,7 +14,7 @@ const Story = {
     this.clear(); this.kit = kit; this.free = false; this.ch = ch; this.at = at; Game.state = 'play'; Game.enter(); Hud.fade(1); this.fadeNow = this.fadeGoal = 1; this.gen = this.play(at === 0); this.until = null; this.time = 0;
   },
   clear() {
-    Game.dark = false; this.gen = null; this.until = null; this.hint = null; this.onTick = null; this.chat = []; this.failing = false; this.robot = null; Camp.close(true); Acts.clear(); this.sides = []; Wild.stop(); Clock.stop(); Flock.clear(); Thieves.clear(); Scent.clear(); FX.story.clear(); Needs.stop(); Cam.cut(); Hud.goal(''); Hud.mark(null); Hud.hush(); Hud.card(''); Hud.show(true); Hide.extra = []; Hud.want = ''; $('pops').textContent = ''; Build.burn(false); if (Build.axe) Build.axe.visible = true;
+    Game.dark = false; this.gen = null; this.until = null; this.hint = null; this.onTick = null; this.chat = []; this.failing = false; this.robot = null; Camp.close(true); Acts.clear(); this.sides = []; Wild.stop(); Others.stop(); Clock.stop(); Flock.clear(); Thieves.clear(); Scent.clear(); FX.story.clear(); Needs.stop(); Cam.cut(); Hud.goal(''); Hud.mark(null); Hud.hush(); Hud.card(''); Hud.show(true); Hide.extra = []; Hud.want = ''; $('pops').textContent = ''; Build.burn(false); if (Build.axe) Build.axe.visible = true;
     for (const p of this.props) p.removeFromParent(); this.props = []; for (const f of this.fires) f.remove(); this.fires = []; Little.clear();
     Build.gates.pen.set(true, true); Build.gates.corral.set(false, true); Build.span.set(false); Build.logWay.on = true; Bus.set({}); Bus.onFix = null; Game.held = false; this.allow(); U.uDogEyes.value = 0; Sky.storm = Sky.shower = Sky.showerGoal = Sky.flash = Sky.rumble = 0; Sky.white = Sky.whiteGoal = 0; this.stormGoal = 0; this.eyesGoal = 0; Man.carrying = null; Man.frozen = Dog.frozen = false; Man.hits = 0; Man.b.lieGoal = 0; Man.auto = null; Dog.pose_ = ''; Dog.drag = 1; Dog.low = false; Dog.ears = []; Dog.frozenWiggle = false; Dog.noHug = false; Dog.prize = false; Dog.weak = false; Man.fixed = null; Man.gone = false; this.noTrail = false; this.noSmell = false; if (Dog.b) { Dog.b.dangle = 0; Dog.b.shutEyes = 0; Dog.b.root.visible = true; Dog.bite(null); } Man.b.root.visible = true; $('choice').hidden = $('found').hidden = true; Hud.asking = Hud.reading = null; Maker.close();
   },
@@ -107,7 +107,7 @@ const Story = {
   /* The closest thing of a kind that is lying around: stick, log, berry or cache. */
   nearest(type) {
     const w = this.who, q = this.near_; if (q && q.type === type && G.time - q.at < .5 && q.spot.back <= Spots.day) return q.spot; const kinds = [].concat(type); let best = null, near = 1e9;
-    for (const s of Spots.list) if (kinds.includes(s.type) && s.back <= Spots.day && !(s.only && !s.only())) { const d = far(s.x, s.z, w.x, w.z); if (d < near) { near = d; best = s; } } this.near_ = { type, at: G.time, spot: best }; return best;
+    for (const s of Spots.list) if (kinds.includes(s.type) && s.back <= Spots.day && !Spots.gone(s) && !(s.only && !s.only())) { const d = far(s.x, s.z, w.x, w.z); if (d < near) { near = d; best = s; } } this.near_ = { type, at: G.time, spot: best }; return best;
   },
   /* Collect something until you carry enough. The marker shows the closest one. */
   *gather(what, n, text, type = 'stick', o = {}) {
@@ -117,8 +117,8 @@ const Story = {
   },
   /* Wait until the player picks something on the camp page. name: one button, or a list where any will do. */
   *camp(name, text, small = '', o = {}) {
-    const L = [].concat(name), sum = () => L.reduce((a, k) => a + (Camp.count[k] || 0), 0), was = sum(), f = o.fire && Wild.fires[0]; Camp.want = L[0]; Camp.wants = L; this.goal(text, f ? { x: f.x, z: f.z, r: 1.5, up: .9 } : null, small); Hud.want = 'pack';
-    this.hint = { camp: L, to: f || null }; yield () => sum() > was || (o.or && o.or()); Camp.want = ''; Camp.wants = []; Hud.want = ''; this.hint = null; Hud.mark(null);
+    const L = [].concat(name), sum = () => L.reduce((a, k) => a + (Camp.count[k] || 0), 0), was = sum(), f = o.fire && Wild.fires[0]; Camp.want = L[0]; Camp.wants = L; this.goal(text, f ? { x: f.x, z: f.z, r: 1.5, up: .9 } : o.spot || null, small); Hud.want = 'pack';
+    this.hint = { camp: L, to: f || o.at || null }; yield () => sum() > was || (o.or && o.or()); Camp.want = ''; Camp.wants = []; Hud.want = ''; this.hint = null; Hud.mark(null);
   },
   /* Wait until he has been held or petted for a while. */
   *hold(secs, text, small = 'Hold G next to {him}', o = {}) { let t = 0; this.goal(text, null, small); Hud.want = 'pet'; this.hint = { to: () => Dog.b, press: 'pet', hold: true }; yield dt => { if (G.time - Dog.heldAt < .2) t += dt; if (o.each) o.each(dt, t); return t >= secs || (o.or && o.or()); }; Hud.want = ''; this.hint = null; },

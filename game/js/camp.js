@@ -29,6 +29,9 @@ const Camp = {
     for (const k in Hud.NEED) { const j = Hud.jar(k), v = N[k], from = this.was[who + k] === undefined ? v : this.was[who + k]; j.set(from); if (from !== v) requestAnimationFrame(() => { j.set(v); if (v > from) j.classList.add('up'); }); this.was[who + k] = v; jars.append(j); } return el('div', 'who', p, jars);
   },
 
+  /* What something costs, as little pictures. Red: you do not have that many. */
+  price(cost) { const c = el('span', 'cost'); for (const k in cost) { const q = el('span', Pack[k] < cost[k] ? 'short' : '', thing(k, ''), String(cost[k])); q.setAttribute('role', 'img'); q.setAttribute('aria-label', `${cost[k]} ${Pack.NAMES[k]}${Pack[k] < cost[k] ? ', you have ' + Pack[k] : ''}`); c.append(q); } return c; },
+
   draw() {
     const N = Needs, f = Wild.hearth(2.9), lit = !!(f && f.on), dog = N.withDog && Dog.b.root.visible && gap(Dog.b, Man.b) < 10, now = document.activeElement, before = now && now.dataset ? now.dataset.name : '', on = (k, n = 1) => Pack[k] >= n;
     const when = Clock.on ? `Day ${Clock.day}, ${Clock.words().toLowerCase()}` : '', where = Build.room ? Build.room.name || 'Home' : lit ? 'Campground' : 'What we have';
@@ -36,8 +39,7 @@ const Camp = {
       const stat = el('div', 'stat', this.one('man', Booth.man(), 'Me', N.sick > 0 ? 'Sick' : N.wet > .5 ? 'Soaked' : '')), mood = Dog.mood(); if (N.withDog) stat.append(this.one('dog', Booth.dog() + (Hud.FACE[mood] || 'calm'), Game.dogInfo.name === 'the pup' ? 'Pup' : Game.dogInfo.name, dog ? (Hud.TELL.includes(mood) ? mood : '') : 'Not here'));
       const goods = el('div', 'goods'); for (const k in Pack.NAMES) { const g = el('div', 'good' + (Pack[k] ? '' : ' none'), thing(k), Pack[k] ? el('b', '', String(Pack[k])) : '', el('span', 'flag', Pack.NAMES[k])); g.setAttribute('role', 'img'); g.setAttribute('aria-label', `${Pack[k]} ${Pack.NAMES[k]}`); if (Pack[k] >= Pack.room(k)) { g.classList.add('full'); g.title = 'No room for more'; } goods.append(g); }
       const doit = el('div', 'doit'), make = el('div', 'strips');
-      const price = cost => { const c = el('span', 'cost'); for (const k in cost) { const q = el('span', Pack[k] < cost[k] ? 'short' : '', thing(k, ''), String(cost[k])); q.setAttribute('role', 'img'); q.setAttribute('aria-label', `${cost[k]} ${Pack.NAMES[k]}${Pack[k] < cost[k] ? ', you have ' + Pack[k] : ''}`); c.append(q); } return c; };
-      const row = (into, text, icon, small, cost, ok, fn, stay) => { const b = strip({ text: Hud.names(text), icon, small: small && Hud.names(small), end: cost ? price(cost) : '', cls: this.wants.includes(text) ? 'want' : '', fn: () => { this.count[text] = (this.count[text] || 0) + 1; fn(); if (stay) this.draw(); else this.close(); } }); b.disabled = !ok; b.dataset.name = text; into.append(b); };
+      const row = (into, text, icon, small, cost, ok, fn, stay) => { const b = strip({ text: Hud.names(text), icon, small: small && Hud.names(small), end: cost ? this.price(cost) : '', cls: this.wants.includes(text) ? 'want' : '', fn: () => { this.count[text] = (this.count[text] || 0) + 1; fn(); if (stay) this.draw(); else this.close(); } }); b.disabled = !ok; b.dataset.name = text; into.append(b); };
 
       if (dog && on('food')) row(doit, 'Split a meal', 'half', '', { food: 2 }, on('food', 2), () => { Pack.food -= 2; N.eat('both'); this.ate = 'both'; }, true);
       row(doit, dog ? 'Eat alone' : 'Eat', 'food', '', { food: 1 }, on('food'), () => { Pack.food--; N.eat('man'); this.ate = 'man'; }, true);

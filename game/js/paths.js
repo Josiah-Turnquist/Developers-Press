@@ -5,13 +5,13 @@
 const Paths = {
   CELL: 5, WAYS: [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], known: null, forIce: null,
   /* Places where you can get across something you normally could not. small: only the dog fits. */
-  links: [],
+  links: [], wade: .45,      // how deep the water on the way may be
   link(ax, az, bx, bz, on = () => true, small = false) { this.links.push({ ax, az, bx, bz, on, small }); },
 
   /* Can someone walk the straight line from a to b? */
   clear(ax, az, bx, bz, small = false) {
     const d = far(ax, az, bx, bz), n = Math.max(1, Math.ceil(d / 1.1)), steep = small ? 1.5 : 1.12; let h = groundY(ax, az);
-    for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = groundY(x, z); if (Math.abs(y - h) > steep * d / n || waterDepth(x, z) > .45) return false; h = y; }
+    for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = groundY(x, z); if (Math.abs(y - h) > steep * d / n || waterDepth(x, z) > this.wade) return false; h = y; }
     const m = (small ? .3 : .55) / (d || 1), sx = (bz - az) * m, sz = (ax - bx) * m;      // shoulders: leave some room on both sides
     for (const w of WALLS) if (w.on && !(small && w.small)) for (const k of [0, 1, -1]) if (crossing(ax + sx * k, az + sz * k, bx + sx * k, bz + sz * k, w)) return false;
     return true;
@@ -24,7 +24,7 @@ const Paths = {
     if (inA && inA !== inB) { const o = step_(inA), r = this.find(o[0], o[1], bx, bz, small); if (!r) return null; const p = [[ax, az], sill(inA), o, ...r.slice(1)]; p.reached = r.reached === undefined || r.reached; return p; }
     if (inB && inA !== inB) { const o = step_(inB), r = this.find(ax, az, o[0], o[1], small); if (!r) return null; const p = [...r.slice(0, -1), o, sill(inB), [bx, bz]]; p.reached = r.reached === undefined || r.reached; return p; }
     const C = this.CELL, N = Math.ceil(HALF * 2 / C), at = v => clamp(Math.floor((v + HALF) / C), 0, N - 1), mid = i => (i + .5) * C - HALF, id = (i, j) => j * N + i;
-    const cost = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), via = new Map(), key = small + '' + iceOn;
+    const cost = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), via = new Map(), key = small + '' + iceOn + this.wade;
     if (this.forIce !== key) { this.forIce = key; this.known = new Uint8Array(N * N * 8); }
     const si = at(ax), sj = at(az), gi = at(bx), gj = at(bz), start = id(si, sj), goal = id(gi, gj), heap = [];
     const push = (c, f) => { let i = heap.length; heap.push([f, c]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -47,7 +47,9 @@ const Paths = {
     const tight = [out[0]]; let i = 0; while (i < out.length - 1) { let k = i + 1; if (!(out[i][2] && out[k][2])) for (let q = Math.min(out.length - 1, i + 9); q > i + 1; q--) { if (out.slice(i + 1, q).some(p => p[2])) continue; if (this.clear(out[i][0], out[i][1], out[q][0], out[q][1], small)) { k = q; break; } } tight.push(out[k]); i = k; }
     tight.reached = reached; return tight;
   },
-  slopeOk(ax, az, bx, bz, small) { const d = far(ax, az, bx, bz), n = 6, steep = small ? 1.5 : 1.12; let h = iceOn ? groundY(ax, az) : landY(ax, az); for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = iceOn ? groundY(x, z) : landY(x, z); if (Math.abs(y - h) > steep * d / n) return false; if (!iceOn && waterY(x, z) - landY(x, z) > .45) return false; h = y; } return true; },
+  /* The same, but through the river where it is shallow, if there is no dry way. */
+  wet(ax, az, bx, bz, small) { const dry = this.find(ax, az, bx, bz, small); if (dry && dry.reached !== false) return dry; this.wade = .62; const w = this.find(ax, az, bx, bz, small); this.wade = .45; return w && w.reached !== false ? w : dry; },
+  slopeOk(ax, az, bx, bz, small) { const d = far(ax, az, bx, bz), n = 6, steep = small ? 1.5 : 1.12; let h = iceOn ? groundY(ax, az) : landY(ax, az); for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = iceOn ? groundY(x, z) : landY(x, z); if (Math.abs(y - h) > steep * d / n) return false; if (!iceOn && waterY(x, z) - landY(x, z) > this.wade) return false; h = y; } return true; },
   /* Is there a fence on the way? The line is made a little longer at both ends, so a way never ends right on top of a fence. */
   fenced(ax, az, bx, bz, small) { const L = far(ax, az, bx, bz) || 1, ex = (bx - ax) / L * .6, ez = (bz - az) / L * .6; ax -= ex; az -= ez; bx += ex; bz += ez; for (const w of WALLS) if (w.on && !(small && w.small)) { if (Math.min(w.x1, w.x2) > Math.max(ax, bx) + 1 || Math.max(w.x1, w.x2) < Math.min(ax, bx) - 1 || Math.min(w.z1, w.z2) > Math.max(az, bz) + 1 || Math.max(w.z1, w.z2) < Math.min(az, bz) - 1) continue; if (crossing(ax, az, bx, bz, w)) return true; } return false; },
 };

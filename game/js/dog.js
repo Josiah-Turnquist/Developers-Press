@@ -51,7 +51,7 @@ const Dog = {
     if (p.what === 'stay') { this.set('stay', { x: this.b.x, z: this.b.z }); this.patience = this.pup ? rand(2.5, 5) : 1e9; }
     if (p.what === 'go') this.set('go', p.spot);
     if (p.what === 'hunt') { this.set('hunt', p.spot); this.bark(.7); }
-    if (p.what === 'home') { const w = Paths.find(this.b.x, this.b.z, p.spot.x, p.spot.z, false); if (!w) { this.b.tiltGoal = .35; Hud.pop('{n} does not know the way'); return; } this.set('home', p.spot); this.route = new Route(w); this.wayT = 0; this.bark(.8); }
+    if (p.what === 'home') { const w = Paths.wet(this.b.x, this.b.z, p.spot.x, p.spot.z, false); if (!w) { this.b.tiltGoal = .35; Hud.pop('{n} does not know the way'); return; } this.set('home', p.spot); this.route = new Route(w); this.wayT = 0; this.bark(.8); }
     if (p.what === 'bring') { if (Flock.all.length && Flock.loose().length) this.set('bring'); else { this.b.tiltGoal = .35; setTimeout(() => { if (this.b) this.b.tiltGoal = 0; }, 900); } }
   },
 
@@ -70,7 +70,7 @@ const Dog = {
 
   /* Move toward a spot at a pace, turning like an animal and sliding around things in the way. */
   go(dt, tx, tz, want, stop = .35) {
-    const b = this.b, d = far(b.x, b.z, tx, tz); let sp = d < stop ? 0 : Math.min(want, this.sprint) * clamp((d - stop) / (want * .3 + .25), .22, 1);
+    const b = this.b, d = far(b.x, b.z, tx, tz); let sp = d < stop ? 0 : Math.min(want, this.swims ? 1.9 : this.sprint) * clamp((d - stop) / (want * .3 + .25), .22, 1);
     if (this.dodgeT > 0) this.dodgeT -= dt; const turn = turnGap(b.yaw, headingTo(b.x, b.z, tx, tz) + (this.dodgeT > 0 ? this.dodge : 0));
     const top = b.speed > 6 ? 5 : 7.5, r = sp > 0 ? clamp(turn * 8, -top, top) : 0; b.turning += (r * .5 - b.turning) * ease(14, dt); b.yaw += r * dt; sp *= clamp(Math.cos(turn) * 1.15, .1, 1);
     b.speed += (sp - b.speed) * ease(sp > b.speed ? 5.5 : 9, dt); if (sp === 0 && b.speed < .06) b.speed = 0;
@@ -78,7 +78,9 @@ const Dog = {
     if (sp > .4) { if (far(ox, oz, b.x, b.z) < b.speed * dt * .35) this.stuck += dt; else this.stuck = Math.max(0, this.stuck - dt * .5); if (this.stuck > .35 && this.dodgeT <= 0) { this.dodgeWay = -this.dodgeWay; this.dodge = this.dodgeWay * rand(.8, 1.5); this.dodgeT = rand(.4, .9); } } else this.stuck = 0;
     return d;
   },
-  shift(dt) { const b = this.b; if (b.speed > .02) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .22 * b.size / .94 + .02, { climb: b.air ? 1.5 : this.pup ? .5 : .85, wade: this.pup ? .2 : .5, small: true }); },
+  shift(dt) { const b = this.b; if (b.speed > .02) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .22 * b.size / .94 + .02, { climb: b.air ? 1.5 : this.pup ? .5 : .85, wade: this.pup ? .2 : 1.9, small: true }); },
+  /* How deep the water has to be before he has to swim. */
+  get afloat() { return this.pup || !this.b ? 9 : .42 * this.b.size / .94; }, swims: false,
   face(x, z, dt, rate = 5) { const b = this.b, r = clamp(turnGap(b.yaw, headingTo(b.x, b.z, x, z)) * rate, -5, 5); if (Math.abs(r) > .25) { b.yaw += r * dt; b.turning += (r * .5 - b.turning) * ease(12, dt); } else b.turning *= Math.exp(-10 * dt); },
   halt(dt) { const b = this.b; b.speed += (0 - b.speed) * ease(9, dt); if (b.speed < .06) b.speed = 0; b.turning *= Math.exp(-10 * dt); this.shift(dt); },
 
@@ -185,7 +187,7 @@ const Dog = {
   /* ---- you are the dog ---- */
   control(dt) {
     const b = this.b, m = this.frozen ? { x: 0, y: 0, l: 0 } : Input.move(), smell = !this.frozen && (Input.is('smell') || Input.is('mouse2')); this.sniffing = smell ? 1 : 0; if (Input.hit('low') && !this.frozen) this.low = !this.low;
-    const run = Input.running() && !smell, top = (smell ? 2.3 : run ? this.sprint : this.low ? 1.7 : this.trot) * this.drag; if (run) this.low = false; let sp = top * m.l;
+    const run = Input.running() && !smell, top = this.swims ? 2.1 : (smell ? 2.3 : run ? this.sprint : this.low ? 1.7 : this.trot) * this.drag; if (run) this.low = false; let sp = top * m.l;
     if (m.l > .08) { const s = Math.sin(Cam.yaw), c = Math.cos(Cam.yaw), dir = Math.atan2(s * m.y - c * m.x, c * m.y + s * m.x), turn = turnGap(b.yaw, dir), cap = b.speed > 6 ? 5.2 : 9, r = clamp(turn * 10, -cap, cap); b.yaw += r * dt; b.turning += (r * .45 - b.turning) * ease(14, dt); sp *= clamp(Math.cos(turn) * 1.2, .12, 1); } else b.turning *= Math.exp(-10 * dt);
     b.speed += (sp - b.speed) * ease(sp > b.speed ? 4.5 : 8, dt); if (sp < .02 && b.speed < .06) b.speed = 0; this.shift(dt);
     if (Input.hit('jump') && !b.air && !this.frozen && this.paw > .6) { this.hop = this.pup ? 2.9 : 4.7; b.air = .01; Sound.swish(b.x, b.z); }
@@ -200,7 +202,7 @@ const Dog = {
   update(dt) {
     const b = this.b; if (!b) return;
     if (b.air) { b.air += this.hop * dt; b.airSpeed = this.hop; this.hop -= 12.5 * dt; if (b.air <= 0) { b.air = 0; b.airSpeed = 0; FX.dust(b.x, b.y, b.z, 2); Sound.step(b.x, b.z, surfaceAt(b.x, b.z), .4); } }
-    if (this.mode !== 'carried' && this.mode !== 'lap') { const g = groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; }
+    if (this.mode !== 'carried' && this.mode !== 'lap') { this.paddle(dt, b); const g = this.swims ? Math.max(groundY(b.x, b.z), waterY(b.x, b.z) - this.afloat + Math.sin(G.time * 5.2) * .012) : groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; }
     this.x = b.x; this.z = b.z; this.tired = clamp(this.tired + (b.speed > 6 ? dt * .09 : -dt * .05)); this.happy = Math.max(0, this.happy - dt * .035); this.scared = Math.max(0, this.scared - dt * .12);
     const want = this.happy > .35 && this.mode !== 'bring' ? this.happy : 0; if (!this.frozenWiggle) b.wiggle += (want * (b.speed > 3 ? .4 : 1) - b.wiggle) * ease(3, dt);
     b.limp = this.paw < .95 ? clamp(1 - this.paw + .25) : 0;
@@ -209,5 +211,11 @@ const Dog = {
     if (U.uSnow.value > .4 && !Build.room) { this.puff = (this.puff || 0) - dt; if (this.puff < 0 && b.root.visible) { this.puff = pant ? .45 : 2.2; FX.breath(b.x + Math.sin(b.yaw) * .5 * b.size, b.y + .6 * b.size * (1 - b.pose.lie * .5), b.z + Math.cos(b.yaw) * .5 * b.size, b.yaw, .6); } }
     b.update(dt);
   },
+  /* In water. Deep enough and he swims, only his back and his head showing. Back on land he shakes it all out. */
+  paddle(dt, b) {
+    const deep = b.root.visible ? waterDepth(b.x, b.z) : 0; this.swims = deep > this.afloat; if (deep > .18 && !this.pup) this.soaked = Math.min(1, (this.soaked || 0) + dt * (this.swims ? 1.4 : .4)); else if (this.soaked > .5) { this.dryT_ = (this.dryT_ || 0) + dt; if (this.dryT_ > .5) { this.dryT_ = 0; this.soaked = .34; this.shakeOff(); } } else this.soaked = Math.max(0, (this.soaked || 0) - dt * .012);
+    if (this.swims) { if (b.posed) b.strike(''); this.rippleT = (this.rippleT || 0) - dt; if (this.rippleT < 0) { this.rippleT = b.speed > .4 ? .34 : .9; const y = waterY(b.x, b.z), s = Math.sin(b.yaw), c = Math.cos(b.yaw); FX.splash(b.x + s * .42, y, b.z + c * .42, b.speed > .4 ? 4 : 2, .32); if (far(b.x, b.z, Sound.ear.x, Sound.ear.z) < 22) Sound.splash(b.x, b.z, .09); } }
+  },
+  soaked: 0,
   shakeOff() { this.b.shake = .55; Sound.shake(this.b.x, this.b.z); },
 };

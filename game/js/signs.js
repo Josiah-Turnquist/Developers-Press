@@ -9,14 +9,14 @@ const Signs = {
   ALL: {
     gone: { w: 3.7, h: 2.5, px: 150, draw: 'towns', rows: [['Mercer', '14'], ['Dunmore', '38'], ['Fort Hale', '61']], paint: [['X', .30, .23, 1.35, 'red', -.1], ['X', .33, .52, 1.35, 'red', .12], ['NO ANSWER', .50, .84, .50, 'white', -.03]] },
     bridge: { w: 2.5, h: 1.25, px: 150, draw: 'yellow', rows: ['BRIDGE MAY', 'BE ICY'], paint: [] },
-    limit: { w: 1.25, h: 1.6, px: 150, draw: 'white', rows: ['WEIGHT', 'LIMIT', '12 TONS'], paint: [['TOLL', .5, .84, .62, 'red', -.07]] },
+    limit: { w: 1.25, h: 1.6, px: 150, draw: 'white', rows: ['WEIGHT', 'LIMIT', '12 TONS'], paint: [['TOLL', .48, .84, .50, 'red', -.07]] },
     speed: { w: .95, h: 1.2, px: 170, draw: 'speed', rows: ['SPEED', 'LIMIT', '55'], paint: [], holes: 5 },
     rest: { w: 3.1, h: 1.35, px: 140, draw: 'blue', rows: ['REST AREA', '1 MILE'], paint: [['LOCKED', .60, .80, .46, 'white', .05]] },
     last: { w: 2.9, h: 1.3, px: 140, draw: 'blue', rows: ['LAST GAS', '40 MILES'], paint: [['NO', .15, .36, .80, 'red', -.12]] },
     view: { w: 2.5, h: 1.0, px: 150, draw: 'brown', rows: ['SCENIC VIEW'], paint: [['STILL TRUE', .56, .84, .30, 'white', -.03]] },
     rocks: { w: 1.2, h: 1.2, px: 170, draw: 'diamond', rows: ['ROCK', 'SLIDE'], paint: [], holes: 3 },
     curve: { w: 1.1, h: 1.1, px: 150, draw: 'diamond', rows: ['ICE'], paint: [] },
-    stop: { w: 1.05, h: 1.05, px: 180, draw: 'stop', rows: ['STOP'], paint: [['PAY HERE', .5, .84, .20, 'white', -.05]] },
+    stop: { w: 1.05, h: 1.05, px: 180, draw: 'stop', rows: ['STOP'], paint: [['PAY HERE', .5, .785, .165, 'white', -.05]] },
     tunnel: { w: 6.4, h: .72, px: 100, draw: 'carved', rows: ['SUMMIT TUNNEL  1962'], paint: [] },
     board: { w: 9.6, h: 3.4, px: 104, draw: 'billboard', rows: [], paint: [['YOU ARE HERE', .63, .72, .72, 'white', -.04]] },
     gas: { w: 2.5, h: 1.15, px: 160, draw: 'gas', rows: ['SKYLINE'], paint: [] },
@@ -24,7 +24,10 @@ const Signs = {
     store: { w: 6.2, h: .72, px: 100, draw: 'store', rows: ['FOOD   ICE   BAIT'], paint: [] },
     open: { w: .74, h: .42, px: 170, draw: 'card', rows: ['CLOSED'], paint: [] },
     note: { w: .62, h: .8, px: 210, draw: 'paper', rows: ['TAKE WHAT', 'YOU NEED.', 'LEAVE', 'SOMETHING.'], paint: [] },
+    ice: { w: .98, h: .5, px: 150, draw: 'frozen', rows: ['ICE'], paint: [] },
+    rules: { w: .36, h: .40, px: 300, draw: 'paper', rows: ['EVERYBODY', 'PAYS.', 'NO DOGS.', 'GARY!!!'], paint: [] },
     bus: { w: 2.3, h: .34, px: 170, draw: 'busname', rows: ['MERCER SCHOOLS'], paint: [] },
+    pay: { w: 1.6, h: .86, px: 160, draw: 'plywood', rows: [], paint: [['PAY THE MAN', .5, .33, .31, 'black', -.02], ['IN THE CHAIR', .5, .72, .31, 'red', .02]] },
     toll: { w: 2.3, h: 1.25, px: 150, draw: 'plywood', rows: [], paint: [['TOLL ROAD', .5, .34, .42, 'black', -.02], ['FOOD OR FUEL', .5, .72, .34, 'red', .02]] },
   },
   COLOR: { red: '#a8231a', white: '#e9e4d6', black: '#15130f' },
@@ -33,19 +36,21 @@ const Signs = {
   make() {
     const c = this.sheet = document.createElement('canvas'); c.width = this.W; c.height = this.H; const x = this.x = c.getContext('2d'); x.fillStyle = '#77736a'; x.fillRect(0, 0, this.W, this.H); this.r = makeRandom(515); this.at = [0, 0, 0];
     const order = Object.keys(this.ALL).sort((a, b) => this.ALL[b].h * this.ALL[b].px - this.ALL[a].h * this.ALL[a].px);
-    for (const name of order) { const s = this.ALL[name], w = Math.round(s.w * s.px), h = Math.round(s.h * s.px); if (this.at[0] + w + 8 > this.W) this.at = [0, this.at[1] + this.at[2] + 8, 0]; const [X, Y] = this.at; this.at[0] += w + 8; this.at[2] = Math.max(this.at[2], h); this.spots[name] = [X, Y, w, h]; x.save(); x.translate(X, Y); x.beginPath(); x.rect(0, 0, w, h); x.clip(); this[s.draw](x, w, h, s); if (s.draw !== 'paper' && s.draw !== 'plywood' && s.draw !== 'carved') this.age(x, w, h, s); for (const p of s.paint) this.spray(x, w, h, p); x.restore(); }
+    for (const name of order) { const s = this.ALL[name], w = Math.round(s.w * s.px), h = Math.round(s.h * s.px); if (this.at[0] + w + 8 > this.W) this.at = [0, this.at[1] + this.at[2] + 8, 0]; const [X, Y] = this.at; this.at[0] += w + 8; this.at[2] = Math.max(this.at[2], h); this.spots[name] = [X, Y, w, h]; x.save(); x.translate(X, Y); x.beginPath(); x.rect(0, 0, w, h); x.clip(); this[s.draw](x, w, h, s); if (s.draw !== 'paper' && s.draw !== 'plywood' && s.draw !== 'carved' && s.draw !== 'frozen') this.age(x, w, h, s); for (const p of s.paint) this.spray(x, w, h, p); x.restore(); }
     if (this.map) { this.map.image = c; this.map.needsUpdate = true; } return c;
   },
   material() {
     if (this.mat) return this.mat; if (!this.sheet) this.make(); const t = this.map = new THREE.CanvasTexture(this.sheet); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-    return this.mat = paint(new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, alphaTest: .5 }), { key: 'signs', snow: .75, uniforms: { uRustS: { value: TILES.rust() } }, fHead: `uniform sampler2D uRustS;`, fNormal: `
+    return this.mat = paint(new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, alphaTest: .5 }), { key: 'signs', snow: .75, uniforms: { uRustS: { value: TILES.rust() } }, vHead: 'attribute vec4 aEdge; varying vec4 vEdge;', vPlace: 'vEdge = aEdge;', fHead: `uniform sampler2D uRustS; varying vec4 vEdge;`, fNormal: `
       { vec3 q = vGround; vec2 g = vec2(dot(q.xz, vec2(.8,.6)), q.y); vec4 a = texture2D(uRustS, g*.7), b = texture2D(uRustS, g*2.9+.3); float chalk = softNoise(g*1.3)*.6 + a.a*.4; diffuseColor.rgb *= .70 + .42*chalk; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35,.5,.15))), .16*chalk);
-        float eat = softNoise(g*2.1+7.)*.6 + a.b*.35 + b.b*.18; float r = smoothstep(.72,.80,eat); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24,.085,.026)*(.4+1.1*b.a), r); }` });
+        float rim = min(min(vEdge.x, vEdge.y), min(vEdge.z, vEdge.w)); float eat = softNoise(g*2.1+7.)*.6 + a.b*.35 + b.b*.18 + .10*(1.-smoothstep(0.,.14,rim)) - .13*smoothstep(.04,.26,rim); float r = smoothstep(.72,.80,eat)*step(rim,5.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24,.085,.026)*(.4+1.1*b.a), r); }` });
   },
   /* A flat printed piece, w by h meters. Turned so that its face looks toward +z before it is placed. */
   board(name, scale = 1) {
     if (!this.sheet) this.make(); const s = this.ALL[name], [X, Y, W, H] = this.spots[name], g = new THREE.PlaneGeometry(s.w * scale, s.h * scale), uv = g.attributes.uv, u0 = (X + 1) / this.W, u1 = (X + W - 1) / this.W, v0 = 1 - (Y + H - 1) / this.H, v1 = 1 - (Y + 1) / this.H;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, lerp(u0, u1, uv.getX(i)), lerp(v0, v1, uv.getY(i))); const m = new THREE.Mesh(g, this.material()); m.castShadow = m.receiveShadow = true; return m;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, lerp(u0, u1, uv.getX(i)), lerp(v0, v1, uv.getY(i)));
+    // how far each corner is from the four edges: rust starts there and leaves the words alone. Paper and wood do not rust at all
+    const e = [], q = s.draw === 'paper' || s.draw === 'plywood' ? 9 : 0, w = s.w * scale, h = s.h * scale, P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i) + w / 2, y = P.getY(i) + h / 2; e.push(x + q, w - x + q, y + q, h - y + q); } g.setAttribute('aEdge', new THREE.Float32BufferAttribute(e, 4)); const m = new THREE.Mesh(g, this.material()); m.castShadow = m.receiveShadow = true; return m;
   },
 
   /* ---- how each kind looks ---- */
@@ -65,6 +70,7 @@ const Signs = {
   store(x, w, h, s) { x.fillStyle = '#d8ceb4'; x.fillRect(0, 0, w, h); x.fillStyle = '#b5321f'; x.fillRect(0, h * .84, w, h * .16); x.fillRect(0, 0, w, h * .07); this.words(x, s.rows[0], w / 2, h * .46, h * .56, '#7c2217', { max: w * .92 }); },
   card(x, w, h, s) { x.fillStyle = '#d8d0ba'; x.fillRect(0, 0, w, h); this.words(x, s.rows[0], w / 2, h * .54, h * .5, '#9c2119', { max: w * .84 }); },
   paper(x, w, h, s) { x.fillStyle = '#ddd3b6'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(60,90,130,.28)'; for (let y = h * .1; y < h; y += h * .075) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } s.rows.forEach((t, i) => this.words(x, t, w / 2, h * (.2 + i * .2), h * .17, '#1f1b16', { font: 'Marker', weight: 400, max: w * .84 })); },
+  frozen(x, w, h, s) { x.clearRect(0, 0, w, h); this.words(x, s.rows[0], w / 2, h * .55, h * .92, '#2d5f8c', { max: w * .86 }); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#9fc3d6'; for (let i = 0; i < 40; i++) { const X = i / 39 * w; x.beginPath(); x.ellipse(X, h * .12, w * .03, h * (.04 + .11 * this.r()), 0, 0, TAU); x.fill(); } x.globalCompositeOperation = 'source-over'; },
   busname(x, w, h, s) { x.clearRect(0, 0, w, h); this.words(x, s.rows[0], w / 2, h * .54, h * .86, '#1b1914', { max: w * .97 }); },
   plywood(x, w, h) { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#a98a5e'); g.addColorStop(1, '#8c7049'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { x.strokeStyle = `rgba(${this.r() < .5 ? '60,42,22' : '205,178,132'},${.05 + this.r() * .12})`; x.lineWidth = 1 + this.r() * 2; x.beginPath(); const y = this.r() * h, k = (this.r() - .5) * 9; x.moveTo(0, y); x.bezierCurveTo(w * .3, y + k, w * .7, y - k, w, y + k * .4); x.stroke(); } },
   /* A vacation ad, bleached by the sun. The paper has come off in strips. */
