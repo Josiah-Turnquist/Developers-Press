@@ -12,7 +12,7 @@ const U = {
   uSnow: { value: 0 },
   uWind: { value: .5 },
   uGrassA: { value: linear(0x7fa04a) }, uGrassB: { value: linear(0x5f8a3c) }, uDirt: { value: linear(0x8a6b4a) },
-  uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) },
+  uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) }, uRoom: { value: new THREE.Vector3(1e6, 0, 0) },
   uLeaf: { value: linear(0x8fae45) }, uBush: { value: linear(0x7d8f74) }, uFlowers: { value: 1 }, uGrassTall: { value: 1 }, uTrim: { value: new V3(0, 0, .8) },
   uLeafy: { value: 0 }, uPineA: { value: linear(0x212f27) }, uPineB: { value: linear(0x5c6f53) }, uStraw: { value: new V3() },          // are there leaves on the trees, the two greens of a pine, and how dry the grass is (x)
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
@@ -134,6 +134,15 @@ const GLSL_SNOW = `
     diffuseColor.rgb = mix(diffuseColor.rgb, uSnowTint, lie * smoothstep(0.,.35,uSnow) * SNOW_AMOUNT);
   }`;
 
+/* Under the roof of the old cabin there is no sky light, only what comes in at the door and the windows. */
+const GLSL_ROOM = `
+  {
+    vec3 rp = vGround - uRoom; if (abs(rp.x) < 3.2 && abs(rp.z) < 2.52 && rp.y > -.2 && rp.y < 3.5-abs(rp.z)*.52) {
+      vec2 dr = rp.xz-vec2(0.,2.5), w1 = rp.xz-vec2(2.,2.4), w2 = rp.xz-vec2(1.5,-2.4);
+      float door = exp(-dot(dr,dr)*.42); reflectedLight.indirectDiffuse *= mix(vec3(1.34,.98,.66), vec3(1.), door*.8)*(.40 + .55*door + .16*exp(-dot(w1,w1)*.7) + .16*exp(-dot(w2,w2)*.7)); }
+  }
+`;
+
 /* Take one of the 3D library's normal materials and add the valley's own rules to it.
    o.key must be different for every different recipe. */
 function paint(mat, o) {
@@ -143,7 +152,7 @@ function paint(mat, o) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     const after = (src, tag, add) => src.replace(`#include <${tag}>`, `#include <${tag}>\n${add}`);
     v = after(v, 'common', `uniform float uTime, uWind; varying vec3 vGround;\n${GLSL_NOISE}\n${o.vHead || ''}`);
-    f = '#define IN_VALLEY\n' + after(f, 'common', `uniform float uTime, uSnow; uniform vec3 uSnowTint; varying vec3 vGround;\n${GLSL_NOISE}\n${GLSL_FILM}\n${o.fHead || ''}`);
+    f = '#define IN_VALLEY\n' + after(f, 'common', `uniform float uTime, uSnow; uniform vec3 uSnowTint, uRoom; varying vec3 vGround;\n${GLSL_NOISE}\n${GLSL_FILM}\n${o.fHead || ''}`);
     if (o.vNormal) v = after(v, 'beginnormal_vertex', o.vNormal);
     if (o.vPlace) v = after(v, 'begin_vertex', o.vPlace);
     if (o.vColor) v = after(v, 'color_vertex', o.vColor);
@@ -155,7 +164,7 @@ function paint(mat, o) {
       vGround = (modelMatrix * wg).xyz; }`);
     if (o.fColor) f = after(f, 'color_fragment', o.fColor);
     f = after(f, 'normal_fragment_maps', (o.fNormal || '') + (o.snow ? GLSL_SNOW.replace('SNOW_AMOUNT', o.snow.toFixed(2)) : ''));
-    if (o.fLight) f = after(f, 'aomap_fragment', o.fLight);
+    f = after(f, 'aomap_fragment', GLSL_ROOM + (o.fLight || ''));
     if (o.nearFade) f = f.replace('#include <clipping_planes_fragment>', `
       { float nd = length(vViewPosition); if (nd < 2.2 && nd < .5 + 1.7*fract(52.98*fract(dot(floor(gl_FragCoord.xy), vec2(.0671,.00584))))) discard; }`);
     sh.vertexShader = v; sh.fragmentShader = f;

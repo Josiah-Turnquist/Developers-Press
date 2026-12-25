@@ -207,7 +207,7 @@ const Build = {
   /* ---- the old trapper's cabin, with an inside ---- */
   oldCabin() {
     const X = 40, Z = -206, Y = landY(X, Z), w = 3.3, d = 2.6, h = 2.3, rise = 1.35, g = new THREE.Group(), kits = {}, C = this.den = { x: X, z: Z, w, d, y: Y + .12, group: g, parts: [] };
-    g.position.set(X, Y + .1, Z); this.all.add(g);
+    g.position.set(X, Y + .1, Z); this.all.add(g); U.uRoom.value.copy(g.position);
     const part_ = (name, nx, nz, fn) => { const k = new Kit(81 + C.parts.length), s = new THREE.Group(); k.dry = name !== 'roof'; fn(k, s); s.add(k.mesh(name === 'roof' ? solidMat() : plainMat({}))); g.add(s); C.parts.push({ name, nx, nz, node: s, at: [X + nx * w, Z + nz * d] }); return s; };
     // the door side faces south (+z), toward the trail
     part_('front', 0, 1, (k, s) => { logWall(k, w, d, -w, d, h, [[2.75, 3.85, 0, 1.95], [.9, 1.7, .9, 1.55]]); windowAt(k, s, w - 1.3, 1.22, d, 0, .8, .66); k.box(.12, 2, .24, WOOD.dark, .55, 1, d); k.box(.12, 2, .24, WOOD.dark, -.55, 1, d); k.box(1.3, .12, .26, WOOD.dark, 0, 2, d); });
@@ -237,11 +237,15 @@ const Build = {
     o.pole([44.6, oy(44.6, -199), -199], [44.6, oy(44.6, -199) + .55, -199], .34, .32, WOOD.log, 14, { kind: 'bark' }); for (let i = 0; i < 8; i++) o.pole([46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -200.3], [46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -199.8], .095, .095, 0x8f6e4b, 9, { vary: .3, kind: 'bark' });
     this.put(o, 0, 0, 0); addRound(44.6, -199, .36, .6);
   },
+  unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
   /* When someone is inside, hide the roof and whichever walls are between them and the camera. A camera that stands in the room sees the roof. */
   peekInside(p, cam) {
     const C = this.den, inside = Math.abs(p.x - C.x) < C.w && Math.abs(p.z - C.z) < C.d;
     C.inside = inside; const room = Math.abs(cam.x - C.x) < C.w && Math.abs(cam.z - C.z) < C.d && cam.y < C.y + 2.3;
-    for (const q of C.parts) q.node.visible = !inside || (q.name === 'roof' ? room : ((cam.x - q.at[0]) * q.nx + (cam.z - q.at[1]) * q.nz) < .3);
+    for (const q of C.parts) {      // what is hidden still throws its shadow, so no sun falls into the room
+      const see = !inside || (q.name === 'roof' ? room : ((cam.x - q.at[0]) * q.nx + (cam.z - q.at[1]) * q.nz) < .3); if (q.seen === see) continue; q.seen = see;
+      q.node.traverse(m => { if (!m.isMesh) return; if (!m.userData.look) m.userData.look = m.material; m.material = see ? m.userData.look : this.unseen; });
+    }
     return inside;
   },
 
