@@ -328,6 +328,6 @@ class Person {
       if (h.two) { spotV.copy(h.mesh.position).applyMatrix4(h.bone.matrixWorld); const c = Math.cos(up) * h.two; spotV.x += Math.sin(turn) * c; spotV.y += Math.sin(up) * h.two - .012; spotV.z += Math.cos(turn) * c; this.reach(h.bone === this.bone.handR ? 'L' : 'R', spotV, 1, .15); }
     }
   }
-  drop() { this.root.removeFromParent(); this.skin.skeleton.dispose(); this.fur.material.dispose(); }
+  drop() { this.root.removeFromParent(); this.skin.skeleton.dispose(); dropHair(this.fur); }
 }
 const scrap = new V3(), spotV = new V3(), armV = Array.from({ length: 8 }, () => new V3()), armM = new THREE.Matrix4(), armQ = new THREE.Quaternion();

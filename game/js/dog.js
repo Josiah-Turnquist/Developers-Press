@@ -66,7 +66,7 @@ const Dog = {
     if (this.mode === 'bring') return 'Working'; if (this.mode === 'hunt') return 'Hunting'; if (this.mode === 'home') return 'Leading'; if (this.mode === 'find') return 'Found it'; if (this.mode === 'stay') return 'Staying'; if (this.happy > .35) return 'Happy'; if (this.tired > .7) return 'Tired'; if (this.b.posed === 'sleep') return 'Asleep'; if (this.pup) return 'Curious'; return this.trust > 70 ? 'With you' : 'Watchful';
   },
   /* Something in his mouth. */
-  bite(mesh) { if (this.load) this.load.removeFromParent(); this.load = mesh; if (!mesh) return; const k = this.b.size, h = this.b.bone.head; h.add(mesh); if (this.pup) mesh.position.set(0, -.022, .086); else mesh.position.set(0, -.052, .185); mesh.scale.setScalar(this.pup ? .62 : 1); mesh.rotation.set(0, 0, 0); this.b.mouthGoal = .5; return mesh; },
+  bite(mesh) { if (this.load) { if (this.load.drop) this.load.drop(); else this.load.removeFromParent(); } this.load = mesh; if (!mesh) return; const k = this.b.size, h = this.b.bone.head; h.add(mesh); if (this.pup) mesh.position.set(0, -.022, .086); else mesh.position.set(0, -.052, .185); mesh.scale.setScalar(this.pup ? .62 : 1); mesh.rotation.set(0, 0, 0); this.b.mouthGoal = .5; return mesh; },
 
   /* Move toward a spot at a pace, turning like an animal and sliding around things in the way. */
   go(dt, tx, tz, want, stop = .35) {

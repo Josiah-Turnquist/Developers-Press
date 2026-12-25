@@ -139,7 +139,7 @@ const Game = {
   // it is a cassette being wound back: the tape moves from the right reel to the left one while the valley is being built
   const wound = v => { one.style.setProperty('--r', lerp(27, 45, v).toFixed(1) + '%'); two.style.setProperty('--r', lerp(45, 27, v).toFixed(1) + '%'); }; wound(0);
   const next = () => {
-    let r; try { r = boot.next(); } catch (e) { console.error(e); box.querySelector('.rib').textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; box.querySelector('.pencil').hidden = true; box.querySelector('.cass').classList.remove('wind'); return; }
+    let r; try { r = boot.next(); } catch (e) { console.error(e); box.querySelector('.rib').replaceWith(...['This browser cannot draw in 3D,', 'so the game cannot start here.', 'Try another one, or a computer.'].map(ribbon)); box.querySelector('.pencil').hidden = true; box.querySelector('.cass').classList.remove('wind'); return; }
     if (!r.done) { wound(r.value); setTimeout(next, 0); return; }
     Game.title(); Game.step(.016); Game.paint(.016); box.style.opacity = 0; setTimeout(() => { box.hidden = true; }, 1000);
     if (!window.__still) { const loop = t => { Game.frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.__ready = true;

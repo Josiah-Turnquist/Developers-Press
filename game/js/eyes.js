@@ -29,7 +29,7 @@ class Eye {
     this.o = { shape: [.76, .34, 1, 1], whites: 0x4a3a30, up: .5, low: .5, thick: .12, ...o }; o = this.o;
     this.group = new THREE.Group(); const lit = c => (c.isColor ? c : linear(c));
     this.ball = new THREE.Mesh(shapeOnce('eyeball', () => new THREE.SphereGeometry(1, 28, 20)), eyeMat({ uIrisA: { value: lit(o.iris[0]) }, uIrisB: { value: lit(o.iris[1]) }, uWhites: { value: lit(o.whites) }, uEyeShape: { value: new THREE.Vector4(...o.shape) } }));
-    const lidMat = plainMat({ round: 1, twoSided: 1 }); this.up = new THREE.Mesh(lidShape(1, lit(o.lid), lit(o.rim), o.thick), lidMat); this.low = new THREE.Mesh(lidShape(-1, lit(o.lid), lit(o.rim), o.thick), lidMat);
+    const lidMat = plainMat({ round: 1, twoSided: 1 }); const lid = way => { const c = lit(o.lid), d = lit(o.rim); return new THREE.Mesh(shapeOnce(`lid ${way} ${[c.r, c.g, c.b, d.r, d.g, d.b, o.thick].map(v => v.toFixed(4))}`, () => lidShape(way, c, d, o.thick)), lidMat); }; this.up = lid(1); this.low = lid(-1);
     this.up.receiveShadow = this.low.receiveShadow = true; this.group.add(this.ball, this.up, this.low); this.group.scale.setScalar(o.r); this.set(0, 0, 0);
   }
   /* shut: 0 open, 1 closed. x and y turn the ball. */

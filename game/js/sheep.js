@@ -107,5 +107,5 @@ class Sheep extends Beast {
     for (const e of this.eyes) { e.group.visible = near; if (near) e.set(shut, 0, 0); } if (this.bell) this.bell.rotation.set(-.74 - this.bone.neck.rotation.x * .8, 0, Math.sin(this.t * 9) * .22 * clamp(this.speed));
     const share = clamp(3.4 / Math.max(d, .1), .035, 1); if (Math.abs(share - this.share) > .1 * this.share) { this.share = share; thinHair(this.fur, share * G.detail.fur); }
   }
-  drop() { this.root.removeFromParent(); this.skin.skeleton.dispose(); this.skin.material.dispose(); this.fur.material.dispose(); }
+  drop() { this.root.removeFromParent(); this.skin.skeleton.dispose(); this.skin.material.dispose(); dropHair(this.fur); }
 }

@@ -59,6 +59,8 @@ function hairGeo(h, tone, more) {
   const g = new THREE.InstancedBufferGeometry(), s = tuftShape(); g.setAttribute('position', s.p); g.setAttribute('normal', s.n); g.setIndex(s.i);
   g.setAttribute('aRoot', h.root); g.setAttribute('aUp', h.up); g.setAttribute('aComb', h.comb); g.setAttribute('aHair', h.hair); g.setAttribute('skinIndex', h.si); g.setAttribute('skinWeight', h.sw); g.setAttribute('aTone', tone); g.setAttribute('aMore', more); g.instanceCount = h.n; g.full = h.n; return g;
 }
+/* Let go of the hair of one body. The tufts themselves stay: every other body like it uses them too. */
+function dropHair(m) { const g = m.geometry; for (const k in g.attributes) g.deleteAttribute(k); g.setIndex(null); g.dispose(); m.material.dispose(); }
 const hairTone = (o = {}) => ({ uStrands: { value: strandPicture() }, uWide: { value: 1 }, uFlow: { value: new V3() }, uDroop: { value: .22 }, uOld: { value: 0 }, uWetDog: { value: 0 }, uSnowy: WEAR.uDust, uBand: { value: 0 }, uCoat: { value: 0 }, uRootDark: { value: .4 }, uCurl: { value: 0 }, ...o });
 const hairMat = tone => paint(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }), {
   key: 'hair', uniforms: tone,
