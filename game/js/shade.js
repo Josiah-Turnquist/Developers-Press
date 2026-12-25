@@ -14,7 +14,7 @@ const U = {
   uGrassA: { value: linear(0x7fa04a) }, uGrassB: { value: linear(0x5f8a3c) }, uDirt: { value: linear(0x8a6b4a) },
   uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) },
   uLeaf: { value: linear(0x8fae45) }, uBush: { value: linear(0x7d8f74) }, uFlowers: { value: 1 }, uGrassTall: { value: 1 }, uTrim: { value: new V3(0, 0, .8) },
-  uLeafy: { value: 0 }, uPineA: { value: linear(0x1c2f22) }, uPineB: { value: linear(0x56714a) }, uStraw: { value: new V3() },          // are there leaves on the trees, the two greens of a pine, and how dry the grass is (x)
+  uLeafy: { value: 0 }, uPineA: { value: linear(0x212f27) }, uPineB: { value: linear(0x5c6f53) }, uStraw: { value: new V3() },          // are there leaves on the trees, the two greens of a pine, and how dry the grass is (x)
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
   uHeights: { value: null }, uMask: { value: null },
   uPush: { value: [new V3(0, -99, 0), new V3(0, -99, 0), new V3(0, -99, 0)] },
@@ -35,6 +35,11 @@ vec2 layTile(sampler2D tile, vec3 p, inout vec3 n, float steep){
   n = normalize(n - steep*(g - n*dot(g, n)));
   return a.ba*w.x + b.ba*w.y + c.ba*w.z;
 }`;
+/* Tilt the normal n by a slope read from a picture. at: the picture coordinates, slope: how steep in both directions. */
+const GLSL_PRESS = `
+#define pressed(n, at, slope, k) pressedBy(-vViewPosition, n, at, slope, k)
+vec3 pressedBy(vec3 p, vec3 n, vec2 at, vec2 slope, float k){ vec3 dx = dFdx(p), dy = dFdy(p); vec2 ux = dFdx(at), uy = dFdy(at); vec3 a = cross(dy, n), b = cross(n, dx), T = a*ux.x + b*uy.x, B = a*ux.y + b*uy.y; float s = inversesqrt(max(dot(T,T), dot(B,B)) + 1e-14); return normalize(n - k*(T*slope.x + B*slope.y)*s); }
+`;
 /* Dogs see blues and yellows. Reds and greens blend together. */
 const GLSL_DOG = `
 vec3 dogSight(vec3 c){
@@ -157,14 +162,4 @@ function paint(mat, o) {
   };
   mat.customProgramCacheKey = () => o.key;
   return mat;
-}
-
-/* The everyday material: flat facets, colors stored on the shape itself. */
-const MATS = {};
-function plainMat(o = {}) {
-  const key = 'plain' + JSON.stringify(o);
-  if (MATS[key]) return MATS[key];
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !o.round, side: o.twoSided ? THREE.DoubleSide : THREE.FrontSide });
-  if (o.glow) m.emissive = linear(o.glow);
-  return MATS[key] = paint(m, { key, snow: o.snow, nearFade: o.nearFade });
 }

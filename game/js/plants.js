@@ -24,6 +24,12 @@ class Sprout {
     const u0 = (cell % 2) * .5 + .004, v0 = (cell >> 1) * .5 + .003, id = []; for (const [s, t] of [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]]) { const x = p[0] + side[0] * s * wide + dir[0] * t * tall, y = p[1] + side[1] * s * wide + dir[1] * t * tall, z = p[2] + side[2] * s * wide + dir[2] * t * tall; id.push(this.dot(x, y, z, x - mid[0], (y - mid[1]) * .8 + .5, z - mid[2], u0 + (s + .5) * .492, v0 + t * .490, 1, open * lerp(.62, 1, t), sway * t)); }
     this.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); return this;
   }
+  /* One cut pine branch: two halves of the needle picture, folded a little along the stem. */
+  bough(p, dir, side, len, wide, half, open = 1) {
+    const n = 2, up = new V3(...side).cross(new V3(...dir)).normalize(); if (up.y < 0) up.negate(); const at = (t, w, d) => [p[0] + dir[0] * len * t + side[0] * w + up.x * d, p[1] + dir[1] * len * t + side[1] * w + up.y * d - t * t * .02, p[2] + dir[2] * len * t + side[2] * w + up.z * d];
+    for (const s of [0, 1]) { const q = s ? -1 : 1, rows = []; for (let k = 0; k <= n; k++) { const t = k / n; rows.push([this.dot(...at(t, 0, .02), up.x, up.y, up.z, lerp(.012, .992, t), half[s] + .003, 1, open, .3 * t), this.dot(...at(t, q * wide, -.03), up.x + side[0] * q * .5, up.y, up.z + side[2] * q * .5, lerp(.012, .992, t), half[s] + .468, 1, open, .5 * t)]); } for (let k = 0; k < n; k++) { const [a, b] = rows[k], [d, c] = rows[k + 1]; if (s) this.i.push(a, c, b, a, d, c); else this.i.push(a, b, c, a, c, d); } }
+    return this;
+  }
   /* Snow that collects around the foot of a tree. */
   mound(r, h) { const n = 9, c = this.dot(0, h, 0, 0, 1, 0, 0, 0, 2, 1, 0), A = [], B = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU, q = 1 + .16 * Math.sin(a * 2 + 1) + .08 * Math.sin(a * 5); A.push(this.dot(Math.cos(a) * r * .55 * q, h * .72, Math.sin(a) * r * .55 * q, Math.cos(a) * .4, 1, Math.sin(a) * .4, 0, 0, 2, 1, 0)); B.push(this.dot(Math.cos(a) * r * q, -.34, Math.sin(a) * r * q, Math.cos(a) * .7, 1, Math.sin(a) * .7, 0, 0, 2, 1, 0)); } for (let i = 0; i < n; i++) this.i.push(c, A[i + 1], A[i], A[i], A[i + 1], B[i + 1], A[i], B[i + 1], B[i]); return this; }
   done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.a, 3)); g.setIndex(this.i); return g; }
@@ -89,9 +95,9 @@ function loneTree() {
 }
 /* A boulder: a ball with flat faces knocked off it. */
 function rockShape(seed, detail) {
-  const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, r = makeRandom(seed), seen = new Map(), p = [], idx = [], cuts = []; for (let i = 0; i < 11; i++) { const a = r() * TAU, y = r() * 1.7 - .7, q = Math.sqrt(Math.max(0, 1 - y * y)); cuts.push([Math.cos(a) * q, y, Math.sin(a) * q, .58 + r() * .30]); }
+  const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, r = makeRandom(seed), seen = new Map(), p = [], idx = [], cuts = []; for (let i = 0; i < 15; i++) { const a = i * 2.4 + r() * .9, y = r() * 1.6 - .5, q = Math.sqrt(Math.max(0, 1 - y * y)); cuts.push([Math.cos(a) * q, y, Math.sin(a) * q, .46 + r() * .30]); }
   for (let i = 0; i < P.count; i++) {
-    let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const k = `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`; if (!seen.has(k)) { seen.set(k, p.length / 3); const m = 1.04 + noise(x * 1.7 + seed, z * 1.7 + y) * .20 + noise(x * 4 + y * 3, z * 4 + seed) * .06; x *= m; y *= m; z *= m; for (const [a, b, c, d] of cuts) { const e = x * a + y * b + z * c - d; if (e > 0) { x -= a * e * .92; y -= b * e * .92; z -= c * e * .92; } } p.push(x * 1.12, y * .82 + .30, z * 1.02); } idx.push(seen.get(k));
+    let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const k = `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`; if (!seen.has(k)) { seen.set(k, p.length / 3); const m = 1.04 + noise(x * 1.7 + seed, z * 1.7 + y) * .20 + noise(x * 4 + y * 3, z * 4 + seed) * .06; x *= m; y *= m; z *= m; for (const [a, b, c, d] of cuts) { const e = x * a + y * b + z * c - d; if (e > 0) { x -= a * e * .92; y -= b * e * .92; z -= c * e * .92; } } p.push(x * 1.34, y * .98 + .26, z * 1.18); } idx.push(seen.get(k));
   }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(idx); q.computeVertexNormals(); return q;
 }
@@ -131,9 +137,8 @@ function plantMat(key, o) {
       }`,
     fHead: `${defs}${GLSL_CUT}
       uniform sampler2D uBark; uniform vec3 uPineA, uPineB, uLeaf, uBush; varying vec3 vWho;
-      
-#define raised(n, h, k) raisedBy(-vViewPosition, n, h, k)
-vec3 raisedBy(vec3 at, vec3 n, float h, float k){ vec3 a = dFdx(at), b = dFdy(at), p = cross(b, n), q = cross(n, a); float d = dot(a, p); return normalize(abs(d)*n - sign(d)*k*(dFdx(h)*p + dFdy(h)*q)); }`,
+      ${GLSL_PRESS}
+      vec2 picSlope(vec2 at, vec4 q, float white){ vec4 a = texture2D(uPic, at+vec2(.0032,0.)), b = texture2D(uPic, at+vec2(0.,.0032)); return mix(vec2(a.r-q.r, b.r-q.r)*.9, vec2(a.b-q.b, b.b-q.b)*${o.puff || '2.2'}, white); }`,
     fNormal: `
       { float h = fract(52.98*fract(dot(floor(gl_FragCoord.xy), vec2(.0671,.00584)))); if (h < vWho.y || h >= vWho.z) discard; }
       vec3 own = normalize(vNormal), skyward = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float away = length(vViewPosition), seeThru = 0.; diffuseColor.a = 1.;
@@ -142,18 +147,18 @@ vec3 raisedBy(vec3 at, vec3 n, float h, float k){ vec3 a = dFdx(at), b = dFdy(at
         #ifdef LEAVES
           float leaf = smoothstep(.4,.6,q.g)*uLeafy; vec3 c = mix(TWIG*(.55+.9*q.r), ${o.bush ? 'uBush' : 'uLeaf'}*(.30+1.05*q.r)*(.86+.28*vWho.x), leaf); seeThru = leaf*.75; top = true;
         #else
-          vec3 c = mix(uPineA, uPineB, smoothstep(.12,.85,q.r)); c = mix(c, vec3(.085,.055,.035), step(.6,q.g)*.7); c *= .80+.42*vWho.x; seeThru = .35*q.r; if (!top) c *= .72;
+          vec3 c = mix(uPineA, uPineB, smoothstep(.12,.85,q.r)); c = mix(c, vec3(.085,.055,.035), step(.6,q.g)*.7); c *= .80+.42*vWho.x; seeThru = .35*q.r; if (!top) { c *= .72; white = 0.; }
         #endif
-        c *= mix(.30, 1., vPart.y); normal = own; if (away < 30.) normal = raised(own, q.r, .016*step(white,.5));
-        if (white > 0.) { vec3 sn = normalize(own*.55 + skyward*.75); if (away < 40.) sn = raised(sn, lie, ${o.puff || '.05'}); c = mix(c, uSnowTint*(top ? mix(.62,1.,vPart.y) : .34), white); normal = normalize(mix(normal, sn, white)); seeThru *= 1.-white; }
+        c *= mix(.30, 1., vPart.y); normal = own; float close = 1.-smoothstep(22., 44., away); vec2 slope = close > 0. ? picSlope(vPic, q, white)*close : vec2(0.); if (close > 0.) normal = pressed(own, vPic, slope, 1.-white);
+        if (white > 0.) { vec3 sn = normalize(own*.55 + skyward*.75); if (close > 0.) sn = pressed(sn, vPic, slope, 1.); c = mix(c, uSnowTint*mix(.62,1.,vPart.y), white); normal = normalize(mix(normal, sn, white)); seeThru *= 1.-white; }
         diffuseColor.rgb = c;
       } else if (vPart.x < .5) {
         vec4 t = texture2D(uBark, vPic*${o.pale ? 'vec2(1.,.45)' : 'vec2(1.,1.)'}); normal = own; vec3 un = normalize((vec4(own,0.)*viewMatrix).xyz);
         ${o.pale ? `vec2 g = vPic*vec2(2., 3.6), cell = floor(g), f = fract(g)-.5; float k = hash1(cell+vWho.x*9.), eye = (1.-smoothstep(.02,.16, abs(f.y+(k-.5)*.5)+.10*f.x*f.x*4.))*step(.52,k)*smoothstep(.5,.3,abs(f.x)); float dash = smoothstep(.62,.72, softNoise(vec2(vPic.x*5., vPic.y*46.)))*.35;
-        diffuseColor.rgb = mix(vec3(.50,.485,.41)*(.80+.34*t.a), vec3(.045,.038,.032), clamp(eye+dash,0.,1.)*.88); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12,.10,.08), smoothstep(1.,.2,vGround.y-vFoot)*.0);` : 'diffuseColor.rgb = mix(BARK_A, BARK_B, t.a)*(.84+.32*vWho.x); if (away < 26.) normal = raised(own, t.b, .055);'}
+        diffuseColor.rgb = mix(vec3(.50,.485,.41)*(.80+.34*t.a), vec3(.045,.038,.032), clamp(eye+dash,0.,1.)*.88); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12,.10,.08), smoothstep(1.,.2,vGround.y-vFoot)*.0);` : 'diffuseColor.rgb = mix(BARK_A, BARK_B, t.a)*(.84+.32*vWho.x); normal = pressed(own, vPic, (t.xy-.5)*2., .85*(1.-smoothstep(20.,46.,away)));'}
         float stuck = smoothstep(.42, .80, dot(un, normalize(vec3(-.80,.34,-.46))) + (softNoise(vGround.xy*3.1+vGround.z*2.3)-.5)*.75 + (.5-t.b)*.3)*smoothstep(.3,.9,uSnow); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowTint, stuck*.92); diffuseColor.rgb *= mix(.45,1.,vPart.y);
       } else if (vPart.x < 2.5) { normal = own; diffuseColor.rgb = uSnowTint; }
-      else { normal = own; diffuseColor.rgb = mix(uPineA*(.35+.5*vPart.y), uSnowTint*.5, smoothstep(.45,.75,softNoise(vGround.xz*2.+vGround.y*3.1))*.55*smoothstep(.3,.9,uSnow)); }`.replace('smoothstep(1.,.2,vGround.y-vFoot)*.0', '0.').replace(/TWIG/g, o.bush ? 'vec3(.115,.070,.050)' : 'vec3(.16,.135,.11)').replace('BARK_A', o.barkA || 'vec3(.030,.022,.017)').replace('BARK_B', o.barkB || 'vec3(.185,.130,.095)'),
+      else { normal = own; vec4 q = texture2D(uPic, vec2(vGround.x*.31+vGround.z*.31+vGround.y*.09, .04+fract(vGround.y*.61)*.36)), q2 = texture2D(uPic, vec2(.55-vGround.x*.27+vGround.z*.27, .54+fract(vGround.y*.47+.3)*.34)); q = max(q, q2); diffuseColor.rgb = mix(uPineA*.9, mix(uPineA, uPineB, q.r)*1.2, smoothstep(.3,.7,q.a))*(.72+.5*vPart.y); diffuseColor.rgb = mix(diffuseColor.rgb, uSnowTint*.72, smoothstep(.38,.55,q.b)*smoothstep(.3,.9,uSnow)); }`.replace('smoothstep(1.,.2,vGround.y-vFoot)*.0', '0.').replace(/TWIG/g, o.bush ? 'vec3(.115,.070,.050)' : 'vec3(.16,.135,.11)').replace('BARK_A', o.barkA || 'vec3(.030,.022,.017)').replace('BARK_B', o.barkB || 'vec3(.185,.130,.095)'),
     fLight: `
       #if NUM_DIR_LIGHTS > 0
         if (seeThru > 0.) reflectedLight.directDiffuse += directLight.color*diffuseColor.rgb*seeThru*(.10 + .55*pow(max(dot(-normalize(vViewPosition), directLight.direction), 0.), 4.))*vPart.y;
@@ -229,7 +234,7 @@ function buildPlants(scene) {
     } else if (roll > .982 || (steep > .8 && roll > .86) || (riverGap(px, pz) < 6 && riverGap(px, pz) > -3 && roll > .8)) {
       const s = .45 + size * size * 1.5 + (steep > .8 ? .5 : 0);
       if (far(px, pz, 14, riverZ(14)) < 16 || (s > 1 && woods(px, pz) < .02 && Math.hypot(px * .8, pz - 205) < 90)) continue;
-      rocks[roll2 < .5 ? 0 : 1].push({ x: px, y: y - .12 * s, z: pz, size: s, tall: .8 + roll2 * .5, turn, tone });
+      rocks[roll2 < .5 ? 0 : 1].push({ x: px, y: y - .12 * s - Math.min(1.1, steep) * .42 * s, z: pz, size: s, tall: .8 + roll2 * .5, turn, tone });
       if (s > .7) addRound(px, pz, s * .88, s * 1.05, { rock: true });
       ROCKS.push({ x: px, z: pz, r: s });
     } else if (roll2 < .06 + .1 * (1 - w) * part(-.1, .5, noise(px * .04, pz * .04)) && steep < .7 && Math.hypot(px * .8, pz - 205) > 46) {
@@ -237,7 +242,7 @@ function buildPlants(scene) {
       BUSHES.push({ x: px, z: pz });
     }
   }
-  const NEEDLES = { pic: 'needles' }, LEAFY = { pic: 'twigs', leaves: true, pale: true, flutter: '.045', lowSnow: '.42', puff: '.02' }, BUSHY = { pic: 'twigs', leaves: true, bush: true, lowSnow: '.40', puff: '.02' }, mats = (key, o, n) => Array.from({ length: n }, () => plantMat(key, o));
+  const NEEDLES = { pic: 'needles' }, LEAFY = { pic: 'twigs', leaves: true, pale: true, flutter: '.045', lowSnow: '.42', puff: '1.2' }, BUSHY = { pic: 'twigs', leaves: true, bush: true, lowSnow: '.40', puff: '1.2' }, mats = (key, o, n) => Array.from({ length: n }, () => plantMat(key, o));
   const pineLevels = (a, full, low) => { const M = mats('pine', NEEDLES, 3); return [{ geo: pineShape(a, { rows: 19, arms: 6, bends: 3, joints: 5, sides: 8, twigs: 1, mound: 1, full, low }), mat: M[0], shade: plantShade('pine', NEEDLES), cast: true }, { geo: pineShape(a, { rows: 12, arms: 5, bends: 2, joints: 2, sides: 5, mound: 1, wide: .62, full: full * 1.02, low }), mat: M[1] }, { geo: pineShape(a, { rows: 8, arms: 5, bends: 0, joints: 1, sides: 3, wide: .80, full: full * 1.06, low }), mat: M[2] }]; };
   new Stand(scene, pines[0], pineLevels(11, 1.0, 1.05), { at: [.36, 1.15], tall: 5 }); new Stand(scene, pines[1], pineLevels(14, .80, .75), { at: [.36, 1.15], tall: 5 });
   { const M = mats('snag', { pic: 'twigs', barkA: 'vec3(.045,.040,.036)', barkB: 'vec3(.20,.180,.155)' }, 2); new Stand(scene, snags, [{ geo: snagShape(3, true), mat: M[0], cast: true }, { geo: snagShape(3, false), mat: M[1] }], { at: [.40], tall: 4 }); }

@@ -56,7 +56,7 @@ const Sky = {
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix)*position, 1.); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uLow,uSunDir,uSunGlow,uDisc,uCloudLit,uCloudDark; uniform float uDiscOn,uStars,uMoon,uCloud,uTime,uDogEyes,uAurora,uWhite;
         ${GLSL_NOISE}${GLSL_DOG}
-        float puffs(vec2 p){ return softNoise(p)*.52 + softNoise(p*2.1+4.)*.27 + softNoise(p*4.3-7.)*.14 + softNoise(p*8.7)*.07; }
+        float puffs(vec2 p){ p += vec2(softNoise(p*1.3+9.), softNoise(p*1.3-5.))*.55; float s = 0., a = .5; mat2 m = mat2(1.6,1.2,-1.2,1.6); for (int i = 0; i < 6; i++) { s += a*softNoise(p); p = m*p + 3.7; a *= .5; } return s; }
         void main(){
           vec3 d = normalize(vDir); float h = max(d.y, 0.);
           vec3 c = mix(uLow, uMid, smoothstep(0.,.24,h)); c = mix(c, uTop, smoothstep(.14,.8,h));
@@ -69,9 +69,9 @@ const Sky = {
             c += vec3(.10,.42,.30)*band*rays*uAurora*smoothstep(-.4,.4,-d.z); }
           c += uSunGlow*pow(s,5.) + uSunGlow*pow(s,48.)*1.6*uDiscOn;
           float cl = 0.;
-          if (h > .015) { vec2 p = d.xz/(h+.16)*1.15 + uTime*.0045; float n = puffs(p); float cover = smoothstep(1.-uCloud*.78, 1.12-uCloud*.5, n+.12);
-            float lit = clamp((puffs(p+uSunDir.xz*.16)-n)*-3.2+.5, 0., 1.); cl = cover*smoothstep(.015,.16,h);
-            c = mix(c, mix(uCloudDark,uCloudLit,lit), cl*.9); }
+          if (h > .015) { vec2 p = d.xz/(h+.16)*1.15 + uTime*.0045; float n = puffs(p); float cover = smoothstep(.98-uCloud*.80, 1.14-uCloud*.62, n+.14);
+            float lit = clamp((n-puffs(p+uSunDir.xz*.13))*3.4+.56, 0., 1.), thick = smoothstep(.0,.9,cover); cl = cover*smoothstep(.015,.13,h);
+            vec3 cc = mix(uCloudLit, mix(uCloudDark,uCloudLit,lit), mix(.35,1.,thick)); cc += uSunGlow*pow(s,9.)*(1.-thick)*2.; c = mix(c, cc, cl*mix(.72,.96,thick)); }
           c = mix(c, uDisc, smoothstep(.99955,.99972,s)*uDiscOn*(1.-cl*.75)*(1.-uMoon));
           if (uMoon > .5) { float m = smoothstep(.99935,.9995,s); c = mix(c, uDisc*(.86+.14*softNoise(d.xy*150.)), m*(1.-cl*.6)); }
           c = mix(c, uLow, uWhite); if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);

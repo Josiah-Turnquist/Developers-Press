@@ -215,13 +215,13 @@ function buildLand(scene) {
       float white = 0.; {
       vec3 un = normalize((vec4(normal,0.)*viewMatrix).xyz), n = un; vec2 p = vGround.xz; float away = length(vViewPosition), close = 1.-smoothstep(20., 90., away);
       vec4 gm = groundMask(p); float gy; vec3 c = groundColor(p, gm, gy); vec4 so = texture2D(uSoil, p*.31), so2 = texture2D(uSoil, p*.071+.37);
-      float bare = 1.-gy; c *= mix(mix(.70+.62*so.a, 1., .35)*(.72+.56*so2.a), .62+.75*mix(so.b, so2.b, .35), bare); c *= 1.-.30*smoothstep(.35,.9,gm.g);
+      float bare = max(1.-gy, (1.-smoothstep(.02,.16,gm.b + (softNoise(p*1.7)-.5)*.10))*smoothstep(.84,.95,un.y)*.8); c = mix(c, uDirt*.8, (bare-(1.-gy))*.75); c *= mix(mix(.70+.62*so.a, 1., .35)*(.72+.56*so2.a), .62+.75*mix(so.b, so2.b, .35), bare); c *= 1.-.30*smoothstep(.35,.9,gm.g);
       n = tilt(n, lean(uSoil, p, mat2(.31)), .55*bare*close);
       float cliff = smoothstep(.80, .66, un.y + (softNoise(p*.8)-.5)*.10), relief = .5; vec3 rn = un;
       if (cliff > .004) {
         vec2 a = layTile(uRockTile, vGround*vec3(.019,.0095,.019)+vec3(0.,softNoise(p*.03)*.35,0.), rn, 1.0), b = layTile(uRockTile, vGround*vec3(.071,.045,.071)+.2, rn, .85), d = layTile(uRockTile, vGround*.31+.6, rn, .5*close); relief = a.x*.5+b.x*.35+d.x*.15;
         float band = softNoise(vec2(vGround.y*.42 + softNoise(p*.05)*4., dot(p, vec2(.05))));
-        vec3 rock = uRock*(.22+.72*relief)*(.62+.42*a.y+.38*b.y)*(.86+.28*band); rock = mix(rock, rock*vec3(.86,.95,1.10), softNoise(p*.09+vGround.y*.05)*.7); c = mix(c, rock, cliff); n = normalize(mix(n, rn, cliff));
+        vec3 rock = uRock*(.32+.74*relief)*(.62+.42*a.y+.38*b.y)*(.86+.28*band); rock = mix(rock, rock*vec3(.86,.95,1.10), softNoise(p*.09+vGround.y*.05)*.7); c = mix(c, rock, cliff); n = normalize(mix(n, rn, cliff));
       }
       // snow: patches when there is little of it, everything but the steep faces when there is a lot
       float patchy = softNoise(p*.21)*.55 + softNoise(p*.9+5.)*.30 + softNoise(p*3.1)*.15, cover = smoothstep(1.-uSnow*2., 1.14-uSnow*2., patchy);

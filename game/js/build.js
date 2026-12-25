@@ -4,7 +4,11 @@
 
 const WOOD = { log: 0x8b6a47, dark: 0x5d4532, gray: 0x8d8272, plank: 0xa07e58, chink: 0xb9ab8f, roof: 0x6b5847, stone: 0x8c877e };
 const solidMat = () => plainMat({ snow: 1 }), thinMat = () => plainMat({ snow: 1, twoSided: 1 });
-const windowMat = paint(new THREE.MeshLambertMaterial({ color: 0x28323c, emissive: 0xffa94d, emissiveIntensity: 0 }), { key: 'window' });
+/* Window glass: dark, with the sky in it, frost in the corners when it is cold, and lamp light behind it at night. */
+const windowMat = paint(new THREE.MeshLambertMaterial({ color: 0x28323c, emissive: 0xffa94d, emissiveIntensity: 0 }), { key: 'window', vHead: 'varying vec2 vPane;', vPlace: 'vPane = uv;', fHead: 'varying vec2 vPane; uniform vec3 uWaterSky;', fNormal: `
+  { vec2 e = min(vPane, 1.-vPane); float edge = min(e.x, e.y), n = softNoise(vPane*17.)*.6+softNoise(vPane*43.)*.4, frost = smoothstep(.20,.0,edge-.10*n)*smoothstep(.3,.9,uSnow)*(.45+.55*n);
+    float f = pow(1.-max(dot(normalize(normal), normalize(vViewPosition)),0.), 3.), warm = max(emissive.r, max(emissive.g, emissive.b)); diffuseColor.rgb = mix(vec3(.016,.020,.024), vec3(.72,.80,.88), frost);
+    totalEmissiveRadiance *= (.42+.85*smoothstep(.0,.75,1.-length((vPane-vec2(.5,.62))*vec2(1.1,1.3))))*(1.-.5*frost); totalEmissiveRadiance += uWaterSky*(.10+.55*f+.10*softNoise(vPane*vec2(2.,5.)+vGround.x))*(1.-frost)*(1.-min(warm*.6,.9)); }` });
 
 /* A wall of stacked logs from a to b (seen from above). holes: doors and windows as [from, to, low, high]. */
 function logWall(k, ax, az, bx, bz, h, holes = [], r = .14) {
@@ -16,15 +20,16 @@ function logWall(k, ax, az, bx, bz, h, holes = [], r = .14) {
     runs.push([from, L + .24 + k.r() * .08]);
     for (const [s, e] of runs) {
       if (e - s < .05) continue;
-      k.pole([ax + dx * s, y, az + dz * s], [ax + dx * e, y, az + dz * e], r, r * .96, WOOD.log, 7, { vary: .26 });
+      k.pole([ax + dx * s, y, az + dz * s], [ax + dx * e, y, az + dz * e], r, r * .96, WOOD.log, 9, { vary: .26, bare: 1 });
       const a = Math.max(s, 0), b = Math.min(e, L); if (b - a > .05) k.box(b - a, gapY * 1.02, .1, WOOD.chink, ax + dx * (a + b) / 2, y, az + dz * (a + b) / 2, 0, -Math.atan2(dz, dx), 0, { vary: .05 });
     }
   }
 }
 /* A sloping roof of long boards. From the low edge (y0,z0) to the high edge (y1,z1), as wide as x0..x1. */
-function boards(k, x0, x1, y0, z0, y1, z1, color, wide = .34, thick = .06) {
+function boards(k, x0, x1, y0, z0, y1, z1, color, wide = .34, thick = .06, snow = .26) {
   const len = Math.hypot(y1 - y0, z1 - z0), tilt = Math.atan2(y1 - y0, z1 - z0), n = Math.round((x1 - x0) / wide), w = (x1 - x0) / n;
   for (let i = 0; i < n; i++) k.box(w * .95, thick, len + k.r() * .14, color, x0 + (i + .5) * w, (y0 + y1) / 2 + k.r() * .02, (z0 + z1) / 2, -tilt, 0, (k.r() - .5) * .012, { vary: .26 });
+  if (snow) { k.blanket([x0 - .03, y0 + thick, z0], [x1 + .03, y0 + thick, z0], [x1 + .03, y1 + thick * .8, z1], [x0 - .03, y1 + thick * .8, z1], snow); k.icicles([x0, y0 - .02, z0], [x1, y0 - .02, z0], Math.round((x1 - x0) * 2.6), .34); }
 }
 function chimney(k, x, z, top, r = .42) {
   for (let y = 0; y < top; y += .3) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + y * 2.1; k.lump(.23, WOOD.stone, x + Math.cos(a) * r * .72, y + .1, z + Math.sin(a) * r * .72, { detail: 0, vary: .3 }); }
@@ -34,7 +39,8 @@ function gableEnd(k, x, d, h, rise, color) {
   const n = 12;
   for (let i = 0; i < n; i++) {
     const z0 = lerp(-d, d, i / n), z1 = lerp(-d, d, (i + 1) / n), t0 = h + rise * (1 - Math.abs(z0) / d), t1 = h + rise * (1 - Math.abs(z1) / d), m = .05;
-    k.face([[x - m, h, z0], [x - m, h, z1], [x - m, t1, z1], [x - m, t0, z0]], color, { vary: .22 }); k.face([[x + m, h, z1], [x + m, h, z0], [x + m, t0, z0], [x + m, t1, z1]], color, { vary: .22 });
+    k.face([[x - m, h, z0], [x - m, h, z1], [x - m, t1, z1], [x - m, t0, z0]], color, { vary: .22, kind: 'plank' }); k.face([[x + m, h, z1], [x + m, h, z0], [x + m, t0, z0], [x + m, t1, z1]], color, { vary: .22, kind: 'plank' });
+    if (i) k.box(.17, t0 - h - .02, .045, color, x, (h + t0) / 2, z0, 0, 0, 0, { vary: .3 });
   }
 }
 function windowAt(k, group, x, y, z, turn, w = .8, h = .7, spot) {
@@ -68,17 +74,18 @@ const Build = {
     windowAt(k, g, -2.22, 1.42 + base, -d, 0, .95, .85); windowAt(k, g, 2.22, 1.42 + base, -d, 0, .95, .85); windowAt(k, g, w, 1.42 + base, -1.45, Math.PI / 2, .9, .85); windowAt(k, g, -w, 1.42 + base, 0, Math.PI / 2, 1, .85);
     chimney(k, w + .45, .9, h + rise + .5);
     // porch
-    const pz = -d - 3.2;
+    const pz = -d - 3.2; k.dry = true;
     for (let i = 0; i < 24; i++) k.box(.29, .07, 3.25, WOOD.gray, -w + .15 + i * .31, -.03, -d - 1.62, 0, 0, 0, { vary: .22 });
     for (const x of [-w, -1.15, 1.15, w]) { k.pole([x, -.4, pz + .12], [x, h - .75, pz + .12], .085, .08, WOOD.log, 7); }
-    k.pole([-w - .3, h - .7, pz + .12], [w + .3, h - .7, pz + .12], .09, .09, WOOD.log, 7);
+    k.pole([-w - .3, h - .7, pz + .12], [w + .3, h - .7, pz + .12], .09, .09, WOOD.log, 7); k.dry = false;
     boards(k, -w - .55, w + .55, h - .78, pz - .35, h + .02, -d - .1, 0x5f4e40);
     for (const s of [-1, 1]) { for (const y of [.45, .9]) { k.pole([s * w, y, pz + .12], [s * 1.15, y, pz + .12], .045, .045, WOOD.gray, 5); k.pole([s * w, y, pz + .12], [s * w, y, -d], .045, .045, WOOD.gray, 5); } }
     for (let i = 0; i < 2; i++) k.box(1.9, .1, .34, WOOD.gray, 0, -.12 - i * .13, pz - .1 - i * .3);
     // bench and firewood on the porch
+    k.dry = true;
     k.box(1.5, .07, .42, WOOD.plank, -2.35, .46, -d - .45); k.box(1.5, .4, .06, WOOD.plank, -2.35, .74, -d - .22, .12); for (const x of [-3, -1.7]) k.box(.08, .46, .4, WOOD.dark, x, .23, -d - .45);
-    for (let i = 0; i < 17; i++) { const row = i < 7 ? 0 : i < 13 ? 1 : 2, n = i - [0, 7, 13][row]; k.pole([1.75 + n * .2 + row * .1, .1 + row * .17, -d - .55], [1.75 + n * .2 + row * .1, .1 + row * .17, -d - .12], .095, .095, i % 3 ? 0x94724e : 0x7d5f42, 6, { vary: .3 }); }
-    const m = k.mesh(solidMat()); g.add(m); this.all.add(g); this.homeY = Y + base; this.cabin = g; this.ruin = this.burntHome(X, Y, Z, w, d, h, rise, base); this.ruin.visible = false;
+    for (let i = 0; i < 17; i++) { const row = i < 7 ? 0 : i < 13 ? 1 : 2, n = i - [0, 7, 13][row]; k.pole([1.75 + n * .2 + row * .1, .1 + row * .17, -d - .55], [1.75 + n * .2 + row * .1, .1 + row * .17, -d - .12], .095, .095, i % 3 ? 0x94724e : 0x7d5f42, 6, { vary: .3, kind: 'bark' }); }
+    k.dry = false; const m = k.mesh(solidMat()); g.add(m); this.all.add(g); this.homeY = Y + base; this.cabin = g; this.ruin = this.burntHome(X, Y, Z, w, d, h, rise, base); this.ruin.visible = false;
     addWall(X - w, Z - d, X + w, Z - d, { h: 3.6 }); addWall(X + w, Z - d, X + w, Z + d, { h: 3.6 }); addWall(X + w, Z + d, X - w, Z + d, { h: 3.6 }); addWall(X - w, Z + d, X - w, Z - d, { h: 3.6 });
     for (const s of [-1, 1]) { addWall(X + s * w, Z + pz + .12, X + s * 1.15, Z + pz + .12, { h: 1, r: .08 }); addWall(X + s * w, Z + pz + .12, X + s * w, Z - d, { h: 1, r: .08 }); }
     addWall(X - 3.1, Z - d - .4, X - 1.6, Z - d - .4, { h: .5, r: .22 }); addWall(X + 1.7, Z - d - .35, X + 3.2, Z - d - .35, { h: .5, r: .25 }); addRound(X + w + .45, Z + .9, .6, 5);
@@ -89,7 +96,7 @@ const Build = {
   /* What is left after the fire: the stone floor, the chimney, and black stumps of wall. */
   burntHome(X, Y, Z, w, d, h, rise, base) {
     const g = new THREE.Group(), k = new Kit(67), coal = 0x1d1a18, ash = 0x55504b; g.position.set(X, Y, Z); k.box(w * 2 + .3, .5, d * 2 + .3, WOOD.stone, 0, .02, 0); k.at(0, base, 0);
-    const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L; for (let i = 0; i < 9; i++) { const y = .13 + i * .25, a = i < 2 ? 0 : k.r() * L * .16 * i * .5, b = i < 2 ? L : a + (L - a) * Math.max(0, k.r() * 1.25 - i * .13); if (b - a < .3) continue; k.pole([ax + dx * a, y, az + dz * a], [ax + dx * b, y + (k.r() - .5) * .08, az + dz * b], .135, .1, coal, 6, { vary: .5 }); } };
+    const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L; for (let i = 0; i < 9; i++) { const y = .13 + i * .25, a = i < 2 ? 0 : k.r() * L * .16 * i * .5, b = i < 2 ? L : a + (L - a) * Math.max(0, k.r() * 1.25 - i * .13); if (b - a < .3) continue; k.pole([ax + dx * a, y, az + dz * a], [ax + dx * b, y + (k.r() - .5) * .08, az + dz * b], .135, .1, coal, 6, { vary: .5, bare: i < 5 ? 1 : 0 }); } };
     wall(-w, -d, -.6, -d); wall(.6, -d, w, -d); wall(w, d, -w, d); wall(-w, d, -w, -d); wall(w, -d, w, d); chimney(k, w + .45, .9, h + rise + .5);
     for (let i = 0; i < 16; i++) { const x = (k.r() - .5) * w * 1.7, z = (k.r() - .5) * d * 1.6, a = k.r() * TAU, l = .8 + k.r() * 1.4; k.pole([x, .12, z], [x + Math.cos(a) * l, .1 + k.r() * .9, z + Math.sin(a) * l], .09, .06, coal, 5, { vary: .5 }); } for (let i = 0; i < 26; i++) k.lump(.2 + k.r() * .25, i % 3 ? ash : 0x2b2724, (k.r() - .5) * w * 1.8, .02, (k.r() - .5) * d * 1.8, { detail: 0, flat: .5 });
     const pz = -d - 3.2; for (let i = 0; i < 24; i++) if (k.r() < .6) k.box(.29, .07, 1 + k.r() * 2.2, i % 2 ? coal : 0x3a342f, -w + .15 + i * .31, -.05, -d - 1.62 + (k.r() - .5), (k.r() - .5) * .06, 0, 0, { vary: .3 });
@@ -107,11 +114,12 @@ const Build = {
     side(-w, -d, w, -d, peak); side(-w, d, w, d, peak); side(-w, -d, -w, d, h); side(w, -d, w, d, h);
     const slab = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), n = 28, tilt = Math.atan2(y1 - y0, x1 - x0); for (let i = 0; i < n; i++) k.box(L + .12, .08, (d * 2 + 1) / n * .96, WOOD.gray, (x0 + x1) / 2, (y0 + y1) / 2, -d - .5 + (i + .5) * (d * 2 + 1) / n, 0, 0, tilt, { vary: .24 }); };
     slab(-w - .45, h - .38, -w * .56, h + 2.16); slab(-w * .56, h + 2.16, 0, h + 3.18); slab(w * .56, h + 2.16, w + .45, h - .38); slab(0, h + 3.18, w * .56, h + 2.16);
+    for (const s of [-1, 1]) { const a = -d - .5, b = d + .5, P = (x, y, z) => [s * x, y + .06, s > 0 ? -z : z]; k.blanket(P(w + .45, h - .38, a), P(w + .45, h - .38, b), P(w * .56, h + 2.16, b), P(w * .56, h + 2.16, a), .2); k.blanket(P(w * .56, h + 2.18, a), P(w * .56, h + 2.18, b), P(0, h + 3.2, b), P(0, h + 3.2, a), .3, .05); k.icicles([s * (w + .45), h - .4, a], [s * (w + .45), h - .4, b], 26, .34); }
     k.box(3.1, 2.9, .12, 0x7d3a30, 0, 1.45, -d - .06); for (const x of [-1.5, 0, 1.5]) k.box(.13, 2.9, .16, trim, x, 1.45, -d - .08); k.box(3.1, .13, .16, trim, 0, 2.85, -d - .08); k.box(3.1, .13, .16, trim, 0, .1, -d - .08);
     for (const s of [-1, 1]) k.box(.11, 3.05, .15, trim, s * .75, 1.46, -d - .08, 0, 0, s * .5);
     k.box(1.2, 1.1, .14, 0x2d221b, 0, h + 1.35, -d - .06); for (const s of [-1, 1]) { k.box(.12, h, .16, trim, s * w, h / 2, -d - .04); }
     k.box(1.4, .1, .18, trim, 0, h + .78, -d - .08); k.box(1.4, .1, .18, trim, 0, h + 1.92, -d - .08);
-    for (const [x, z, y] of [[-w - 1.4, -3, 0], [-w - 1.3, -1.6, 0], [-w - 1.35, -2.3, .55]]) k.box(1.3, .55, .62, 0xc9a94f, x, .28 + y, z, 0, .1 * z, 0, { vary: .2 });
+    for (const [x, z, y] of [[-w - 1.4, -3, 0], [-w - 1.3, -1.6, 0], [-w - 1.35, -2.3, .55]]) k.box(1.3, .55, .62, 0xb8995c, x, .28 + y, z, 0, .1 * z, 0, { vary: .2, kind: 'straw' });
     this.put(k, X, Y, Z);
     addWall(X - w, Z - d, X + w, Z - d, { h: 5 }); addWall(X + w, Z - d, X + w, Z + d, { h: 5 }); addWall(X + w, Z + d, X - w, Z + d, { h: 5 }); addWall(X - w, Z + d, X - w, Z - d, { h: 5 }); addWall(X - w - 1.4, Z - 3.1, X - w - 1.4, Z - 1.5, { h: 1.1, r: .6 });
   },
@@ -190,7 +198,7 @@ const Build = {
   log() {
     const x = -205, zc = riverZ(x), H = 11.4, zN = zc - H, zS = zc + H, yN = landY(x, zN) + .1, yS = landY(x, zS) + .1, k = new Kit(41), n = 10;
     const yAt = z => lerp(yN, yS, clamp((z - zN) / (zS - zN))) + .42;
-    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, q = t => [(t - .5) * .5, lerp(yN, yS, t), lerp(zN, zS, t) - zc]; k.pole(q(a), q(b), lerp(.46, .58, a), lerp(.46, .58, b), WOOD.log, 9, { vary: .16 }); }
+    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, q = t => [(t - .5) * .5, lerp(yN, yS, t), lerp(zN, zS, t) - zc]; k.pole(q(a), q(b), lerp(.46, .58, a), lerp(.46, .58, b), WOOD.log, 12, { vary: .05, kind: 'bark', bare: 1, straight: 1, open: i > 0 && i < n - 1 }); } k.ridge([-.25, yN, zN - zc], [.25, yS, zS - zc], .47, .58, .55);
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, y = yS + Math.cos(a) * .2; k.pole([.25, yS, H - .2], [.25 + Math.cos(a) * 1.25, y + Math.sin(a) * 1.05, H + .55 + k.r() * .4], .17, .035, WOOD.dark, 5); }
     for (const [t, s] of [[.3, 1], [.45, -1], [.62, 1], [.2, -1]]) { const z = lerp(zN, zS, t) - zc; k.pole([(t - .5) * .5, lerp(yN, yS, t), z], [(t - .5) * .5 + s * 1.1, lerp(yN, yS, t) + .75, z - .5], .09, .03, WOOD.log, 5); }
     this.put(k, x, 0, zc);
@@ -201,7 +209,7 @@ const Build = {
   oldCabin() {
     const X = 40, Z = -206, Y = landY(X, Z), w = 3.3, d = 2.6, h = 2.3, rise = 1.35, g = new THREE.Group(), kits = {}, C = this.den = { x: X, z: Z, w, d, y: Y + .12, group: g, parts: [] };
     g.position.set(X, Y + .1, Z); this.all.add(g);
-    const part_ = (name, nx, nz, fn) => { const k = new Kit(81 + C.parts.length), s = new THREE.Group(); fn(k, s); s.add(k.mesh(name === 'roof' ? solidMat() : plainMat({}))); g.add(s); C.parts.push({ name, nx, nz, node: s, at: [X + nx * w, Z + nz * d] }); return s; };
+    const part_ = (name, nx, nz, fn) => { const k = new Kit(81 + C.parts.length), s = new THREE.Group(); k.dry = name !== 'roof'; fn(k, s); s.add(k.mesh(name === 'roof' ? solidMat() : plainMat({}))); g.add(s); C.parts.push({ name, nx, nz, node: s, at: [X + nx * w, Z + nz * d] }); return s; };
     // the door side faces south (+z), toward the trail
     part_('front', 0, 1, (k, s) => { logWall(k, w, d, -w, d, h, [[2.75, 3.85, 0, 1.95], [.9, 1.7, .9, 1.55]]); windowAt(k, s, w - 1.3, 1.22, d, 0, .8, .66); k.box(.12, 2, .24, WOOD.dark, .55, 1, d); k.box(.12, 2, .24, WOOD.dark, -.55, 1, d); k.box(1.3, .12, .26, WOOD.dark, 0, 2, d); });
     part_('back', 0, -1, (k, s) => { logWall(k, -w, -d, w, -d, h, [[4.4, 5.2, .9, 1.55]]); windowAt(k, s, 1.5, 1.22, -d, 0, .8, .66); });
@@ -213,13 +221,13 @@ const Build = {
       k.box(.2, 1.3, 1.6, 0x2a2521, -w + .22, .65, 0); k.box(.7, .1, 1.9, WOOD.stone, -w + .55, .05, 0); k.box(.4, .09, 2.1, WOOD.dark, -w + .45, 1.5, 0); chimney(k, -w - .3, 0, h + rise + .5, .4);
     });
     part_('roof', 0, 0, k => { boards(k, -w - .45, w + .45, h - .24, d + .45, h + rise + .05, -.03, WOOD.gray); boards(k, -w - .45, w + .45, h - .24, -d - .45, h + rise + .05, .03, WOOD.gray); });
-    const k = new Kit(91);
+    const k = new Kit(91); k.dry = true;
     for (let i = 0; i < 20; i++) k.box(.31, .08, d * 2, WOOD.plank, -w + .17 + i * .328, -.04, 0, 0, 0, 0, { vary: .24 });
-    k.box(1.0, .1, 2.1, WOOD.dark, w - .7, .42, -1.35); for (const z of [-2.35, -.35]) k.box(1.0, .5, .1, WOOD.dark, w - .7, .3, z); k.box(.92, .16, 1.95, 0x7c8a72, w - .7, .52, -1.35); k.box(.94, .09, 1.1, 0xa14a38, w - .7, .6, -.95); k.box(.7, .13, .36, 0xd8cfba, w - .7, .64, -2.1);
+    k.box(1.0, .1, 2.1, WOOD.dark, w - .7, .42, -1.35); for (const z of [-2.35, -.35]) k.box(1.0, .5, .1, WOOD.dark, w - .7, .3, z); k.box(.92, .16, 1.95, 0x7c8a72, w - .7, .52, -1.35, 0, 0, 0, { kind: 'canvas' }); k.box(.94, .09, 1.1, 0xa14a38, w - .7, .6, -.95, 0, 0, 0, { kind: 'canvas' }); k.box(.7, .13, .36, 0xd8cfba, w - .7, .64, -2.1, 0, 0, 0, { kind: 'canvas' });
     k.box(1.1, .07, .7, WOOD.plank, w - .85, .76, 1.45); for (const [x, z] of [[-.45, -.25], [.45, -.25], [-.45, .25], [.45, .25]]) k.box(.07, .74, .07, WOOD.dark, w - .85 + x, .37, 1.45 + z); k.pole([w - 1.7, 0, 1.4], [w - 1.7, .45, 1.4], .2, .17, WOOD.log, 8);
-    k.box(1.5, .05, .25, WOOD.plank, -.5, 1.5, -d + .25); for (const x of [-1, -.7, -.35, .05]) k.pole([x, 1.52, -d + .25], [x, 1.7, -d + .25], .065, .065, pick([0xa14a38, 0x7c8a72, 0xb8923f]), 8);
-    for (let i = 0; i < 9; i++) k.pole([-w + .5 + (i % 5) * .19, .1 + Math.floor(i / 5) * .17, -d + .2], [-w + .5 + (i % 5) * .19, .1 + Math.floor(i / 5) * .17, -d + .65], .09, .09, 0x8f6e4b, 6, { vary: .3 });
-    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, b = (i + 1) / 10 * TAU, q = (t, r) => [-w + 1.65 + Math.cos(t) * r, .012, Math.sin(t) * r * 1.15]; k.face([q(0, 0), q(b, .85), q(a, .85)], i % 2 ? 0x8f4a3a : 0xa5563f); }
+    k.box(1.5, .05, .25, WOOD.plank, -.5, 1.5, -d + .25); for (const x of [-1, -.7, -.35, .05]) k.pole([x, 1.52, -d + .25], [x, 1.7, -d + .25], .065, .065, 0x8d9296, 12, { kind: 'metal' }), k.pole([x, 1.545, -d + .25], [x, 1.675, -d + .25], .0665, .0665, pick([0x8a4234, 0x5f6c57, 0x9c7c3a]), 12, { kind: 'paint', open: 1 });
+    for (let i = 0; i < 9; i++) k.pole([-w + .5 + (i % 5) * .19, .1 + Math.floor(i / 5) * .17, -d + .2], [-w + .5 + (i % 5) * .19, .1 + Math.floor(i / 5) * .17, -d + .65], .09, .09, 0x8f6e4b, 9, { vary: .3, kind: 'bark' });
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, b = (i + 1) / 28 * TAU, q = (t, r, y) => [-w + 1.65 + Math.cos(t) * r, y, Math.sin(t) * r * 1.18], r0 = j / 9 * .86, r1 = (j + 1) / 9 * .86, m = (r0 + r1) / 2, c = [0x6a4438, 0x7c6a50, 0x5a4a3c, 0x6a4438, 0x857458, 0x5a4a3c, 0x7c6a50, 0x6a4438, 0x5a4a3c][j]; k.face([q(a, r0, .012), q(b, r0, .012), q(b, m, .026), q(a, m, .026)], c, { kind: 'rope', vary: .12 }); k.face([q(a, m, .026), q(b, m, .026), q(b, r1, .012), q(a, r1, .012)], c, { kind: 'rope', vary: .12 }); }
     const m = k.mesh(plainMat({ twoSided: 1 })); g.add(m);
     addWall(X - w, Z - d, X + w, Z - d, { h: 3 }); addWall(X + w, Z - d, X + w, Z + d, { h: 3 }); addWall(X - w, Z + d, X - w, Z - d, { h: 3 }); addWall(X - w, Z + d, X - .55, Z + d, { h: 3 }); addWall(X + .55, Z + d, X + w, Z + d, { h: 3 });
     addWall(X + w - .7, Z - 2.3, X + w - .7, Z - .4, { h: .6, r: .45 }); addWall(X + w - 1.2, Z + 1.45, X + w - .5, Z + 1.45, { h: .8, r: .3 }); addWall(X - w + .3, Z - .9, X - w + .3, Z + .9, { h: 1.5, r: .35 }); addRound(X - w - .3, Z, .6, 4);
@@ -227,7 +235,7 @@ const Build = {
     C.hearth = { x: X - w + .55, z: Z, y: Y + .18 }; C.rug = { x: X - w + 1.65, z: Z }; C.door = { x: X, z: Z + d }; C.smoke = { x: X - w - .3, y: Y + h + rise + .7, z: Z };
     // things outside
     const o = new Kit(95), oy = (x, z) => landY(x, z);
-    o.pole([44.6, oy(44.6, -199), -199], [44.6, oy(44.6, -199) + .55, -199], .34, .32, WOOD.log, 9); for (let i = 0; i < 8; i++) o.pole([46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -200.3], [46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -199.8], .095, .095, 0x8f6e4b, 6, { vary: .3 });
+    o.pole([44.6, oy(44.6, -199), -199], [44.6, oy(44.6, -199) + .55, -199], .34, .32, WOOD.log, 14, { kind: 'bark' }); for (let i = 0; i < 8; i++) o.pole([46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -200.3], [46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -199.8], .095, .095, 0x8f6e4b, 9, { vary: .3, kind: 'bark' });
     this.put(o, 0, 0, 0); addRound(44.6, -199, .36, .6);
   },
   /* When someone is inside, hide the roof and whichever walls are between them and the camera. */
@@ -241,8 +249,8 @@ const Build = {
   /* ---- the thieves' camp ---- */
   tent(x, z, turn, color) {
     const k = new Kit(Math.round(x)), L = 1.6, w = 1.25, h = 1.75, y = landY(x, z);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z0 = lerp(-L, L, i / 4), z1 = lerp(-L, L, (i + 1) / 4), dip = q => h - .1 * (1 - (q / L) ** 2); k.face([[s * w, 0, z0], [s * w, 0, z1], [s * .5, dip(z1) * .55, z1], [s * .5, dip(z0) * .55, z0]], color, { vary: .1 }); k.face([[s * .5, dip(z0) * .55, z0], [s * .5, dip(z1) * .55, z1], [0, dip(z1), z1], [0, dip(z0), z0]], color, { vary: .1 }); }
-    k.face([[-w, 0, -L], [w, 0, -L], [0, h, -L]], color); k.face([[w * .45, 0, L], [w, 0, L], [0, h, L]], color); k.face([[-w, 0, L], [-w * .75, 0, L + .2], [0, h, L]], color); k.pole([0, 0, L], [0, h + .12, L], .035, .035, WOOD.dark, 5); k.pole([0, 0, -L], [0, h + .12, -L], .035, .035, WOOD.dark, 5);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z0 = lerp(-L, L, i / 4), z1 = lerp(-L, L, (i + 1) / 4), dip = q => h - .1 * (1 - (q / L) ** 2); k.face([[s * w, 0, z0], [s * w, 0, z1], [s * .5, dip(z1) * .55, z1], [s * .5, dip(z0) * .55, z0]], color, { vary: .03, kind: 'canvas' }); k.face([[s * .5, dip(z0) * .55, z0], [s * .5, dip(z1) * .55, z1], [0, dip(z1), z1], [0, dip(z0), z0]], color, { vary: .03, kind: 'canvas' }); }
+    for (const f of [[[-w, 0, -L], [w, 0, -L], [0, h, -L]], [[w * .45, 0, L], [w, 0, L], [0, h, L]], [[-w, 0, L], [-w * .75, 0, L + .2], [0, h, L]]]) k.face(f, color, { vary: .03, kind: 'canvas' }); k.pole([0, 0, L], [0, h + .12, L], .035, .035, WOOD.dark, 5); k.pole([0, 0, -L], [0, h + .12, -L], .035, .035, WOOD.dark, 5);
     for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) k.pole([0, h, sz * L], [sx * 1.0, 0, sz * (L + 1.1)], .012, .012, 0xb09566, 3);
     this.put(k, x, y, z, turn, thinMat()); const c = Math.cos(turn), s = Math.sin(turn);
     addWall(x - s * L * .8, z - c * L * .8, x + s * L * .8, z + c * L * .8, { h: 2, r: .95 });
@@ -250,10 +258,10 @@ const Build = {
   camp() {
     this.tent(210, -258, .5, 0x8f8468); this.tent(216, -262, -.1, 0x7e7a62); this.tent(224, -259, -.6, 0x94866a);
     const k = new Kit(14), Y = (x, z) => landY(x, z);
-    const crate = (x, z, s, t, up = 0) => { const y = Y(x, z) + up; k.at(x, y, z, t); k.box(s, s, s, WOOD.plank, 0, s / 2, 0, 0, 0, 0, { vary: .15 }); for (const q of [-1, 1]) { k.box(s * 1.04, s * .12, s * 1.04, WOOD.dark, 0, s / 2 + q * s * .45, 0); } k.at(); if (!up) addRound(x, z, s * .62, s); };
+    const crate = (x, z, s, t, up = 0) => { const y = Y(x, z) + up; k.at(x, y, z, t); k.box(s * .93, s * .93, s * .93, 0x3a2c20, 0, s / 2, 0); const n = Math.max(3, Math.round(s / .2)), w = s / n; for (let i = 0; i < n; i++) { const q = -s / 2 + (i + .5) * w; for (const e of [-1, 1]) { k.box(s, w * .93, .025, WOOD.plank, 0, s / 2 + q, e * s * .478, 0, 0, 0, { vary: .28 }); k.box(.025, w * .93, s * .95, WOOD.plank, e * s * .478, s / 2 + q, 0, 0, 0, 0, { vary: .28 }); } k.box(s, .025, w * .93, WOOD.plank, 0, s * .975, q, 0, 0, 0, { vary: .28 }); } for (const a of [-1, 1]) for (const e of [-1, 1]) { k.box(.07, s * 1.01, .035, WOOD.dark, a * (s / 2 - .04), s / 2, e * (s / 2 + .01)); k.box(s * 1.03, .075, .04, WOOD.dark, 0, s / 2 + a * (s / 2 - .05), e * (s / 2 + .014)); } k.at(); if (!up) addRound(x, z, s * .62, s); };
     crate(207, -246, .9, .3); crate(208.1, -245.6, .7, .8); crate(207.4, -246.1, .6, 1.1, .9); crate(228, -250, .8, .5); crate(226.6, -263.5, .9, .2);
-    for (const [x, z] of [[212.5, -243], [213.3, -243.4], [229, -251.2]]) { const y = Y(x, z); k.pole([x, y, z], [x, y + .45, z], .27, .32, WOOD.log, 10); k.pole([x, y + .45, z], [x, y + .9, z], .32, .27, WOOD.log, 10); addRound(x, z, .34, .95); }
-    for (const [x, z, t] of [[215.2, -249.8, .9], [221, -250.2, -1], [218, -255.3, 1.57]]) { const y = Y(x, z) + .2, c = Math.cos(t), s = Math.sin(t); k.pole([x - s * .9, y, z - c * .9], [x + s * .9, y, z + c * .9], .2, .2, WOOD.log, 8); addWall(x - s * .8, z - c * .8, x + s * .8, z + c * .8, { h: .4, r: .15 }); }
+    for (const [x, z] of [[212.5, -243], [213.3, -243.4], [229, -251.2]]) { const y = Y(x, z); k.pole([x, y, z], [x, y + .45, z], .27, .32, WOOD.log, 12, { bare: 1 }); k.pole([x, y + .45, z], [x, y + .9, z], .32, .27, WOOD.log, 10); for (const [h, r] of [[.1, .288], [.3, .312], [.6, .312], [.8, .288]]) k.pole([x, y + h - .022, z], [x, y + h + .022, z], r + .004, r + .004, 0x4a4744, 14, { kind: 'metal', open: 1, straight: 1 }); addRound(x, z, .34, .95); }
+    for (const [x, z, t] of [[215.2, -249.8, .9], [221, -250.2, -1], [218, -255.3, 1.57]]) { const y = Y(x, z) + .2, c = Math.cos(t), s = Math.sin(t); k.pole([x - s * .9, y, z - c * .9], [x + s * .9, y, z + c * .9], .2, .19, WOOD.log, 12, { kind: 'bark' }); addWall(x - s * .8, z - c * .8, x + s * .8, z + c * .8, { h: .4, r: .15 }); }
     this.put(k, 0, 0, 0);
     const c = this.CORRAL;
     this.fence([[238.4, c.z1], [c.x1, c.z1], [c.x1, c.z0], [c.x0, c.z0], [c.x0, c.z1], [233.8, c.z1]], { seed: 21 });
@@ -264,12 +272,12 @@ const Build = {
   /* ---- odds and ends ---- */
   odds() {
     const k = new Kit(17), Y = (x, z) => landY(x, z), h = PLACE.hill;
-    const seat = (x, z, t, L = 1) => { const y = Y(x, z) + .22, c = Math.cos(t), s = Math.sin(t); k.pole([x - s * L, y, z - c * L], [x + s * L, y, z + c * L], .24, .22, WOOD.log, 9, { vary: .2 }); };
+    const seat = (x, z, t, L = 1) => { const y = Y(x, z) + .22, c = Math.cos(t), s = Math.sin(t); k.pole([x - s * L, y, z - c * L], [x + s * L, y, z + c * L], .24, .22, WOOD.log, 12, { vary: .1, kind: 'bark' }); };
     seat(h.x + 1.9, h.z - 3.4, 1.25); this.hillSeat = { x: h.x + 1.9, z: h.z - 3.4 };
     // the yard: fire ring, seat, chopping block, post with a sign
     seat(-7.2, 244.8, 1.2); seat(-9.6, 247.6, .1); this.yardFire = { x: -7.2, z: 247.4 };
-    const cx = 8.4, cz = 249, y = Y(cx, cz); k.pole([cx, y, cz], [cx, y + .5, cz], .33, .31, WOOD.log, 10); this.axe = Thing.axe(); this.axe.position.set(cx + .16, y + .72, cz); this.axe.rotation.set(0, -Math.PI / 2, 0); this.axe.rotateX(2.45); this.all.add(this.axe); this.block = { x: cx, z: cz, y: y + .5 }; addRound(cx, cz, .36, .6);
-    for (let i = 0; i < 10; i++) k.pole([cx + 1.2 + (i % 5) * .2, y + .1 + Math.floor(i / 5) * .17, cz + .8], [cx + 1.2 + (i % 5) * .2, y + .1 + Math.floor(i / 5) * .17, cz + 1.3], .095, .095, 0x94724e, 6, { vary: .3 });
+    const cx = 8.4, cz = 249, y = Y(cx, cz); k.pole([cx, y, cz], [cx, y + .5, cz], .34, .31, WOOD.log, 14, { kind: 'bark' }); this.axe = Thing.axe(); this.axe.position.set(cx + .16, y + .72, cz); this.axe.rotation.set(0, -Math.PI / 2, 0); this.axe.rotateX(2.45); this.all.add(this.axe); this.block = { x: cx, z: cz, y: y + .5 }; addRound(cx, cz, .36, .6);
+    for (let i = 0; i < 10; i++) k.pole([cx + 1.2 + (i % 5) * .2, y + .1 + Math.floor(i / 5) * .17, cz + .8], [cx + 1.2 + (i % 5) * .2, y + .1 + Math.floor(i / 5) * .17, cz + 1.3], .095, .095, 0x94724e, 9, { vary: .3, kind: 'bark' });
     k.pole([-3.6, Y(-3.6, 237) - .2, 237], [-3.6, Y(-3.6, 237) + 1.25, 237], .07, .06, WOOD.dark, 6); k.box(.95, .26, .06, WOOD.plank, -3.6, Y(-3.6, 237) + 1.05, 236.93, 0, 0, .04);
     this.put(k, 0, 0, 0);
     this.fence([[-22, 252], [-22, 236], [-14, 229]], { seed: 3 }); this.fence([[18, 262], [18, 272], [-16, 272], [-22, 262]], { seed: 4 });
@@ -291,23 +299,23 @@ const Thing = {
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { k.box(w * 2, h / 3 * .92, .022, 0xb58d5e, 0, h / 6 + i * h / 3, s * d, 0, 0, 0, { vary: .22 }); k.box(.022, h / 3 * .92, d * 2, 0xb58d5e, s * w, h / 6 + i * h / 3, 0, 0, 0, 0, { vary: .22 }); }
       for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.box(.05, h, .05, 0x8f6b45, x * (w - .03), h / 2, z * (d - .03));
       k.box(w * 2, .02, d * 2, 0x9a754d, 0, .012, 0);
-      for (let i = 0; i < 9; i++) k.lump(.1 + k.r() * .05, i % 3 ? 0xa33c2c : 0x7d2d22, (k.r() - .5) * w * 1.4, .06, (k.r() - .5) * d * 1.3, { flat: .5, rough: .3 });
-      k.face([[w * .7, h - .02, d + .015], [w * .95, h - .08, d + .06], [w * .8, .06, d + .03], [w * .5, .1, d + .014]], 0xa33c2c);
+      for (let i = 0; i < 9; i++) k.lump(.1 + k.r() * .05, i % 3 ? 0xa33c2c : 0x7d2d22, (k.r() - .5) * w * 1.4, .06, (k.r() - .5) * d * 1.3, { flat: .5, rough: .3, kind: 'canvas' });
+      k.face([[w * .7, h - .02, d + .015], [w * .95, h - .08, d + .06], [w * .8, .06, d + .03], [w * .5, .1, d + .014]], 0xa33c2c, { kind: 'canvas' });
       return k.shape();
     });
   },
-  bowl() { return this.mesh('bowl', () => { const k = new Kit(6), n = 12; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, p = (q, r, y) => [Math.cos(q) * r, y, Math.sin(q) * r]; k.face([p(a, .11, 0), p(a, .135, .07), p(b, .135, .07), p(b, .11, 0)], 0x4f7f96); k.face([p(a, .118, .07), p(a, .1, .03), p(b, .1, .03), p(b, .118, .07)], 0x3f6a80); k.face([p(a, .135, .07), p(a, .118, .07), p(b, .118, .07), p(b, .135, .07)], 0x5b8ca4); k.face([[0, .045, 0], p(b, .108, .045), p(a, .108, .045)], 0xa4683c); } return k.shape(); }); },
+  bowl() { return this.mesh('bowl', () => { const k = new Kit(6), n = 12; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, p = (q, r, y) => [Math.cos(q) * r, y, Math.sin(q) * r]; k.face([p(a, .11, 0), p(a, .135, .07), p(b, .135, .07), p(b, .11, 0)], 0x4f7f96, { kind: 'metal' }); k.face([p(a, .118, .07), p(a, .1, .03), p(b, .1, .03), p(b, .118, .07)], 0x3f6a80, { kind: 'metal' }); k.face([p(a, .135, .07), p(a, .118, .07), p(b, .118, .07), p(b, .135, .07)], 0x5b8ca4, { kind: 'metal' }); k.face([[0, .045, 0], p(b, .108, .045), p(a, .108, .045)], 0xa4683c); } return k.shape(); }); },
   stick() { return this.mesh('stick', () => { const k = new Kit(6); k.pole([-.2, 0, 0], [.02, .015, .01], .017, .016, 0x8b6a47, 6); k.pole([.02, .015, .01], [.2, 0, -.01], .016, .012, 0x8b6a47, 6); k.pole([.05, .012, 0], [.09, .05, .03], .008, .005, 0x8b6a47, 4); return k.shape(); }); },
   hat() { return this.mesh('hat', () => { const g = capShape(OUTFITS.man.cap, OUTFITS.man.capRim).clone(); g.scale(1, .55, 1.03); return g; }, wearMat({ twoSided: 1 })); },
   axe() { return this.mesh('axe', axeShape, wearMat({ twoSided: 1 })); },
-  round() { return this.mesh('round', () => { const k = new Kit(6); k.pole([0, 0, 0], [0, .36, 0], .125, .118, 0x8f6e4b, 9, { vary: .2 }); k.pole([0, .355, 0], [0, .364, 0], .108, .108, 0xc9a878, 9, { vary: .05 }); return k.shape(); }, plainMat({ snow: .4 })); },
-  half() { return this.mesh('half', () => { const k = new Kit(6), n = 6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI, p = (q, z) => [Math.cos(q) * .12, Math.sin(q) * .12, z]; k.face([p(a, -.18), p(a, .18), p(b, .18), p(b, -.18)], 0x8f6e4b, { vary: .2 }); k.face([[0, 0, .18], p(b, .18), p(a, .18)], 0xc9a878); k.face([[0, 0, -.18], p(a, -.18), p(b, -.18)], 0xc9a878); } k.face([[-.12, 0, -.18], [.12, 0, -.18], [.12, 0, .18], [-.12, 0, .18]], 0xd0b080); return k.shape(); }); },
-  rag() { return this.mesh('rag', () => { const k = new Kit(6), P = [[0, .02, 0], [.16, .05, .03], [.22, .01, .16], [.05, .06, .15], [-.1, .02, .12], [-.14, .05, -.02], [.03, .03, -.12]]; for (let i = 1; i < 6; i++) k.face([P[0], P[i], P[i + 1]], 0xc23b2a, { vary: .25 }); k.face([P[0], P[6], P[1]], 0xb23325); return k.shape(); }); },
-  wood() { return this.mesh('wood', () => { const k = new Kit(6); for (const [x, y, t] of [[-.1, .07, .1], [.1, .07, -.08], [0, .2, .02]]) k.pole([x - t, y, -.26], [x + t, y, .26], .075, .07, 0x8f6e4b, 6, { vary: .3 }); return k.shape(); }, plainMat({ snow: .5 })); },
-  tin() { return this.mesh('tin', () => { const k = new Kit(6); k.pole([0, 0, 0], [0, .11, 0], .045, .045, 0x9da3a8, 9); k.pole([0, .02, 0], [0, .09, 0], .047, .047, 0xa8412f, 9); return k.shape(); }); },
-  sack() { return this.mesh('sack', () => { const k = new Kit(6); k.lump(.2, 0xb79f74, 0, .17, 0, { flat: 1.1, rough: .16 }); k.pole([0, .33, 0], [0, .44, 0], .06, .1, 0xa89068, 7); k.pole([0, .335, 0], [0, .36, 0], .066, .066, 0x7d5a38, 7); return k.shape(); }, plainMat({ snow: .4 })); },
-  fish() { return this.mesh('fish', () => { const k = new Kit(6); k.lump(.07, 0x8fa3a6, 0, .04, 0, { flat: .6, rough: .05 }); k.pole([0, .04, -.16], [0, .04, .1], .012, .05, 0x8fa3a6, 7); k.pole([0, .04, .1], [0, .04, .24], .05, .016, 0x9db0b0, 7); k.face([[0, .04, -.14], [.0, .1, -.24], [.0, -.01, -.24]], 0x7c9092); return k.shape(); }); },
-  berries() { return this.mesh('berries', () => { const k = new Kit(9), r = k.r; for (let i = 0; i < 7; i++) { const a = i * 2.4, l = .5 + r() * .3; k.pole([0, 0, 0], [Math.cos(a) * l * .7, l, Math.sin(a) * l * .7], .016, .007, 0x6b4a3a, 4); } for (let i = 0; i < 26; i++) { const a = r() * TAU, q = r() * .5; k.lump(.034, 0xc02b2b, Math.cos(a) * q, .35 + r() * .45, Math.sin(a) * q, { detail: 0, rough: .05 }); } return k.shape(); }, plainMat({ snow: .3 })); },
+  round() { return this.mesh('round', () => { const k = new Kit(6); k.pole([0, 0, 0], [0, .36, 0], .125, .118, 0x8f6e4b, 11, { vary: .2, kind: 'bark' }); k.pole([0, .355, 0], [0, .364, 0], .114, .114, 0xc9a878, 11, { vary: .05 }); return k.shape(); }, plainMat({ snow: .4 })); },
+  half() { return this.mesh('half', () => { const k = new Kit(6), n = 6; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI, p = (q, z) => [Math.cos(q) * .12, Math.sin(q) * .12, z]; k.face([p(a, -.18), p(a, .18), p(b, .18), p(b, -.18)], 0x8f6e4b, { vary: .2, kind: 'bark' }); k.face([[0, 0, .18], p(b, .18), p(a, .18)], 0xc9a878, { kind: 'plank' }); k.face([[0, 0, -.18], p(a, -.18), p(b, -.18)], 0xc9a878, { kind: 'plank' }); } k.face([[-.12, 0, -.18], [.12, 0, -.18], [.12, 0, .18], [-.12, 0, .18]], 0xd0b080, { kind: 'plank' }); return k.shape(); }); },
+  rag() { return this.mesh('rag', () => { const k = new Kit(6), P = [[0, .02, 0], [.16, .05, .03], [.22, .01, .16], [.05, .06, .15], [-.1, .02, .12], [-.14, .05, -.02], [.03, .03, -.12]]; for (let i = 1; i < 6; i++) k.face([P[0], P[i], P[i + 1]], 0xc23b2a, { vary: .25, kind: 'canvas' }); k.face([P[0], P[6], P[1]], 0xb23325, { kind: 'canvas' }); return k.shape(); }); },
+  wood() { return this.mesh('wood', () => { const k = new Kit(6); for (const [x, y, t] of [[-.1, .07, .1], [.1, .07, -.08], [0, .2, .02]]) k.pole([x - t, y, -.26], [x + t, y, .26], .075, .07, 0x8f6e4b, 8, { vary: .3, kind: 'bark' }); return k.shape(); }, plainMat({ snow: .5 })); },
+  tin() { return this.mesh('tin', () => { const k = new Kit(6); k.pole([0, 0, 0], [0, .11, 0], .045, .045, 0x9da3a8, 9); k.pole([0, .02, 0], [0, .09, 0], .047, .047, 0xa8412f, 12, { kind: 'paint' }); return k.shape(); }); },
+  sack() { return this.mesh('sack', () => { const k = new Kit(6); k.lump(.2, 0xb79f74, 0, .17, 0, { flat: 1.1, rough: .16, detail: 2, kind: 'canvas' }); k.pole([0, .33, 0], [0, .44, 0], .06, .1, 0xa89068, 9, { kind: 'canvas' }); k.pole([0, .335, 0], [0, .36, 0], .066, .066, 0x7d5a38, 9, { kind: 'rope' }); return k.shape(); }, plainMat({ snow: .4 })); },
+  fish() { return this.mesh('fish', () => { const k = new Kit(6); k.lump(.07, 0x8fa3a6, 0, .04, 0, { flat: .6, rough: .05, detail: 2, kind: 'metal' }); k.pole([0, .04, -.16], [0, .04, .1], .012, .05, 0x8fa3a6, 10, { kind: 'metal' }); k.pole([0, .04, .1], [0, .04, .24], .05, .016, 0x9db0b0, 10, { kind: 'metal' }); k.face([[0, .04, -.14], [.0, .1, -.24], [.0, -.01, -.24]], 0x7c9092); return k.shape(); }); },
+  berries() { return this.mesh('berries', () => { const k = new Kit(9), r = k.r; for (let i = 0; i < 7; i++) { const a = i * 2.4, l = .5 + r() * .3; k.pole([0, 0, 0], [Math.cos(a) * l * .7, l, Math.sin(a) * l * .7], .016, .007, 0x6b4a3a, 4); } for (let i = 0; i < 26; i++) { const a = r() * TAU, q = r() * .5; k.lump(.034, 0xc02b2b, Math.cos(a) * q, .35 + r() * .45, Math.sin(a) * q, { low: 1, rough: .05 }); } return k.shape(); }, plainMat({ snow: .3 })); },
   bandage() { return this.mesh('bandage', () => { const k = new Kit(6); k.pole([0, -.035, 0], [0, .035, 0], .038, .036, 0xc23b2a, 9); k.face([[.036, .02, 0], [.07, .045, .012], [.066, .0, .01]], 0xb23325); return k.shape(); }); },
   rifle() { return this.mesh('rifle', rifleShape, wearMat({ twoSided: 1 })); },
   lantern() { return this.mesh('lamp', lanternShape, wearMat({ twoSided: 1 })); },
