@@ -38,7 +38,7 @@ const Hud = {
     if (was && text !== was && !Cam.shotNow) { const d = $('done'); d.textContent = ''; d.append(sign('check'), this.names(was)); d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); }
     e.textContent = ''; if (!text) return; e.append(sign('pin'), this.rich(el('b'), text));
     if (small) { const s = el('small'), m = /^(\d+) of (\d+)[.,]?\s*/.exec(small); let rest = small; if (m && +m[2] <= 12) { const p = el('span', 'pips'); p.setAttribute('role', 'img'); p.setAttribute('aria-label', `${m[1]} of ${m[2]}`); for (let i = 0; i < +m[2]; i++) p.append(el('i', i < +m[1] ? 'in' : '')); s.append(p); rest = small.slice(m[0].length); } this.rich(s, rest); e.append(s); }
-    if (text !== was) { e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }
+    if (text !== was) { e.classList.toggle('late', !!was && !Cam.shotNow); e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }
   },
   show(on) { $('hud').classList.toggle('off', !on); },
   film(on) { document.body.classList.toggle('filming', on); $('film').classList.toggle('film', on); $('hud').classList.toggle('quiet', on); },
@@ -142,13 +142,13 @@ const Hud = {
   },
   /* Round buttons in two rings around the big one. They stay put, so your thumb can learn where they are. */
   pads(list, icon) {
-    const p = $('pads'), k = Math.min(1, innerWidth / 440, innerHeight / 400), place = [[104, 0], [104, 45], [104, 90], ...[0, 23, 45, 67, 90].map(a => [180, a]), [254, 8], [254, 25]], L = list.filter(l => l[0] !== 'run').sort((a, b) => this.CLOSE.indexOf(a[0]) - this.CLOSE.indexOf(b[0])); for (const b of [...p.children]) if (b !== this.useBtn) b.remove(); p.style.transform = `scale(${k})`;
+    const p = $('pads'), k = Math.min(1, innerWidth / 470, innerHeight / 400), place = [[104, 0], [104, 45], [104, 90], ...[0, 23, 45, 67, 90].map(a => [180, a]), [254, 8], [254, 25]], L = list.filter(l => l[0] !== 'run').sort((a, b) => this.CLOSE.indexOf(a[0]) - this.CLOSE.indexOf(b[0])); for (const b of [...p.children]) if (b !== this.useBtn) b.remove(); p.style.transform = `scale(${k})`;
     L.forEach(([a, , words], i) => { const [r, deg] = place[Math.min(i, place.length - 1)], b = el('button', a === this.want ? 'want' : '', sign(icon(a, words)), el('span', '', a === 'low' && /up/.test(words) ? 'Up' : a === 'one' && /rabbit/.test(words) ? 'Rabbit' : this.SHORT[a])), t = deg * Math.PI / 180; b.setAttribute('aria-label', this.names(words)); b.dataset.a = a; b.style.left = `${-54 - Math.cos(t) * r}px`; b.style.top = `${-54 - Math.sin(t) * r}px`; this.tap(b, a); p.append(b); });
     if (!this.useBtn) { const b = this.useBtn = el('button', 'main', sign('use'), el('span')); b.style.left = b.style.top = '-54px'; b.dataset.a = 'use'; b.prepend(this.useRing = ring('turn')); this.tap(b, 'use'); p.prepend(b); }
   },
   tap(b, a) { const stop = e => { e.preventDefault(); Input.release(a); }; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound.start(); Input.press(a); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, stop); },
   refresh() { this.sig = ''; if (this.said) { $('goal').dataset.v = ''; const w = this.goalWas; this.goalWas = ''; this.goal(...this.said); this.goalWas = w; } },
-  touchUse() { const b = this.useBtn; if (!b || Input.kind !== 'touch') return; const t = this.label ? this.names(this.label) : ''; if (b.dataset.t !== t) { b.dataset.t = t; b.lastChild.textContent = t.replace(/^Hold to (\w)/, (m, q) => q.toUpperCase()); if (t) delete b.dataset.idle; else b.dataset.idle = ''; } this.useRing.set(t ? this.share : 0); },
+  touchUse() { const b = this.useBtn; if (!b || Input.kind !== 'touch') return; const t = this.label ? this.names(this.label) : ''; if (b.dataset.t !== t) { b.dataset.t = t; const hold = t.startsWith('Hold to '), w = b.lastChild; w.textContent = hold ? t.slice(8) : t; if (hold) w.prepend(el('b', '', 'Hold: ')); b.classList.toggle('wordy', hold || t.length > 15); if (t) delete b.dataset.idle; else b.dataset.idle = ''; } this.useRing.set(t ? this.share : 0); },
   /* A command was used: it jumps, and after a few times its name is no longer needed. */
   flash(a) { const L = Game.options.learned || (Game.options.learned = {}); if (this.flashed !== a || G.time - this.flashAt > .6 || G.time < this.flashAt) { L[a] = (L[a] || 0) + 1; if (L[a] === 6) this.sig = ''; } this.flashed = a; this.flashAt = G.time; for (const d of $('cmds').children) if (d.dataset.a === a) { d.classList.add('hit'); setTimeout(() => d.classList.remove('hit'), 220); } },
 

@@ -24,12 +24,12 @@ const Cam = {
       const p = val(o.pos, o.pos2), l = val(o.look, o.look2); c.position.set(p[0], p[1], p[2]); if (o.shaky) { c.position.x += noise(o.t * 9, 1) * o.shaky; c.position.y += noise(o.t * 9, 7) * o.shaky; } c.lookAt(l[0], l[1], l[2]); this.setFov(o.fov2 ? lerp(o.fov, o.fov2, u) : o.fov); this.seenAt = l;
       this.fresh = true; this.settle(c); return;
     }
-    const v = this.VIEW[kind], k = 1 - Math.exp(-dt * 6), inside = Build.den.inside;
+    const v = this.VIEW[kind], k = 1 - Math.exp(-dt * 6), inside = Build.den.inside, tall = part(1, .5, c.aspect);   // tall: a phone held upright needs more room
     // while the two of them are close together, come around to the side and look at both
     const held = kind !== 'dog' && kind !== 'pup' && G.time - Dog.heldAt < .3; this.hold = step(this.hold, held ? 1 : 0, dt * (held ? 1.5 : 2.2));
     if (held) { const a = headingTo(Man.b.x, Man.b.z, Dog.b.x, Dog.b.z), q = [a + Math.PI / 2 - .3, a - Math.PI / 2 + .3].sort((x, y) => Math.abs(turnGap(this.yaw, x)) - Math.abs(turnGap(this.yaw, y)))[0]; if (Input.idle > .5 || !this.held_) this.yaw += clamp(turnGap(this.yaw, q), -1.4, 1.4) * ease(2.6, dt); this.pitch += (.12 - this.pitch) * ease(2, dt); } this.held_ = held; const H = smooth(0, 1, this.hold);
-    if (this.fresh) { this.up = v.up; this.goal = v.dist; this.side = v.side; this.fov = v.fov; }
-    this.up = lerp(this.up, v.up, k); this.goal = lerp(this.goal, v.dist * this.zoom * (inside ? 1.12 : 1), k); this.side = lerp(this.side, inside ? 0 : v.side, k); this.fov = lerp(this.fov, v.fov + clamp(who.speed - 4, 0, 6) * 1.3, 1 - Math.exp(-dt * 4));
+    if (this.fresh) { this.up = v.up; this.goal = v.dist * (1 + tall * .24); this.side = v.side * (1 - tall * .5); this.fov = v.fov; }
+    this.up = lerp(this.up, v.up, k); this.goal = lerp(this.goal, v.dist * this.zoom * (inside ? 1.12 : 1) * (1 + tall * .24), k); this.side = lerp(this.side, inside ? 0 : v.side * (1 - tall * .5), k); this.fov = lerp(this.fov, v.fov + clamp(who.speed - 4, 0, 6) * 1.3, 1 - Math.exp(-dt * 4));
     const D_ = Dog.b, tx = lerp(who.x, (who.x + D_.x) / 2, H), ty = who.y + (who.air || 0) * .7 + lerp(this.up, .78, H), tz = lerp(who.z, (who.z + D_.z) / 2, H);
     if (this.fresh) this.at.set(tx, ty, tz); else { const e = ease(16, dt), ey = ease(9, dt); this.at.x += (tx - this.at.x) * e; this.at.z += (tz - this.at.z) * e; this.at.y += (ty - this.at.y) * ey; }
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), pitch = inside ? Math.max(this.pitch, .52) : this.pitch, cp = Math.cos(pitch), sp = Math.sin(pitch);
