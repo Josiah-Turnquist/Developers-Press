@@ -42,6 +42,7 @@ const Cam = {
     const D = this.dist, y = Math.max(ay + py * D, groundY(ax + px * D, az + pz * D) + .28);
     c.position.set(ax + px * D, y, az + pz * D);
     c.lookAt(ax + sy * cp * 8, ay - sp * 8, az + cy * cp * 8);
+    this.lift = this.fresh ? +inside : step(this.lift || 0, +inside, dt * 2); if (this.lift) c.rotateX(-.125 * smooth(0, 1, this.lift) * (1 - tall * .6) * this.fov * Math.PI / 180);      // in a room: a bit higher in the picture, so his words do not cover him
     this.kick = Math.max(0, this.kick - dt * 2.4); if (this.kick) { const q = this.kick * this.kick * .05; c.rotateX(noise(G.time * 31, 3) * q); c.rotateY(noise(G.time * 29, 9) * q); }
     this.setFov(this.fov); this.fresh = false;
     if (this.back > 0) { this.back = Math.max(0, this.back - dt / .9); const u = smooth(0, 1, this.back); tmpV.copy(c.position); c.position.lerp(this.was.pos, u); const q = c.quaternion.clone(); c.quaternion.copy(q.slerp(this.was.q, u)); this.setFov(lerp(this.fov, this.wasFov, u)); }

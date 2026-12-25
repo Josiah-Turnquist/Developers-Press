@@ -39,7 +39,7 @@ const Game = {
   },
   /* The narrow places a path can go through: the bridge and the fallen log. */
   ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); const s = Road.span; Paths.link(s.x, s.z + s.L + 2.2, s.x, s.z - s.L - 2.2); },
-  size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); Lens.size(); },
+  size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); Lens.size(); Hud.talkBox = null; },
   /* Draw more or less, depending on how fast this machine is. */
   setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); Sky.closeUp(); for (const b of [Dog.b, Little.b]) if (b) b.furry(b.share); },
   pace: 0, slowFor: 0, fastFor: 0,
@@ -102,7 +102,7 @@ const Game = {
     G.time += dt; U.uTime.value += dt; this.steps++;
     if (this.state === 'play') {
       Story.tick(dt); if (this.state !== 'play') return;
-      if (Story.cmds.has('swap') && Input.hit('swap') && !Man.frozen && !Dog.frozen && !Man.busy) Story.swap(this.as === 'man' ? 'dog' : 'man');
+      if (Story.cmds.has('swap') && Input.hit('swap') && !Man.frozen && !Dog.frozen && Man.busy < 1.5) Story.swap(this.as === 'man' ? 'dog' : 'man');
       if (this.pointing > 0) { this.pointing -= dt; if (this.pointing <= 0 && Man.b.handsPose === 'point') Man.b.hands('easy'); }
       if (this.as === 'man') { if (Man.b.root.visible) { Man.control(dt); this.orders(dt); } if (Dog.mode !== 'carried' && Dog.b.root.visible) Dog.think(dt); } else { Dog.control(dt); if (Man.auto) Man.auto(dt); else Man.steer(dt, 0, 0); }
       Acts.update(dt, Story.who, this.as, Man.busy > 0 || Man.frozen && this.as === 'man' || Dog.frozen && this.as === 'dog');

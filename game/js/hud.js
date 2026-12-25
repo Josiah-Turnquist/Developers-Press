@@ -67,7 +67,7 @@ const Hud = {
 
   /* ---- spoken lines ---- */
   talkFor: 0,
-  say(text, secs) { const t = this.fill(text), box = $('talk'), tall = innerHeight > innerWidth, r = this.rem, size = tall ? 2.4 : 2.75; box.textContent = ''; box.append(...this.lines(t, Math.min(innerWidth * .94 - 8 * r, 84 * r), `${size * r}px Pen`).map(ribbon)); box.style.opacity = 1; this.talkFor = secs || clamp(1.5 + t.length * .054, 2.4, 8); return this.talkFor; },
+  say(text, secs) { const t = this.fill(text), box = $('talk'), tall = innerHeight > innerWidth, r = this.rem, size = tall ? 2.4 : 2.75; box.textContent = ''; box.append(...this.lines(t, Math.min(innerWidth * .94 - 8 * r, 84 * r), `${size * r}px Pen`).map(ribbon)); box.style.opacity = 1; this.talkBox = null; this.talkFor = secs || clamp(1.5 + t.length * .054, 2.4, 8); return this.talkFor; },
   hush() { this.talkFor = 0; $('talk').style.opacity = 0; },
   /* Every chapter is a tape he recorded. It lies there with its name on it, and the first line plays. "Later" is the tape being wound on. */
   card(title, line, pic) {
@@ -107,6 +107,10 @@ const Hud = {
     const W = innerWidth, H = innerHeight, r = this.rem; if (this.talkFor > 0) { this.talkFor -= dt; if (this.talkFor <= 0) $('talk').style.opacity = 0; }
     if (this.label && Input.kind !== 'touch') {
       const e = $('act'); if (!this.actWide) this.actWide = e.offsetWidth; const w = this.actWide, s = this.place && this.seen(this.place, cam, .8); let x = W / 2 - w / 2 + r, y = H * .70; if (s && !s.behind && s.x > 40 && s.x < W - 40 && s.y > 60 && s.y < H + 120) { x = clamp(s.x - 2.5 * r, 16, W - w - 10); y = clamp(s.y - 2.5 * r, 13 * r, H - 24 * r); }
+      if (this.talkFor > 0) {      // his words are in the same place: go above them
+        const T = this.talkBox || (this.talkBox = [...$('talk').children].map(c => c.getBoundingClientRect()).reduce((q, c) => ({ l: Math.min(q.l, c.left), r: Math.max(q.r, c.right), t: Math.min(q.t, c.top), b: Math.max(q.b, c.bottom) }), { l: 1e9, r: -1e9, t: 1e9, b: -1e9 }));
+        if (x < T.r && x + w > T.l && y < T.b && y + 4.4 * r > T.t) y = T.t - 4.8 * r;
+      }
       const a = this.actAt || (this.actAt = { x, y }); a.x += (x - a.x) * ease(14, dt); a.y += (y - a.y) * ease(14, dt); e.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;
     }
     if (this.spot) {

@@ -57,7 +57,7 @@ const Man = {
   face(x, z, dt, rate = 7) { const b = this.b; b.yaw += turnGap(b.yaw, headingTo(b.x, b.z, x, z)) * ease(rate, dt); },
 
   update(dt) {
-    const b = this.b; if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.pose('', this.carrying ? 'carry' : 'easy'); }
+    const b = this.b; if (this.busy > 0) { this.busy = Math.max(0, this.busy - dt); if (!this.busy) this.pose('', this.carrying ? 'carry' : 'easy'); }
     if (b.air) { b.air += this.hop * dt; this.hop -= 13 * dt; if (b.air <= 0) { b.air = 0; footfall(b.x, b.z, b.yaw, 0, 4, 1); } }
     const g = groundY(b.x, b.z); b.y += (g - b.y) * ease(b.y < g ? 22 : 16, dt); if (Math.abs(g - b.y) > 2) b.y = g;
     this.still = b.speed > .3 ? 0 : this.still + dt; this.x = b.x; this.z = b.z;
