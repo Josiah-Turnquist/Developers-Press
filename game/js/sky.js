@@ -19,9 +19,9 @@ const HOURS = {
   noon: { sun: [205, 50], sunColor: 0xfff0d6, sunPower: 4.7, top: 0x2f72bd, mid: 0x7db6e0, low: 0xdbe8ee, glow: 0x14140c, fog: .00105, hemiSky: 0xb9d0ea, hemiGround: 0x8c8764, hemi: 2.0,
     disc: 0xffffff, stars: 0, moon: 0, cloud: .46, cloudLit: 0xffffff, cloudDark: 0xa2bcd2, mist: 0, mistTop: 0, bright: .82, mtLight: 0xffffff, mtShade: 0x7c9cc6,
     punch: 1.12, depthy: .26, darkTint: [-.002, .002, .008], litTint: [.006, .004, 0], corner: [.52, .56, .67], rayTint: [1, .95, .82], glowPower: .28, glowFrom: .92, rays: .3 },
-  golden: { sun: [292, 11], sunColor: 0xffa75c, sunPower: 6.6, top: 0x44719f, mid: 0xc0b3a4, low: 0xf6cf98, glow: 0x4c2a0c, fog: .00125, hemiSky: 0xa9b7d6, hemiGround: 0x94744c, hemi: 1.85,
-    disc: 0xfff0c4, stars: 0, moon: 0, cloud: .5, cloudLit: 0xffdca6, cloudDark: 0xa48c94, mist: .4, mistTop: 8, bright: 1.12, mtLight: 0xffd29a, mtShade: 0x7a83aa,
-    punch: 1.12, depthy: .26, darkTint: [0, -.001, .012], litTint: [.022, .008, -.02], corner: [.54, .52, .64], rayTint: [1, .72, .4], glowPower: .42, glowFrom: .86, rays: .85 },
+  golden: { sun: [292, 13], sunColor: 0xffb674, sunPower: 6.4, top: 0x3d7cc0, mid: 0x9fc4e0, low: 0xffdfae, glow: 0x442810, fog: .00110, hemiSky: 0xaec2e2, hemiGround: 0x927c56, hemi: 1.95,
+    disc: 0xfff0c4, stars: 0, moon: 0, cloud: .44, cloudLit: 0xffe6bc, cloudDark: 0xa3a6bc, mist: .4, mistTop: 8, bright: 1.12, mtLight: 0xffd29a, mtShade: 0x7a83aa,
+    punch: 1.12, depthy: .25, darkTint: [-.001, 0, .011], litTint: [.012, .005, -.010], corner: [.54, .52, .64], rayTint: [1, .72, .4], glowPower: .42, glowFrom: .86, rays: .85 },
   dusk: { sun: [286, 5], sunColor: 0xff8850, sunPower: 3.6, top: 0x263a63, mid: 0x86708e, low: 0xeda273, glow: 0x4c240f, fog: .0019, hemiSky: 0x8b96bd, hemiGround: 0x6a5448, hemi: 1.65,
     disc: 0xffd2a0, stars: .25, moon: 0, cloud: .52, cloudLit: 0xf2a07a, cloudDark: 0x5f587c, mist: .45, mistTop: 9, bright: 1.08, mtLight: 0xec9a7e, mtShade: 0x4b527a,
     punch: 1.12, depthy: .22, darkTint: [0, -.002, .014], litTint: [.024, .004, -.012], corner: [.52, .5, .64], rayTint: [1, .58, .34], glowPower: .55, glowFrom: .8, rays: .8 },
@@ -42,13 +42,13 @@ const HOURS = {
     punch: 1.06, depthy: .24, darkTint: [-.006, .002, .009], litTint: [0, .003, .004], corner: [.44, .49, .57], rayTint: [1, 1, 1], glowPower: .2, glowFrom: .9, rays: 0 },
 };
 const SEASONS = {
-  spring: { bush: 0x7f9a5e, grassA: 0x808a58, grassB: 0x5c6c46, dirt: 0x7b6654, forest: 0x544f38, leaf: 0x879f50, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0, rain: 1 },
-  fall: { bush: 0xa8713f, grassA: 0xb39a62, grassB: 0x8a7d4e, dirt: 0x7d664f, forest: 0x71562f, leaf: 0xf0b02c, leaves: 1, flowers: 0, tall: 1.15, dry: .55, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1, rain: 1 },
-  lateFall: { bush: 0x8f6442, grassA: 0xa99763, grassB: 0x82764a, dirt: 0x7d6349, forest: 0x64502f, leaf: 0xc9822c, leaves: 1, flowers: 0, tall: .85, dry: .8, snow: .1, ice: 0, wind: .8, mtSnow: .7, falling: .12, drift: 1, rain: 1 },
+  spring: { bush: 0x86a85c, grassA: 0x86a050, grassB: 0x5d8244, dirt: 0x8a7257, forest: 0x565a38, leaf: 0x96b850, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0, rain: 1 },
+  fall: { bush: 0xc47a3a, grassA: 0xc0a860, grassB: 0x94904e, dirt: 0x8a7257, forest: 0x7a6032, leaf: 0xf6b52c, leaves: 1, flowers: 0, tall: 1.15, dry: .55, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1, rain: 1 },
+  lateFall: { bush: 0xa06c42, grassA: 0xb5a266, grassB: 0x8a804e, dirt: 0x866c50, forest: 0x64502f, leaf: 0xc9822c, leaves: 1, flowers: 0, tall: .85, dry: .8, snow: .1, ice: 0, wind: .8, mtSnow: .7, falling: .12, drift: 1, rain: 1 },
   firstSnow: { bush: 0x7d6450, grassA: 0x9a9070, grassB: 0x7b7455, dirt: 0x75604c, forest: 0x5d4e35, leaf: 0xb0702c, leaves: 0, flowers: 0, tall: .7, dry: .9, snow: .62, ice: 0, wind: .8, mtSnow: .9, falling: .5, drift: 0, rain: 0 },
   winter: { bush: 0x7a6a5a, grassA: 0x99917a, grassB: 0x7d775f, dirt: 0x74624f, forest: 0x5c5039, leaf: 0xa0682c, leaves: 0, flowers: 0, tall: .6, dry: 1, snow: 1, ice: 1, wind: .6, mtSnow: 1, falling: .28, drift: 0, rain: 0 },
-  thaw: { bush: 0x7d6a50, grassA: 0x948c66, grassB: 0x6f6d4e, dirt: 0x65523f, forest: 0x54472f, leaf: 0x8a7a40, leaves: 0, flowers: 0, tall: .62, dry: .8, snow: .27, ice: 0, wind: .75, mtSnow: .95, falling: 0, drift: 0, rain: 1 },
-  summer: { bush: 0x74804e, grassA: 0xb7a572, grassB: 0x8e8558, dirt: 0x8d7756, forest: 0x635a3c, leaf: 0x5a7142, leaves: 1, flowers: .4, tall: 1.2, dry: .42, snow: 0, ice: 0, wind: .35, mtSnow: .22, falling: 0, drift: 0, rain: 1 },
+  thaw: { bush: 0x84744e, grassA: 0x9c9a62, grassB: 0x74784c, dirt: 0x74604a, forest: 0x54472f, leaf: 0x8a7a40, leaves: 0, flowers: 0, tall: .62, dry: .8, snow: .27, ice: 0, wind: .75, mtSnow: .95, falling: 0, drift: 0, rain: 1 },
+  summer: { bush: 0x6f8f4e, grassA: 0x9cab5a, grassB: 0x6f8c48, dirt: 0x94805c, forest: 0x5d5f3c, leaf: 0x5f8a42, leaves: 1, flowers: .4, tall: 1.2, dry: .42, snow: 0, ice: 0, wind: .35, mtSnow: .22, falling: 0, drift: 0, rain: 1 },
 };
 
 const Sky = {
@@ -256,7 +256,7 @@ const Sky = {
     lit(U.uGrassA, n.grassA); lit(U.uGrassB, n.grassB); lit(U.uDirt, n.dirt); lit(U.uForest, n.forest); lit(U.uLeaf, n.leaf); lit(U.uBush, n.bush);
     U.uFlowers.value = n.flowers; U.uGrassTall.value = n.tall; U.uSnow.value = n.snow; U.uIce.value = n.ice; U.uWind.value = n.wind; U.uMist.value = n.mist; U.uMistTop.value = n.mistTop;
     U.uWaterSky.value.setHex(n.mid, THREE.LinearSRGBColorSpace).convertSRGBToLinear();
-    U.uLeafy.value = n.leaves; U.uStraw.value.x = n.dry || 0; iceOn = n.ice > .6;
+    U.uLeafy.value = n.leaves; U.uFallen.value = .10 + .90 * n.drift; U.uStraw.value.x = n.dry || 0; iceOn = n.ice > .6;
     this.sun.color.set(n.sunColor); this.sun.intensity = n.sunPower;
     this.hemi.color.set(n.hemiSky); this.hemi.groundColor.set(n.hemiGround).lerp(new THREE.Color(0xd4dce6), n.snow * .7); this.hemi.intensity = n.hemi;
     G.scene.fog.density = n.fog; U.uBright.value = n.bright; Lens.tint(n);

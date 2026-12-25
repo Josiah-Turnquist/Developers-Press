@@ -109,6 +109,7 @@ function shapeLand(x, z) {
     if (z > ROAD.south) h = Math.max(h, roadY(ROAD.south) + 11.5 * smooth(ROAD.south, ROAD.south + 5.5, z) * (1 - smooth(15, 26, rg)));   // the hill the tunnel goes into
     if (z < -326) h += (5.4 + 2.6 * noise(x * .21, z * .21)) * Math.exp(-(((z + 346) / 8) ** 2)) * (1 - smooth(11, 24, rg));              // the rock slide
   }
+  const ds = Math.hypot(Math.max(Math.abs(x - 110.75) - 10.6, 0), Math.max(Math.abs(z - 216) - 9, 0)); if (ds < 4) h = lerp(flatY[10], h, smooth(0, 4, ds));      // level under the whole concrete slab of the gas station
   return h;
 }
 
@@ -227,27 +228,24 @@ U.uHeights.value = new THREE.DataTexture(heights, ROW, ROW, THREE.RedFormat, THR
 U.uHeights.value.needsUpdate = true;
 /* The road, for the drawing program: where its middle is for every z, how it leans, and how far along it is. */
 const roadPic = new THREE.DataTexture(new Float32Array(421 * 4).map((_, i) => [ROAD.x, ROAD.lean, ROAD.at, ROAD.y][i % 4][i >> 2]), 421, 1, THREE.RGBAFormat, THREE.FloatType); roadPic.needsUpdate = true;
-/* Old asphalt: patched, cracked, with worn paint, and broken at the edges. q: how far across, along: how far down the road. Gives how much of it is left. */
+/* The highway: good asphalt with bright paint, a little paler where the wheels ran, and leaves blown to its edges with nobody to sweep them.
+   q: how far across, along: how far down the road. Gives how much of the road is there. */
 const GLSL_ROAD = `
-  uniform highp sampler2D uRoad;
+  uniform highp sampler2D uRoad; uniform vec3 uLeaf; uniform float uFallen;
   vec4 roadAt(float z){ float t = clamp((z+420.)*.5, 0., 419.99), f = fract(t); int i = int(t); return mix(texelFetch(uRoad, ivec2(i,0), 0), texelFetch(uRoad, ivec2(i+1,0), 0), f); }
-  /* How close to the nearest crack: the border between random cells. */
-  float crackAt(vec2 p){ vec2 c = floor(p), f = fract(p); float a = 9., b = 9.; for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 o = vec2(i,j), h = vec2(hash1(c+o), hash1(c+o+17.3)); float d = length(o+h*.86+.07-f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b-a; }
-  float roadCover(vec2 p, vec4 rd, out float q){ q = (p.x-rd.x)*rd.y; float e = abs(q) + (softNoise(p*.75)-.5)*.85 + (softNoise(p*3.7)-.5)*.30; return (1.-smoothstep(4.42, 4.60, e))*step(p.y, ${ROAD.south.toFixed(1)}+2.); }
+  float roadCover(vec2 p, vec4 rd, out float q){ q = (p.x-rd.x)*rd.y; float e = abs(q) + (softNoise(p*.9)-.5)*.10 + (softNoise(p*5.3)-.5)*.07; return (1.-smoothstep(4.48, 4.55, e))*step(p.y, ${ROAD.south.toFixed(1)}+2.); }
+  /* Fallen leaves: at most one in every square of a grid. x: how much of a leaf is here, y: a number that belongs to this leaf. */
+  vec2 leafAt(vec2 p, float many){ vec2 c = floor(p), f = fract(p)-.5; float h = hash1(c*.71+3.1), a = h*41.; f -= (vec2(hash1(c*1.31+7.), hash1(c*.93+19.))-.5)*.46; f = vec2(cos(a)*f.x+sin(a)*f.y, cos(a)*f.y-sin(a)*f.x); float d = length(f*vec2(1., 1.55+h)) + .05*abs(sin(f.x*21.)); return vec2((1.-smoothstep(.20,.24,d))*step(hash1(c*1.7+41.), many), h); }
   vec3 roadColor(vec2 p, float q, float along, float close, out float bump){
     float big = softNoise(p*.23+3.), mid = softNoise(p*1.7), fine = softNoise(p*23.), speck = softNoise(p*61.);
-    vec3 c = vec3(.108,.104,.100)*(.72+.42*big+.24*mid); c *= mix(1., .62+.55*fine+.25*speck, close); bump = fine*.5;
-    // tar patches, and two paths worn smooth by wheels
-    vec2 cell = floor(vec2(along*.11, q*.42+9.)); float patchy = step(.80, hash1(cell))*smoothstep(.0,.05, min(fract(along*.11), 1.-fract(along*.11)))*smoothstep(.0,.04, min(fract(q*.42+9.), 1.-fract(q*.42+9.))); c = mix(c, vec3(.046,.045,.046)*(.8+.4*fine), patchy*.8);
-    float lane = abs(abs(q)-1.9), wheel = smoothstep(.45,.0,abs(lane-.78)); c *= 1.+.16*wheel;
+    vec3 c = vec3(.112,.118,.130)*(.90+.16*big+.08*mid); c *= mix(1., .72+.40*fine+.22*speck, close); bump = fine*.4;
+    float lane = abs(abs(q)-1.9), wheel = smoothstep(.45,.0,abs(lane-.78)); c *= 1.+.12*wheel;
     // paint: two yellow lines down the middle, a white one along each edge
-    float worn = smoothstep(.30,.62, softNoise(p*2.6)*.55+softNoise(p*13.)*.45), y = smoothstep(.02,.0,abs(abs(q)-.15)-.055), w = smoothstep(.02,.0,abs(abs(q)-3.78)-.055)*step(.12, softNoise(p*.31+8.));
-    c = mix(c, vec3(.46,.30,.055)*(.8+.35*fine), y*worn*.85); c = mix(c, vec3(.44,.43,.40)*(.8+.35*fine), w*worn*.75);
-    // long cracks, small cracks, and dirt washed into both
-    vec2 bend = vec2(softNoise(p*1.9), softNoise(p*1.9+31.))*.16 + vec2(softNoise(p*7.), softNoise(p*7.+11.))*.035; float k1 = crackAt(p*vec2(.34,.27)+bend), k2 = crackAt(p*1.45+bend*2.2), old = smoothstep(.38,.72, big*.6+softNoise(p*.09+5.)*.55);
-    float line = smoothstep(.034,.006,k1), web = smoothstep(.085,.02,k2)*old; float gone = max(line, web*.8); c = mix(c, vec3(.030,.027,.022), gone); bump -= gone*1.6;
-    float moss = smoothstep(.12,.02,k1)*smoothstep(.45,.75,softNoise(p*.7+2.)); c = mix(c, uDirt*.55*(.7+.6*fine), moss*.55*(1.-line));
-    float dust = smoothstep(2.6, 4.6, abs(q)+(mid-.5)*1.6); c = mix(c, uDirt*.62*(.75+.5*fine), dust*.62);
+    float thin = .95-.16*softNoise(p*13.), y = smoothstep(.02,.0,abs(abs(q)-.15)-.055), w = smoothstep(.02,.0,abs(abs(q)-3.78)-.06);
+    c = mix(c, vec3(.76,.43,.030)*(.90+.18*fine), y*thin); c = mix(c, vec3(.74,.74,.71)*(.90+.18*fine), w*thin);
+    // leaves, thick along the edges and hardly any where the wind sweeps
+    float edge = smoothstep(3.2, 4.7, abs(q)+(mid-.5)*1.5+(softNoise(p*.31+8.)-.5)*1.2), many = uFallen*(.012+.62*edge*edge); vec2 l1 = leafAt(p*7.1, many), l2 = leafAt(mat2(.8,.6,-.6,.8)*p*8.3+13., many);
+    vec3 tint = uLeaf*(.62+.30*fine); float on = max(l1.x, l2.x), who = l1.x > l2.x ? l1.y : l2.y; c = mix(c, mix(tint, vec3(.30,.13,.035), who*who*.75)*(.80+.35*who), mix(many*.42, on, close)); bump += on*.22*close;
     return c;
   }`;
 
@@ -291,7 +289,7 @@ function buildLand(scene) {
       vec4 gm = groundMask(p); float gy; vec3 c = groundColor(p, gm, gy); vec4 so = texture2D(uSoil, p*.31), so2 = texture2D(uSoil, p*.071+.37);
       vec4 so3 = texture2D(uSoil, p*1.33+.21); float tight = 1.-smoothstep(5., 17., away); float bare = max(1.-gy, (1.-smoothstep(.02,.16,gm.b + (softNoise(p*1.7)-.5)*.10))*smoothstep(.84,.95,un.y)*.8); c = mix(c, uDirt*.8, (bare-(1.-gy))*.75); c *= mix(mix(.70+.62*so.a, 1., .35)*(.72+.56*so2.a), .62+.75*mix(so.b, so2.b, .35), bare); c *= 1.-.30*smoothstep(.35,.9,gm.g); c *= 1.-.20*(1.-bare);
       c *= 1.+(so3.b-.5)*.75*tight*mix(.35,1.,bare); n = tilt(n, lean(uSoil, p, mat2(.31)), .55*bare*close); if (tight > .01) n = tilt(n, lean(uSoil, p, mat2(1.33)), .42*tight*mix(.3,1.,bare));
-      float tar = 0., side = 9.; { vec4 rd = roadAt(p.y); if (abs(p.x-rd.x) < 7.) { tar = roadCover(p, rd, side)*smoothstep(.6,.8,un.y); if (tar > .002) { float bump; vec3 rc = roadColor(p, side, rd.z, close, bump); c = mix(c, rc, tar); n = normalize(mix(n, un, tar)); float bx = dFdx(bump), by = dFdy(bump); vec3 px = dFdx(vGround), py = dFdy(vGround); n = normalize(n - tar*close*.010*(px*bx/max(dot(px,px),1e-6) + py*by/max(dot(py,py),1e-6))); } } }
+      float tar = 0., side = 9.; { vec4 rd = roadAt(p.y); if (abs(p.x-rd.x) < 7.) { tar = roadCover(p, rd, side)*smoothstep(.6,.8,un.y); float grit = (1.-smoothstep(5.0, 5.9, abs(side)+(softNoise(p*1.9)-.5)*.8))*step(p.y, ${ROAD.south.toFixed(1)}+2.)*smoothstep(.6,.8,un.y); if (grit > .002) c = mix(c, vec3(.215,.205,.188)*(.62+.42*softNoise(p*17.)+.42*softNoise(p*43.)*close), grit*.85); if (tar > .002) { float bump; vec3 rc = roadColor(p, side, rd.z, close, bump); c = mix(c, rc, tar); n = normalize(mix(n, un, tar)); float bx = dFdx(bump), by = dFdy(bump); vec3 px = dFdx(vGround), py = dFdy(vGround); n = normalize(n - tar*close*.010*(px*bx/max(dot(px,px),1e-6) + py*by/max(dot(py,py),1e-6))); } } }
       float cliff = smoothstep(.80, .66, un.y + (softNoise(p*.8)-.5)*.10), relief = .5; vec3 rn = un;
       if (cliff > .004) {
         vec2 a = layTile(uRockTile, vGround*vec3(.019,.0095,.019)+vec3(0.,softNoise(p*.03)*.35,0.), rn, 1.0), b = layTile(uRockTile, vGround*vec3(.071,.045,.071)+.2, rn, .85), d = layTile(uRockTile, vGround*.31+.6, rn, .5*close); relief = a.x*.5+b.x*.35+d.x*.15;

@@ -219,7 +219,7 @@ class Person {
     if (o.pack) { const p = this.pack = new THREE.SkinnedMesh(shapeOnce('pack', () => packSkin(coatSkin('parka'))), wearMat({ twoSided: 1 })); p.frustumCulled = false; p.castShadow = p.receiveShadow = true; p.bind(this.skin.skeleton, this.skin.bindMatrix); this.tip.add(p); this.packAxe = onHead(shapeOnce('packaxe', packAxeShape), 'chest', wearMat({ twoSided: 1 })); this.packHat = onHead(shapeOnce('packhat', packHatShape), 'chest', wearMat({ twoSided: 1 })); }
     const lid = linear(o.skin).multiplyScalar(.86), rim = linear(o.skin).multiply(new THREE.Color(.34, .22, .19));
     this.eyes = [1, -1].map(s => { const e = new Eye({ r: .0125, iris: o.eyes, whites: 0xc9beb2, lid, rim, up: .27, low: .23, thick: .10, shape: [.48, .17, 1, 1] }); e.group.position.set(s * .0315, 1.6575 - 1.585, .0812 - .005); e.group.rotation.set(.02, s * .10, s * .045, 'YXZ'); this.bone.head.add(e.group); return e; });
-    this.blinkAt = 2; this.glance = { x: 0, y: 0, tx: 0, ty: 0, t: 1 }; this.grip = { L: .42, R: .42 }; this.shutEyes = 0; this.reachWait = []; this.touch = null;
+    this.blinkAt = 2; this.glance = { x: 0, y: 0, tx: 0, ty: 0, t: 1 }; this.grip = { L: .42, R: .42 }; this.shutEyes = 0; this.reachWait = []; this.touch = null; this.stoop = 0;
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.turning = 0; this.phase = 0; this.t = Math.random() * 40; this.moving = 0; this.running = 0; this.air = 0; this.airSpeed = 0;
     this.stance = {}; this.stanceGoal = {}; for (const s in STANCES) this.stance[s] = this.stanceGoal[s] = 0;
     this.arms = {}; this.armsGoal = {}; for (const a in ARMS) this.arms[a] = this.armsGoal[a] = 0; this.arms.easy = this.armsGoal.easy = 1;
@@ -251,6 +251,7 @@ class Person {
       const q = STANCES[s]; posed += w; drop += q.drop * w; lean += q.lean * w; heel[0] += q.heel[0] * w; heel[1] += q.heel[1] * w;
       for (const f of ['L', 'R']) { F[f][0] += q[f][0] * w; F[f][1] += q[f][1] * w; }
     }
+    const T0 = this.touch; this.stoop += ((T0 && T0.low && this.handsPose === T0.as ? T0.low : 0) - this.stoop) * ease(6, dt); lean += this.stoop;      // a pup is small: lean down to reach him
     this.flinch = Math.max(0, this.flinch - dt * 2.2);
     const bob = m * lerp(.014, .045, run) * Math.cos(p * 2 + lerp(0, .9, run)), breath = Math.sin(t * 1.7) * .006, shiver = this.cold * Math.sin(t * 38) * .014;
     const hipY = .98 - drop - m * lerp(.02, .075, run) + bob - this.flinch * .1, fwd = lean + m * lerp(.05, .27, run) + this.flinch * .4;

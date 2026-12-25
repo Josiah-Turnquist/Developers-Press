@@ -2,19 +2,23 @@
 /* Hair, fur and wool. Thousands of small tufts are rooted in the skin and follow the bones under it.
    Each tuft is a thin strip with fine strands drawn on it, so up close you see hair and from far away a soft edge. */
 
-/* The strands are drawn by code, once: four different tufts side by side.
+/* The strands are drawn by code, once: four different tufts side by side, then two thin ones for short hair, where you see single hairs with the skin between them.
    Red = how light a strand is, alpha = where there is hair. The bottom of the picture is the root. */
 const strandPicture = () => shapeOnce('strands', () => {
-  const W = 96, H = 192, kinds = 4, data = new Uint8Array(W * kinds * H * 4), r = makeRandom(31);
+  const W = 128, H = 256, kinds = 6, data = new Uint8Array(W * kinds * H * 4), r = makeRandom(31), L = new Float32Array(W), A = new Float32Array(W);
   for (let k = 0; k < kinds; k++) {
-    const heads = [.27 + r() * .08, .47 + r() * .08, .66 + r() * .08], strands = [];
-    for (let i = 0; i < 30; i++) { const x = .08 + .84 * (i + r()) / 30, to = heads[Math.min(2, Math.floor(x * 3))]; strands.push({ x, to: lerp(x, to, .35 + r() * .5) + (r() - .5) * .10, len: .55 + r() * .45, w: .013 + r() * .016, light: .12 + r() * .78, wave: (r() - .5) * .06 }); }
-    for (let i = 0; i < 5; i++) { const x = .15 + r() * .7; strands.push({ x, to: x + (r() - .5) * .34, len: .8 + r() * .2, w: .008 + r() * .006, light: .6 + r() * .4, wave: (r() - .5) * .12 }); }
+    const heads = [.27 + r() * .08, .47 + r() * .08, .66 + r() * .08], strands = [], short = k > 3;
+    if (short) for (let i = 0; i < 17; i++) { const x = .05 + .90 * (i + .15 + r() * .7) / 17; strands.push({ x, to: x + (r() - .5) * .07, len: .62 + r() * .38, w: .0135 + r() * .008, light: .22 + r() * .56, wave: (r() - .5) * .03 }); }
+    else for (let i = 0; i < 46; i++) { const x = .06 + .88 * (i + r()) / 46, to = heads[Math.min(2, Math.floor(x * 3))]; strands.push({ x, to: lerp(x, to, .30 + r() * .5) + (r() - .5) * .08, len: (1 - .42 * Math.pow(Math.abs(2 * x - 1), 1.6)) * (.68 + r() * .32), w: .0085 + r() * .0105, light: .15 + r() * .72, wave: (r() - .5) * .05 }); }
+    if (!short) for (let i = 0; i < 6; i++) { const x = .15 + r() * .7; strands.push({ x, to: x + (r() - .5) * .30, len: .8 + r() * .2, w: .005 + r() * .005, light: .6 + r() * .4, wave: (r() - .5) * .10 }); }
     for (let i = strands.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [strands[i], strands[j]] = [strands[j], strands[i]]; }
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const t = j / (H - 1), x = (i + .5) / W; let a = smooth(.26, .06, t) * smooth(.03, .10, x) * smooth(.97, .90, x), l = .35;
-      for (const s of strands) { const u = t / s.len; if (u >= 1) continue; const at = lerp(s.x, s.to, Math.pow(u, 1.3)) + Math.sin(u * 4) * s.wave, w = s.w * Math.pow(1 - u, .5) + .002, c = smooth(w + .008, w - .003, Math.abs(x - at)); if (c > 0) { l = lerp(l, s.light * (1.1 - .45 * Math.abs(x - at) / w), c); a = Math.max(a, c); } }
-      const q = (j * W * kinds + k * W + i) * 4; data[q] = data[q + 1] = data[q + 2] = clamp(l) * 255; data[q + 3] = clamp(a) * 255;
+    for (let j = 0; j < H; j++) {
+      const t = j / (H - 1); for (let i = 0; i < W; i++) { const x = (i + .5) / W; A[i] = short ? 0 : smooth(.20, .04, t) * smooth(.04, .12, x) * smooth(.96, .88, x); L[i] = .40; }
+      for (const s of strands) {
+        const u = t / s.len; if (u >= 1) continue; const at = lerp(s.x, s.to, Math.pow(u, 1.3)) + Math.sin(u * 4) * s.wave, w = s.w * Math.pow(1 - u, .55) + .0016, i1 = Math.min(W - 1, Math.ceil((at + w + .008) * W));
+        for (let i = Math.max(0, Math.floor((at - w - .008) * W)); i <= i1; i++) { const d = Math.abs((i + .5) / W - at), c = smooth(w + .006, w - .003, d); if (c > 0) { L[i] = lerp(L[i], s.light * (1.1 - .45 * d / w), c); A[i] = Math.max(A[i], c); } }
+      }
+      for (let i = 0; i < W; i++) { const q = (j * W * kinds + k * W + i) * 4; data[q] = data[q + 1] = data[q + 2] = clamp(L[i]) * 255; data[q + 3] = clamp(A[i]) * 255; }
     }
   }
   const t = new THREE.DataTexture(data, W * kinds, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
@@ -61,23 +65,23 @@ function hairGeo(h, tone, more) {
 }
 /* Let go of the hair of one body. The tufts themselves stay: every other body like it uses them too. */
 function dropHair(m) { const g = m.geometry; for (const k in g.attributes) g.deleteAttribute(k); g.setIndex(null); g.dispose(); m.material.dispose(); }
-const hairTone = (o = {}) => ({ uStrands: { value: strandPicture() }, uWide: { value: 1 }, uFlow: { value: new V3() }, uDroop: { value: .22 }, uOld: { value: 0 }, uWetDog: { value: 0 }, uSnowy: WEAR.uDust, uBand: { value: 0 }, uCoat: { value: 0 }, uRootDark: { value: .4 }, uCurl: { value: 0 }, ...o });
+const hairTone = (o = {}) => ({ uStrands: { value: strandPicture() }, uKinds: { value: 6 }, uWide: { value: 1 }, uFlow: { value: new V3() }, uDroop: { value: .22 }, uOld: { value: 0 }, uWetDog: { value: 0 }, uSnowy: WEAR.uDust, uBand: { value: 0 }, uCoat: { value: 0 }, uRootDark: { value: .4 }, uCurl: { value: 0 }, ...o });
 const hairMat = tone => paint(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }), {
   key: 'hair', uniforms: tone,
   vHead: `attribute vec3 aRoot, aUp, aComb, aTone; attribute vec4 aHair, aMore; uniform float uWide, uBand, uCoat, uDroop; uniform vec3 uFlow;
-    varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec3 vMore;`,
-  vNormal: 'objectNormal = normalize(aUp + aComb*((aHair.w-.5)*.45) + cross(aUp, aComb)*((fract(aHair.w*7.13)-.5)*.6)); float hT = position.y, hPress = clamp(max(aMore.y*uBand, aMore.z*uCoat), 0., 1.), hLen = aHair.x*(1.-hPress*.78), hLift = aHair.z*(1.-hPress*.92);',
+    varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec4 vMore;`,
+  vNormal: 'float hShort = 1.-smoothstep(.009, .026, aHair.x); objectNormal = normalize(aUp + (aComb*((aHair.w-.5)*.45) + cross(aUp, aComb)*((fract(aHair.w*7.13)-.5)*.6))*(1.-.75*hShort)); float hT = position.y, hPress = clamp(max(aMore.y*uBand, aMore.z*uCoat), 0., 1.), hLen = aHair.x*(1.-hPress*.30), hLift = aHair.z*(1.-hPress*.95);',
   vPlace: `{ float turn = (aHair.w-.5)*1.7; vec3 across = cross(aUp, aComb)*cos(turn) + aUp*sin(turn);
     transformed = aRoot - aUp*min(.002, hLen*.09) + aComb*hLen*(hT - .1*hT*hT) + aUp*hLen*hLift*(1.4*hT - .8*hT*hT) + across*position.x*aHair.y*uWide*(1.-.25*hT);
-    vTuft = position.xy; vTone = vec4(aTone, aHair.w); vMore = vec3(aMore.x, aMore.w, aUp.y); }`,
+    vTuft = position.xy; vTone = vec4(aTone, aHair.w); vMore = vec4(aMore.x, aMore.w, aUp.y, hShort); }`,
   vSkinned: `{ vec3 sway = vec3(sin(uTime*2.1 + aRoot.z*9. + aHair.w*2.), 0., cos(uTime*1.7 + aRoot.y*8.))*uWind*.12;
     transformed += (uFlow + sway - vec3(0., uDroop, 0.))*hLen*hT*hT*(1.-hPress);
     vStrand = normalMatrix * mat3(skinMatrix) * (aComb*(1.-.2*hT) + aUp*hLift*(1.4-1.6*hT)); }`,
-  fHead: 'uniform sampler2D uStrands; uniform float uOld, uWetDog, uSnowy, uRootDark, uCurl; varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec3 vMore; float strandLit;',
-  fColor: `{ vec4 h = texture2D(uStrands, vec2((vTuft.x*.47+.5+floor(vTone.a*3.999))*.25, vTuft.y));
+  fHead: 'uniform sampler2D uStrands; uniform float uKinds, uOld, uWetDog, uSnowy, uRootDark, uCurl; varying vec2 vTuft; varying vec4 vTone; varying vec3 vStrand; varying vec4 vMore; float strandLit;',
+  fColor: `{ float kind = vMore.w > .5 && uKinds > 5. ? 4.+floor(fract(vTone.a*17.3)*1.999) : floor(vTone.a*3.999); vec4 h = texture2D(uStrands, vec2((vTuft.x*.47+.5+kind)/uKinds, vTuft.y));
     float a = clamp((h.a-.42)/max(fwidth(h.a)*1.1, .07)+.5, 0., 1.); if (a < .08) discard;
     vec3 c = mix(vTone.rgb, vec3(.56,.55,.54), vMore.x*uOld); float pale = clamp(max(c.r, max(c.g, c.b))*1.15, 0., 1.)*(1.-uCurl*.8*step(vTone.a,.75));
-    c *= mix(mix(uRootDark, .82, pale), 1.08, smoothstep(-.05, .7, vTuft.y))*mix(.58+.84*h.r, .84+.32*h.r, pale)*(.84+.32*fract(vTone.a*13.7))*(1.-uWetDog*.45);
+    c *= mix(mix(mix(uRootDark, .82, pale), .94, vMore.w*.85), 1.08, smoothstep(-.05, .7, vTuft.y))*mix(mix(.58+.84*h.r, .84+.32*h.r, pale), .90+.20*h.r, vMore.w*.75)*mix(.84+.32*fract(vTone.a*13.7), .95+.10*fract(vTone.a*13.7), vMore.w)*(1.-uWetDog*.45);
     c = mix(c, vec3(.84,.88,.95), uSnowy*smoothstep(.15,.75,vMore.z)*smoothstep(.35,.8,vTuft.y)*step(.45,fract(vTone.a*5.3)));
     strandLit = h.r; diffuseColor = vec4(c, a); }`,
   fNormal: 'normal = normalize(vNormal);',
@@ -85,13 +89,13 @@ const hairMat = tone => paint(new THREE.MeshLambertMaterial({ side: THREE.Double
     float wrap = max(0., (nl+.5)/1.5) - max(0., nl), through = pow(max(dot(V, -L), 0.), 3.)*(1.-max(dot(normal, V), 0.));
     float glowy = clamp(diffuseColor.g*1.2, 0., 1.); reflectedLight.directDiffuse += sunC*diffuseColor.rgb*(wrap*(.42+.4*glowy) + through*tip*2.2);
     float along = dot(T, normalize(L+V)), shine = pow(max(1.-along*along, 0.), 22.)*(.5+.5*nl)*vMore.y*(1.+uWetDog);
-    reflectedLight.directDiffuse += mix(sunC, vec3(dot(sunC, vec3(.333))), .55)*(diffuseColor.rgb*.9+.035)*shine;
+    reflectedLight.directDiffuse += mix(sunC, vec3(dot(sunC, vec3(.333))), .55)*(diffuseColor.rgb*.9+.035)*shine*(1.-.55*vMore.w);
     // hair also mirrors a little of the sky, which is what gives a black coat its shape
-    float own = 2.*strandLit*(.7 + .6*fract(vTone.a*13.7))*smoothstep(-.1, .55, vTuft.y), deep = 1.-smoothstep(.03, .30, max(diffuseColor.r, diffuseColor.g));
-    reflectedLight.directDiffuse += sunC*vec3(1.,.95,.90)*pow(max(1.-along*along, 0.), 14.)*max(0., (nl+.25)/1.25)*own*deep*vMore.y*.085;
+    float own = mix(2.*strandLit*(.7 + .6*fract(vTone.a*13.7)), .9, vMore.w*.7)*smoothstep(-.1, .55, vTuft.y), deep = 1.-smoothstep(.03, .30, max(diffuseColor.r, diffuseColor.g));
+    reflectedLight.directDiffuse += sunC*vec3(1.,.95,.90)*pow(max(1.-along*along, 0.), 14.)*max(0., (nl+.25)/1.25)*own*deep*vMore.y*.055;
     #if NUM_HEMI_LIGHTS > 0
       vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float open = .5+.5*dot(normal, up), lie = dot(T, normalize(up+V)), band = pow(max(1.-lie*lie, 0.), 5.), edge = pow(1.-max(dot(normal, V), 0.), 3.);
-      reflectedLight.indirectDiffuse += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, open)*RECIPROCAL_PI*(.2 + band*open + edge)*own*vMore.y*mix(.05, .12, deep);
+      reflectedLight.indirectDiffuse += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, open)*RECIPROCAL_PI*(.2 + band*open + edge)*own*vMore.y*mix(.05, .080, deep);
     #endif
   }`,
 });

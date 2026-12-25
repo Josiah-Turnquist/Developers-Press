@@ -95,7 +95,7 @@ const bellShape = () => shapeOnce('bell', () => {
 });
 class Sheep extends Beast {
   constructor(look = 'dark', bell = false) {
-    const d = dressSheep(look), tone = hairTone({ uStrands: { value: woolPicture() }, uDroop: { value: .06 }, uRootDark: { value: .30 }, uCurl: { value: 1 } });
+    const d = dressSheep(look), tone = hairTone({ uStrands: { value: woolPicture() }, uKinds: { value: 4 }, uDroop: { value: .06 }, uRootDark: { value: .30 }, uCurl: { value: 1 } });
     super(SHEEP, d.skin, paint(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'sheepskin', vHead: 'varying vec3 vRest;', vPlace: 'vRest = position;', fHead: 'varying vec3 vRest;', fColor: 'diffuseColor.rgb *= .80 + .40*softNoise(vRest.xy*170. + vRest.z*190.);' }));
     const fat = shapeOnce('sheepshade', () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal)*.022*smoothstep(.38, .48, position.y)*(1.-smoothstep(.40,.46,position.z));'); }; m.customProgramCacheKey = () => 'sheepshade'; return m; }); this.skin.customDepthMaterial = fat;
     this.look = look; this.tone = tone; this.fur = hairMesh(hairGeo(d.roots, d.tone, d.more), tone, this.skin); this.root.add(this.fur); this.share = 1; thinHair(this.fur, G.detail.fur); this.blinkAt = rand(1, 5); this.eyes = [];

@@ -128,15 +128,6 @@ def keep_faces(o,test):
     def f(b): bad=[p for p in b.faces if not test(p.calc_center_median(),p.normal)]; bmesh.ops.delete(b,geom=bad,context='FACES')
     return edit(o,f)
 def flipped(o): c=copy(o); c.data.flip_normals(); return c
-def shards(corners,seed=1,n=6,size=.32,gone=.25):
-    """What is left in the frame of a smashed window."""
-    r=random.Random(seed); C=[Vector(c) for c in corners]; mid=sum(C,Vector())/len(C); vs=[]; fs=[]
-    for i,a in enumerate(C):
-        b=C[(i+1)%len(C)]; L=(b-a).length; k=max(2,round(n*L/.6)); ts=sorted([0]+[ (j+r.uniform(-.25,.25))/k for j in range(1,k)]+[1])
-        for s,e in zip(ts,ts[1:]):
-            if r.random()<gone: continue
-            p,q=a.lerp(b,s),a.lerp(b,e); m=p.lerp(q,r.uniform(.2,.8)); tip=m.lerp(mid,r.uniform(.12,.55)*size/.32*(.5+.5*min(1,(e-s)*L/.12))); j=len(vs); vs+=[p,q,tip]; fs.append((j,j+1,j+2))
-    me=bpy.data.meshes.new('shards'); me.from_pydata(vs,[],fs); o=link(me); return o
 def part(o,stuff,worn=.3,group='all',smooth_deg=34,like=None,edge=None,tilt=None):
     """Finished: remember what it is made of. like: the smooth shape it was cut from, for soft shading."""
     PARTS.append(dict(o=o,stuff=stuff,worn=worn,group=group,deg=smooth_deg,like=like,edge=edge)); return o

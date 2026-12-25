@@ -1,5 +1,5 @@
 'use strict';
-/* The pack page: everything you have, laid out on a tarp. How the two of you are doing, what you can do about it right now,
+/* The pack page: everything you have, laid out on his blanket. How the two of you are doing, what you can do about it right now,
    and his yellow pad with the things he knows how to make. The game holds still while it is open. */
 
 const Camp = {
@@ -56,7 +56,7 @@ const Camp = {
       const book = el('div', 'book paper'), fix = el('div', 'strips'), work = Bus.inside ? Object.keys(Bus.WORK).filter(k => !Bus.fixed[k]) : []; for (const k of work) { const [name, pic, cost, small] = Bus.WORK[k]; row(fix, name, pic, small, cost, Pack.can(cost), () => { Pack.pay(cost); this.made = name; Bus.fix(k); Hud.pop(`${name}: done`); }); } if (work.length) book.append(el('h3', '', 'What the bus needs'), fix);
       for (const [name, pic, cost, small, fn, when_] of this.MAKE) if (!when_ || when_()) row(make, name, pic, small, cost, Pack.can(cost), () => { Pack.pay(cost); fn(); this.made = name; Hud.pop(`${name}: done`); });
       s.append(el('div', 'lay', el('div', 'left', el('div', 'top', stat, goods), doit), book)); book.append(el('h3', '', 'Things I can make'), make); book.classList.toggle('many', make.children.length + fix.children.length > 9);
-    }, () => this.close(), { on: 'tarp', dark: lit || !!Build.room, aside: when, cls: 'camp', focus: false });
+    }, () => this.close(), { on: 'blanket', dark: lit || !!Build.room, aside: when, cls: 'camp', focus: false });
     const L = [...$('over').querySelectorAll('button:not(:disabled)')], best = L.find(b => this.wants.includes(b.dataset.name)) || L.find(b => b.dataset.name === before && before !== 'Back') || L.find(b => b.dataset.name !== 'Back') || L[0]; best.focus({ preventScroll: true });
   },
   close(quick) { if (!this.up) return; this.up = false; Menu.backTo = null; $('over').hidden = true; $('over').textContent = ''; Game.held = false; if (!quick || Game.state === 'play') { Game.free(false); $('pause').hidden = false; } },

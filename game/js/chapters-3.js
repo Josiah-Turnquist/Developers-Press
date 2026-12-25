@@ -147,7 +147,7 @@ CHAPTERS.push({
       },
       *run(S) {
         const c = 'Split the firewood', D = Dog.b, y = groundY(.9, 254.7), spot = () => new V3(.9, y + .4, 254.7);
-        S.note('Nobody ever did come to fix the power. After twenty years you quit listening for the truck.', .8); S.note('This was the first snow. We were almost ready.', .5); yield* splitLog(S, c, '0 of 2'); yield .5; S.note('{n} used to run off with the kindling. Now {he} lies there and counts it.', .4); yield* splitLog(S, c, '1 of 2'); Man.stop(); yield 1;
+        S.note('Nobody ever did come to fix the power. After twelve years you quit listening for the truck.', .8); S.note('This was the first snow. We were almost ready.', .5); yield* splitLog(S, c, '0 of 2'); yield .5; S.note('{n} used to run off with the kindling. Now {he} lies there and counts it.', .4); yield* splitLog(S, c, '1 of 2'); Man.stop(); yield 1;
         Dog.set('task', { x: 1.5, z: 251.6, stop: .4, speed: 1.7, ears: 1, face: { x: .9, z: 254.7 }, look: spot, then: () => Dog.bark(.9) }); S.goal(''); S.hint = { wait: true }; let t = 0; yield dt => { t += dt; return Dog.there || t > 7; }; Hud.hear(D.x, D.z); S.note('{n} barked at the porch. {He} does not waste a bark these days.', .3);
         yield* S.reach('See what is on the porch', { x: .9, z: 253.8 }, 1.7); yield* S.use('Look in the box', { x: .9, z: 254.7 }, { goal: 'Look in the box', up: .9 });
         S.freeze(); S.goal(''); FX.story.line([[.6, 254.2], [.2, 252.6], [-.4, 250.6], [-1.6, 248], [-3.6, 245.6], [-6.4, 243.4], [-9.6, 241.4], [-13, 239]], 1, .23);

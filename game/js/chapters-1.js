@@ -18,7 +18,7 @@ function* rabbitHunt(S, or) {
 }
 
 CHAPTERS.push({
-  title: 'Pup', dress: 'grass', card: { season: 'spring', hour: 'morning', sky: { sun: [52, 24] }, pos: [-15.5, 1.6, 238], pos2: [-13, 1.6, 238.5], at: [0, 2.2, 257], set: () => { Build.gates.pen.set(false, true); Flock.make([[-3, 247, 7, 5]], {}); } }, line: 'Year eleven. One man, one cabin, twelve sheep.', about: 'Somebody leaves a box on the porch.', music: 'open',
+  title: 'Pup', dress: 'grass', card: { season: 'spring', hour: 'morning', sky: { sun: [52, 24] }, pos: [-15.5, 1.6, 238], pos2: [-13, 1.6, 238.5], at: [0, 2.2, 257], set: () => { Build.gates.pen.set(false, true); Flock.make([[-3, 247, 7, 5]], {}); } }, line: 'Eight months without power. One man, one cabin, twelve sheep.', about: 'Somebody leaves a box on the porch.', music: 'open',
   scenes: [
     { // ---- a box on the porch
       set(S) {
@@ -27,8 +27,8 @@ CHAPTERS.push({
       },
       *run(S) {
         const c = 'Split the firewood', whine = () => { Sound.whine(.9, 254.7, .5, 1.4); Hud.hear(.9, 254.7); };
-        S.note('The power went out eleven years ago. Nobody is coming to fix it. I know, because that was my job.', .8);
-        yield* splitLog(S, c, '0 of 3'); yield .5; S.note('Last winter I ran out of wood in March. I burned the chairs.', .5); yield* splitLog(S, c, '1 of 3'); yield .5; yield* splitLog(S, c, '2 of 3'); Man.stop(); yield .8;
+        S.note('The power went out last September. Nobody is coming to fix it. I know, because that was my job.', .8);
+        yield* splitLog(S, c, '0 of 3'); yield .5; S.note('That first winter I ran out of wood in March. I burned the chairs.', .5); yield* splitLog(S, c, '1 of 3'); yield .5; yield* splitLog(S, c, '2 of 3'); Man.stop(); yield .8;
         whine(); yield 1.3; S.note('Something whined on my porch.'); whine(); let t = 2.5;
         yield* S.reach('See what is on the porch', { x: .9, z: 253.8 }, 1.7, { each: dt => { t -= dt; if (t < 0) { t = 3; whine(); } } });
         yield* S.use('Look in the box', { x: .9, z: 254.7 }, { goal: 'Look in the box', up: .9 });
@@ -154,7 +154,7 @@ CHAPTERS.push({
         S.live({ exact: true, air: .12, hunger: .03, man: { health: 90, warm: 85, food: 52 }, dog: { health: 90, warm: 90, food: 52 }, pack: { food: 1 } }); Wild.start({ rabbitsMax: 0, fish: false, sleepy: false, regrow: true, seed: 298 });
       },
       *run(S) {
-        const X = Road.BOX, m = Man.b, D = Dog.b; let inside = false, nose = false; S.note('We needed tape, cloth, and anything in a can. So we went shopping.', .6); S.note('Every car on that highway stopped the same week. Nobody ever came back for them.', 1);
+        const X = Road.BOX, m = Man.b, D = Dog.b; let inside = false, nose = false; S.note('We needed tape, cloth, and anything in a can. So we went shopping.', .6); S.note('Every car on that highway stopped the same week. That was a year ago. Nobody has come back for one yet.', 1);
         S.onTick = () => { if (!inside && Build.room === Road.SHOP) { inside = true; S.note('I used to get coffee here. It was terrible coffee. I would give a lot for it now.', .4); } if (!nose && Dog.mode === 'find') { nose = true; S.note('{He} could smell a can through a car door. Watch {him}, and you eat.', .3); } };
         yield* S.search('Go through what is left', 'Hold E at a car or a shelf', ['shop:0', 'shop:1', 'shop:2', '16:cabin', '16:bed', '17:trunk']); S.onTick = null; S.note('Five cans. That was a good day.', .4);
         yield* S.use('Open the ice box', X, { goal: 'See what is in the old ice box', small: 'By the door of the shop', r: 1.6, up: 1.05 }); Man.act(.7, 'bend', 'reach'); Sound.creak(X.x, X.z); yield .6;
@@ -239,7 +239,7 @@ CHAPTERS.push({
         Cam.end(); S.freeze(false); S.allow('call', 'low'); Man.stop(); Dog.set('follow'); Cam.behind(Man.b, 0); Cam.yaw = -2.5; Music.play('chase'); underFire(S); for (const t of S.men) t.set('chase'); Thieves.shoot = true; Thieves.wake(); Thieves.ease = 1.5; Thieves.warn = 3; Thieves.keep = 16; Man.hits = 0; Sound.shot(S.men[0].x, S.men[0].z); FX.flash(S.men[0].x, S.men[0].b.y + 1.5, S.men[0].z); Cam.kick = .8; Dog.bark();
         yield* S.reach('Run! Get to the thick brush', { x: 14.2, z: 101.7 }, 4, { small: 'Hold Shift to run. Trees stop bullets', via: [[14, 230], [2, 212], [-9, 190], [-2, 170], [5, 150], [16, 130], [24, 118], [17, 106], [14.2, 101.7]], lines: [[.1, 'We ran for the trees.'], [.42, 'They were shooting at me and never at {him}. {He} was worth something.'], [.75, 'I knew every stump in those woods. They did not.']] });
         S.freeze(); S.goal(''); Thieves.shoot = false; Music.play('tense'); yield* S.out(.7); Thieves.clear(); Man.put(14.2, 101.9, Math.PI); Dog.put(15, 102.3, Math.PI); Dog.set('stay', { x: 15, z: 102.3 }); houseFire(S); const y = groundY(-9, 238), t = Thieves.add('thief2', { x: -3.6, z: 246.2, yaw: .3, state: 'told' }); t.look = { x: 0, z: 259 };
-        S.shot({ pos: [-10.5, y + 1.5, 235], pos2: [-9.3, y + 1.35, 236.6], look: [-.4, y + 2.6, 257], secs: 10, fov: 46 }); yield .3; S.fadeTo(0, .9); yield 1; yield* S.tell('They lit my house on their way out.', 'Eleven years I kept that house up. Now I had what was on my back.'); yield* S.out(.9); Cam.end(); S.freeze(false);
+        S.shot({ pos: [-10.5, y + 1.5, 235], pos2: [-9.3, y + 1.35, 236.6], look: [-.4, y + 2.6, 257], secs: 10, fov: 46 }); yield .3; S.fadeTo(0, .9); yield 1; yield* S.tell('They lit my house on their way out.', 'I built that house myself. Now I had what was on my back.'); yield* S.out(.9); Cam.end(); S.freeze(false);
       },
     },
     { // ---- not a sound

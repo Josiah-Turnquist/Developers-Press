@@ -52,10 +52,10 @@ const TILES = {
     const a = tileNoise(4, 61), b = tileNoise(9, 62), c = tileNoise(21, 63), d = tileNoise(52, 64), f = tileNoise(120, 65), w = tileNoise(5, 66), e = tileNoise(6, 67), s = (x, n) => { const q = x * n, i = Math.floor(q); return (i + smooth(.25, .75, q - i)) / n; };
     return reliefTile('rock', 512, (u, v) => { const x = u + (w(u, v) - .5) * .10, y = v + (w(v, u) - .5) * .10; return clamp(.42 * s(a(x, y), 4) + .26 * Math.pow(crest(b(x, y)), 1.4) + .17 * Math.pow(crest(c(x, y)), 1.2) + .10 * d(u, v) + .07 * f(u, v)); }, (u, v, h) => clamp(.25 + .45 * h + .5 * (e(u, v) - .5) + .18 * (f(u, v) - .5)), 9);
   },
-  /* Rusted steel: pits, blisters and thin flakes. */
-  rust() {
+  /* Small uneven spots, for paint, concrete and tires. */
+  pits() {
     const a = tileNoise(6, 81), b = tileNoise(14, 82), c = tileNoise(34, 83), d = tileNoise(80, 84), w = tileNoise(7, 85), e = tileNoise(5, 86), f = tileNoise(26, 87);
-    return reliefTile('rust', 256, (u, v) => { const x = u + (w(u, v) - .5) * .09, y = v + (w(v, u) - .5) * .09; return clamp(.10 + .40 * a(x, y) + .26 * b(x, y) + .22 * Math.pow(crest(c(x, y)), 1.5) + .12 * d(u, v)); }, (u, v, h) => clamp(.12 + .40 * e(u, v) + .34 * f(u, v) + .30 * h + .16 * (d(u, v) - .5)), 11);
+    return reliefTile('pits', 256, (u, v) => { const x = u + (w(u, v) - .5) * .09, y = v + (w(v, u) - .5) * .09; return clamp(.10 + .40 * a(x, y) + .26 * b(x, y) + .22 * Math.pow(crest(c(x, y)), 1.5) + .12 * d(u, v)); }, (u, v, h) => clamp(.12 + .40 * e(u, v) + .34 * f(u, v) + .30 * h + .16 * (d(u, v) - .5)), 11);
   },
   /* Snow after wind: long soft ripples that break up, and fine grains. */
   drift() {

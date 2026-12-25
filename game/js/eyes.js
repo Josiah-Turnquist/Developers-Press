@@ -1,15 +1,15 @@
 'use strict';
 /* Eyes: a round ball with a colored iris and a wet shine, behind two lids that can close. Used by the dog, people, sheep and wolves. */
 
-/* One lid, seen from the front: starts at the edge and wraps up over the ball. way: 1 upper, -1 lower. */
-function lidShape(way, lid, rim, thick) {
+/* One lid, seen from the front: starts at the edge and wraps up over the ball. way: 1 upper, -1 lower. almond: how much the lids close toward the corners. */
+function lidShape(way, lid, rim, thick, almond = 0) {
   const rows = [[0, 1.015, 1], [.015, 1 + thick * .8, 1], [.12, 1 + thick * 1.1, 1], [.17, 1 + thick * 1.12, 1], [.30, 1 + thick * 1.15, 0], [.55, 1 + thick * 1.2, 0], [.95, 1 + thick, 0], [1.4, 1 + thick * .5, 0], [2.1, .98, 0]], n = 22, p = [], col = [], idx = [];
-  rows.forEach(([a, r, dark], j) => { for (let i = 0; i <= n; i++) { const b = lerp(-Math.PI / 2, Math.PI / 2, i / n), c = dark ? rim : lid; p.push(Math.sin(b) * r, Math.cos(b) * Math.sin(a) * r * way, Math.cos(b) * Math.cos(a) * r); col.push(c.r, c.g, c.b); if (j && i < n) { const q = (j - 1) * (n + 1) + i, w = q + n + 1; if (way > 0) idx.push(q, q + 1, w, w, q + 1, w + 1); else idx.push(q, w, q + 1, w, w + 1, q + 1); } } });
+  rows.forEach(([a, r, dark], j) => { for (let i = 0; i <= n; i++) { const b = lerp(-Math.PI / 2, Math.PI / 2, i / n), c = dark ? rim : lid, e = a - almond * Math.pow(Math.abs(Math.sin(b)), 2.4) * Math.max(0, 1 - a / 2); p.push(Math.sin(b) * r, Math.cos(b) * Math.sin(e) * r * way, Math.cos(b) * Math.cos(e) * r); col.push(c.r, c.g, c.b); if (j && i < n) { const q = (j - 1) * (n + 1) + i, w = q + n + 1; if (way > 0) idx.push(q, q + 1, w, w, q + 1, w + 1); else idx.push(q, w, q + 1, w, w + 1, q + 1); } } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-const eyeMat = u => paint(new THREE.MeshPhongMaterial({ shininess: 160, specular: 0x555555 }), {
+const eyeMat = u => paint(new THREE.MeshPhongMaterial({ shininess: 900, specular: 0x2c2c2c }), {
   key: 'eye', uniforms: u, vHead: 'varying vec3 vE;', vPlace: 'vE = position;',
-  fHead: 'varying vec3 vE; uniform vec3 uIrisA, uIrisB, uWhites; uniform vec4 uEyeShape;',
+  fHead: 'varying vec3 vE; uniform vec3 uIrisA, uIrisB, uWhites; uniform vec4 uEyeShape; uniform float uGlint;',
   fColor: `{ vec3 e = normalize(vE); vec2 p = e.xy; float r = length(p), a = atan(p.y, p.x), I = uEyeShape.x, q = r/I;
     float fib = softNoise(vec2(a*7., q*2.))*.55 + softNoise(vec2(a*19.+4., q*3.))*.45;
     vec3 iris = mix(uIrisB, uIrisA, smoothstep(.2, 1., fib*.7 + (1.-q)*.6))*(1.+.5*smoothstep(.35, -.6, p.y/I));
@@ -20,16 +20,16 @@ const eyeMat = u => paint(new THREE.MeshPhongMaterial({ shininess: 160, specular
     #if NUM_HEMI_LIGHTS > 0
       sky = hemisphereLights[0].skyColor;
     #endif
-    float spot = smoothstep(.905, .935, dot(R, normalize(vec3(-.40, .60, .69))));
+    float spot = smoothstep(uGlint, uGlint+.03*(1.-uGlint)/.095, dot(R, normalize(vec3(-.40, .60, .69))));
     totalEmissiveRadiance += sky*(spot*.66 + .05*smoothstep(-.1, .9, dot(R, up))); }`,
 });
-/* o: r size, iris [light, dark], whites, shape [iris size, pupil size, pupil width, pupil height], lid and rim colors, up and low: how far the lids are open, thick */
+/* o: r size, iris [light, dark], whites, shape [iris size, pupil size, pupil width, pupil height], lid and rim colors, up and low: how far the lids are open, thick, almond: how narrow the corners are, glint: .9 a big light in the eye, .97 a small one */
 class Eye {
   constructor(o) {
-    this.o = { shape: [.76, .34, 1, 1], whites: 0x4a3a30, up: .5, low: .5, thick: .12, ...o }; o = this.o;
+    this.o = { shape: [.76, .34, 1, 1], whites: 0x4a3a30, up: .5, low: .5, thick: .12, almond: 0, glint: .905, ...o }; o = this.o;
     this.group = new THREE.Group(); const lit = c => (c.isColor ? c : linear(c));
-    this.ball = new THREE.Mesh(shapeOnce('eyeball', () => new THREE.SphereGeometry(1, 28, 20)), eyeMat({ uIrisA: { value: lit(o.iris[0]) }, uIrisB: { value: lit(o.iris[1]) }, uWhites: { value: lit(o.whites) }, uEyeShape: { value: new THREE.Vector4(...o.shape) } }));
-    const lidMat = plainMat({ round: 1, twoSided: 1 }); const lid = way => { const c = lit(o.lid), d = lit(o.rim); return new THREE.Mesh(shapeOnce(`lid ${way} ${[c.r, c.g, c.b, d.r, d.g, d.b, o.thick].map(v => v.toFixed(4))}`, () => lidShape(way, c, d, o.thick)), lidMat); }; this.up = lid(1); this.low = lid(-1);
+    this.ball = new THREE.Mesh(shapeOnce('eyeball', () => new THREE.SphereGeometry(1, 28, 20)), eyeMat({ uIrisA: { value: lit(o.iris[0]) }, uIrisB: { value: lit(o.iris[1]) }, uWhites: { value: lit(o.whites) }, uEyeShape: { value: new THREE.Vector4(...o.shape) }, uGlint: { value: o.glint } }));
+    const lidMat = plainMat({ round: 1, twoSided: 1 }); const lid = way => { const c = lit(o.lid), d = lit(o.rim); return new THREE.Mesh(shapeOnce(`lid ${way} ${[c.r, c.g, c.b, d.r, d.g, d.b, o.thick, o.almond].map(v => v.toFixed(4))}`, () => lidShape(way, c, d, o.thick, o.almond)), lidMat); }; this.up = lid(1); this.low = lid(-1);
     this.up.receiveShadow = this.low.receiveShadow = true; this.group.add(this.ball, this.up, this.low); this.group.scale.setScalar(o.r); this.set(0, 0, 0);
   }
   /* shut: 0 open, 1 closed. x and y turn the ball. */

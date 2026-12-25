@@ -32,7 +32,7 @@ const Spots = {
     let best = 2.1; this.near = null; for (const s of this.close || []) { if (s.back > this.day || (s.only && !s.only()) || (s.type === 'search' && (s.in || null) !== Build.room)) continue; const d = far(s.x, s.z, who.x, who.z) - (s.type === 'log' ? .5 : s.type === 'search' && !s.in ? .35 : 0); if (d < best) { best = d; this.near = s; } }
   },
   LABEL: { stick: 'Pick up wood', log: 'Hold to chop this log', berry: 'Pick berries', cache: 'Dig up the box' },
-  LOOT: [[{ food: 2 }, 'An old food tin'], [{ food: 3 }, 'Two tins and dried beans'], [{ hide: 1, cord: 1 }, 'A hide, tied with cord'], [{ food: 1, cord: 2 }, 'A tin and some rope'], [{ food: 2, cord: 1 }, 'Somebody hid their supplies']],
+  LOOT: [[{ food: 2 }, 'A food tin, still good'], [{ food: 3 }, 'Two tins and dried beans'], [{ hide: 1, cord: 1 }, 'A hide, tied with cord'], [{ food: 1, cord: 2 }, 'A tin and some rope'], [{ food: 2, cord: 1 }, 'Somebody hid their supplies']],
   take(s) {
     if (s.type === 'search') { Scav.take(s); return; } s.back = this.day + { stick: 2, log: 4, berry: 3, cache: 99 }[s.type]; this.tick = 0; this.near = null; const y = landY(s.x, s.z) + .3;
     if (s.type === 'stick') { Man.act(.42, 'bend', 'reach'); Sound.wood(s.x, s.z); Pack.get('wood', 1); }

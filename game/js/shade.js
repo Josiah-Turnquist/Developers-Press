@@ -14,7 +14,7 @@ const U = {
   uGrassA: { value: linear(0x7fa04a) }, uGrassB: { value: linear(0x5f8a3c) }, uDirt: { value: linear(0x8a6b4a) },
   uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) }, uRoom: { value: new THREE.Vector3(1e6, 0, 0) }, uRoomSize: { value: new THREE.Vector4(1, 1, 1, 0) }, uRoomDoor: { value: new THREE.Vector4(0, 0, .4, 0) }, uRoomWin: { value: new THREE.Vector4(0, 0, 0, 0) },
   uLeaf: { value: linear(0x8fae45) }, uBush: { value: linear(0x7d8f74) }, uFlowers: { value: 1 }, uGrassTall: { value: 1 }, uTrim: { value: new V3(0, 0, .8) },
-  uLeafy: { value: 0 }, uPineA: { value: linear(0x212f27) }, uPineB: { value: linear(0x5c6f53) }, uStraw: { value: new V3() },          // are there leaves on the trees, the two greens of a pine, and how dry the grass is (x)
+  uLeafy: { value: 0 }, uFallen: { value: 0 }, uPineA: { value: linear(0x212f27) }, uPineB: { value: linear(0x5c6f53) }, uStraw: { value: new V3() },          // are there leaves on the trees, how many lie on the road, the two greens of a pine, and how dry the grass is (x)
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
   uHeights: { value: null }, uMask: { value: null },
   uPush: { value: [new V3(0, -99, 0), new V3(0, -99, 0), new V3(0, -99, 0)] },

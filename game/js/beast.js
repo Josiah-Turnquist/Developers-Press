@@ -118,7 +118,8 @@ class Beast {
     B.jaw.rotation.x = this.mouth * .5 + this.barkKick * .55 + (this.mouth > .3 ? Math.sin(t * 14) * .04 : 0);
     this.ears += (this.earsGoal - this.ears) * ease(8, dt);             // -1 pinned back, 0 easy, 1 up and listening
     const flop = m * (trot * .12 + run * .3) * Math.sin(ph * TAU * (run > .5 ? 1 : 2));
-    for (const [e, q] of [['earL', 1], ['earR', -1]]) if (B[e]) B[e].rotation.set(flop - Math.min(0, this.ears) * -.5, q * Math.min(0, this.ears) * -.6, q * (this.ears * .32 + flop * .5) + sh * .6);
+    const pin = Math.max(0, -this.ears), perk = Math.max(0, this.ears);      // ears that fold over lie back along the neck when he is scared, and lift and turn forward when he listens. Ears that stand up just tip back
+    for (const [e, q] of [['earL', 1], ['earR', -1]]) if (B[e]) { if (this.plan.ear && this.plan.ear.folds) B[e].rotation.set(flop - perk * .16 - pin * .50, q * (pin * 2.45 - perk * .16), q * (perk * .13 - pin * .24 + flop * .5) + sh * .6); else B[e].rotation.set(flop - pin * .5, q * pin * .6, q * (this.ears * .32 + flop * .5) + sh * .6); }
     if (B.tail) B.tail.rotation.set(-.15 + run * .15 - this.pose.cower * .9 - (this.pose.sit + this.pose.lie + this.pose.sleep) * .75, wig * 2.1 + Math.sin(t * 1.7) * .08, 0);
 
     // legs

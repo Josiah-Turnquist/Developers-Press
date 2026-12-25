@@ -125,8 +125,8 @@ const Survive = {
     const S = Story, late = () => Clock.day > 1 || Clock.h > 17.3, D = Bus.room.door, bus = { x: D.x, z: D.z, r: 2, up: 2 }, seat = Bus.at(-.1, -.9), miss = k => !Bus.fixed[k] && !late();
     S.note('They took the last of our food to let us over that bridge. Good for one day, they said.', .8); S.note('Everything I own is in my pockets. {n} owns a bandana.', .3);
     yield* S.search('Go through that car', 'Doors, trunk, hood', ['10:cabin', '10:trunk', '10:hood'], late); if (!late()) S.note('Two blankets and some tape. People have started with less.', .5);
-    if (!Bus.inside && !late()) { S.goal('See about that yellow bus', bus, 'We need somewhere to sleep'); S.hint = { to: seat }; yield () => Bus.inside || late(); } if (Bus.inside) { Wild.home = Wild.home || Bus.home; S.note('Eleven years, and it still smells like crayons.', .4); }
-    if (miss('windows')) yield* S.camp('Cover the windows', 'Cover the broken windows', '2 cloth, 2 tape. Open your pack', { or: () => !miss('windows'), spot: bus, at: seat });
+    if (!Bus.inside && !late()) { S.goal('See about that yellow bus', bus, 'We need somewhere to sleep'); S.hint = { to: seat }; yield () => Bus.inside || late(); } if (Bus.inside) { Wild.home = Wild.home || Bus.home; S.note('A whole year out here, and it still smells like crayons.', .4); }
+    if (miss('windows')) yield* S.camp('Cover the windows', 'Four of them are stuck open', '2 cloth, 2 tape. Open your pack', { or: () => !miss('windows'), spot: bus, at: seat });
     if (!late()) {      // the pond, seen from the bus
       const T = PLACE.tarn, far_ = far(D.x, D.z, T.x, T.z); let i = 0; while (i < far_ && waterDepth(lerp(D.x, T.x, i / far_), lerp(D.z, T.z, i / far_)) < .1) i += .4; const u = (i - .7) / far_, shore = { x: lerp(D.x, T.x, u), z: lerp(D.z, T.z, u) };
       S.goal('Fill the bottles', { x: shore.x, z: shore.z, r: 1.5, up: .8 }, 'There is a pond past those trees'); S.hint = { to: shore, press: 'use', hold: true }; yield () => Pack.dirty > 2 || late(); if (!late()) S.note('It looked clean. It always looks clean.', .4);
