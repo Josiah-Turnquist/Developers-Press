@@ -430,7 +430,7 @@ const Booth = { kept: {}, man: () => 'man', dog: () => 'dog_' };
     ['note', 'Something he found', 'The real piece of paper, big enough to read. Put it back or keep it.'], ['papers', 'What people wrote', 'All the papers he kept, laid out.'],
     ['box', 'Take one, leave one', 'Down in the old ice box. Her letter is on the left, and what she left is on the right.'], ['settings', 'Settings', 'The tape deck does the sound. Everything else is one circle around one word.'],
     ['help', 'How to play', 'His keys on cardboard, his advice on the pad.'], ['end', 'The end of a run', 'The wall of the bus. A mark for each day, and the pictures you took on the way.'],
-  ]) put('p-screens', el('figure', '', frame(`guide/${f}.webp`, 960, 540, `The ${name} screen`), el('figcaption', '', flag(name), el('span', '', words))));
+  ]) put('p-screens', el('figure', '', frame(`guide/${f}.webp`, 960, 540, `What this screen looks like: ${name}`), el('figcaption', '', flag(name), el('span', '', words))));
   for (const [f, name] of [['p-title', 'Title'], ['p-play', 'Playing'], ['p-pack', 'What we have'], ['p-maker', 'Who is coming']]) put('p-phones', frame(`guide/${f}.webp`, 390, 844, `${name}, on a phone`));
 
   /* never */
