@@ -4,8 +4,8 @@
 
 const POSES = {   // hip and chest: how far they drop. front/hind: how far the feet slide forward. neck/head: tilt (more = down)
   sit:    { hip: -.285, chest: -.055, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.12, head: .02 },
-  lie:    { hip: -.34, chest: -.325, hipZ: 0, front: .17, hind: .14, spread: .05, neck: -.05, head: 0 },
-  sleep:  { hip: -.345, chest: -.335, hipZ: 0, front: .15, hind: .15, spread: .055, neck: 1.18, head: .12 },
+  lie:    { hip: -.355, chest: -.325, hipZ: 0, front: .17, hind: .14, spread: .05, neck: -.05, head: 0 },
+  sleep:  { hip: -.362, chest: -.335, hipZ: 0, front: .15, hind: .15, spread: .055, neck: 1.18, head: .12 },
   stalk:  { hip: -.075, chest: -.12, hipZ: 0, front: .02, hind: .02, spread: .01, neck: .85, head: -.02 },
   bow:    { hip: .015, chest: -.27, hipZ: -.03, front: .15, hind: -.02, spread: .03, neck: -.25, head: -.05 },
   sniff:  { hip: 0, chest: -.105, hipZ: 0, front: .06, hind: 0, spread: 0, neck: 2.0, head: .62 },
@@ -117,7 +117,7 @@ class Beast {
     this.ears += (this.earsGoal - this.ears) * ease(8, dt);             // -1 pinned back, 0 easy, 1 up and listening
     const flop = m * (trot * .12 + run * .3) * Math.sin(ph * TAU * (run > .5 ? 1 : 2));
     for (const [e, q] of [['earL', 1], ['earR', -1]]) if (B[e]) B[e].rotation.set(flop - Math.min(0, this.ears) * -.5, q * Math.min(0, this.ears) * -.6, q * (this.ears * .32 + flop * .5) + sh * .6);
-    if (B.tail) B.tail.rotation.set(-.15 - run * .2 + this.pose.cower * .8, wig * 2.1 + Math.sin(t * 1.7) * .08, 0);
+    if (B.tail) B.tail.rotation.set(-.15 + run * .15 - this.pose.cower * .9 - (this.pose.sit + this.pose.lie + this.pose.sleep) * .75, wig * 2.1 + Math.sin(t * 1.7) * .08, 0);
 
     // legs
     pel.updateMatrix(); spi.updateMatrix(); che.updateMatrix();

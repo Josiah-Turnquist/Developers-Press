@@ -17,6 +17,7 @@ const U = {
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
   uHeights: { value: null }, uMask: { value: null },
   uPush: { value: [new V3(0, -99, 0), new V3(0, -99, 0), new V3(0, -99, 0)] },
+  uBright: { value: 1 }, uHaze: { value: shown(0xd7e3e0) },               // how open the camera is, and the color of far away things
 };
 
 const GLSL_NOISE = `
@@ -33,6 +34,52 @@ vec3 dogSight(vec3 c){
   return mix(mix(vec3(l), d, .86), c, .24)*1.04;
 }`;
 
+/* From light to a color on the screen. Bright things roll off gently, so lit snow stays white
+   without turning into a flat patch, and strong colors keep their color. */
+const GLSL_FILM = `
+uniform float uBright;
+vec3 onFilm(vec3 c){
+  c *= uBright; float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25*x*x : .04; c -= o;
+  float p = max(c.r, max(c.g, c.b));
+  if (p > .66) { float d = .34, q = 1. - d*d/(p + d - .66); c *= q/p; float g = 1. - 1./(.12*(p-q)+1.); c = mix(c, vec3(q), g); }
+  return c;
+}
+vec3 onScreen(vec3 c){ c = max(c, 0.); return mix(c*12.92, pow(c, vec3(.41666))*1.055 - .055, step(.0031308, c)); }`;
+THREE.ShaderChunk.tonemapping_fragment = `
+#ifdef IN_VALLEY
+  gl_FragColor.rgb = onFilm(gl_FragColor.rgb);
+#endif`;
+THREE.ShaderChunk.colorspace_fragment = `
+#ifdef IN_VALLEY
+  gl_FragColor.rgb = onScreen(gl_FragColor.rgb);
+#endif`;
+
+/* The sun has two shadow maps: a wide one for the valley, and a small sharp one around the two of them. */
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/#endif\s*$/, `
+  #if NUM_DIR_LIGHT_SHADOWS > 0
+  float wideShade(){ DirectionalLightShadow d = directionalLightShadows[0]; return getShadow(directionalShadowMap[0], d.shadowMapSize, d.shadowIntensity, d.shadowBias, d.shadowRadius, vDirectionalShadowCoord[0]); }
+  float sunShade(){
+    #if NUM_DIR_LIGHT_SHADOWS > 1
+      vec3 q = vDirectionalShadowCoord[1].xyz; vec2 e = abs(q.xy-.5); float m = max(e.x, e.y);
+      if (m < .49 && q.z < 1.) {
+        DirectionalLightShadow d = directionalLightShadows[1]; float a = getShadow(directionalShadowMap[1], d.shadowMapSize, d.shadowIntensity, d.shadowBias, d.shadowRadius, vDirectionalShadowCoord[1]);
+        return m > .40 ? mix(a, wideShade(), smoothstep(.40, .49, m)) : a;
+      }
+    #endif
+    return wideShade();
+  }
+  #endif
+#endif`);
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \)[\s\S]*?#pragma unroll_loop_end\s*#endif/, `
+#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+	DirectionalLight directionalLight = directionalLights[ 0 ];
+	getDirectionalLightInfo( directionalLight, directLight );
+	#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	if ( receiveShadow ) directLight.color *= sunShade();
+	#endif
+	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+#endif`);
+
 THREE.ShaderChunk.fog_pars_vertex = `
 #ifdef USE_FOG
   varying vec3 vFromCam;
@@ -43,7 +90,7 @@ THREE.ShaderChunk.fog_vertex = `
 #endif`;
 THREE.ShaderChunk.fog_pars_fragment = `
 #ifdef USE_FOG
-  uniform vec3 fogColor; uniform float fogDensity;
+  uniform vec3 uHaze; uniform float fogDensity;
   uniform vec3 uSunDir, uSunGlow; uniform float uMist, uMistTop, uDogEyes;
   varying vec3 vFromCam;
   ${GLSL_DOG}
@@ -56,7 +103,7 @@ THREE.ShaderChunk.fog_fragment = `
     float wy = cameraPosition.y + vFromCam.y;
     float low = uMist * smoothstep(uMistTop, uMistTop-9., wy) * (1. - exp(-fd*.018));
     haze = clamp(haze + low*(1.-haze), 0., 1.);
-    vec3 hc = fogColor + uSunGlow * pow(max(dot(fv, uSunDir), 0.), 5.);
+    vec3 hc = uHaze + uSunGlow * pow(max(dot(fv, uSunDir), 0.), 5.);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, hc, haze);
     if (uDogEyes > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, dogSight(gl_FragColor.rgb), uDogEyes);
   }
@@ -79,7 +126,7 @@ function paint(mat, o) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     const after = (src, tag, add) => src.replace(`#include <${tag}>`, `#include <${tag}>\n${add}`);
     v = after(v, 'common', `uniform float uTime, uWind; varying vec3 vGround;\n${GLSL_NOISE}\n${o.vHead || ''}`);
-    f = after(f, 'common', `uniform float uTime, uSnow; uniform vec3 uSnowTint; varying vec3 vGround;\n${GLSL_NOISE}\n${o.fHead || ''}`);
+    f = '#define IN_VALLEY\n' + after(f, 'common', `uniform float uTime, uSnow; uniform vec3 uSnowTint; varying vec3 vGround;\n${GLSL_NOISE}\n${GLSL_FILM}\n${o.fHead || ''}`);
     if (o.vNormal) v = after(v, 'beginnormal_vertex', o.vNormal);
     if (o.vPlace) v = after(v, 'begin_vertex', o.vPlace);
     if (o.vColor) v = after(v, 'color_vertex', o.vColor);

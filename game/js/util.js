@@ -9,9 +9,9 @@ const G = { scene: null, camera: null, renderer: null, time: 0, grassAt: { value
 
 /* How much to draw. The game picks one by itself and changes it if the machine struggles. */
 const DETAIL = {
-  low: { name: 'low', pixels: .8, trees: 48, grass: 3600, grassSpan: 34, shadow: 1024, shadowSpan: 24, fur: 6 },
-  medium: { name: 'medium', pixels: 1.25, trees: 80, grass: 10000, grassSpan: 46, shadow: 2048, shadowSpan: 32, fur: 11 },
-  high: { name: 'high', pixels: 2, trees: 115, grass: 19600, grassSpan: 56, shadow: 2048, shadowSpan: 38, fur: 16 },
+  low: { name: 'low', pixels: .8, trees: 48, grass: 3600, grassSpan: 34, shadow: 1024, shadowSpan: 24, close: 0, closeMap: 0, fur: .4, samples: 2, corner: 0, glow: 4, rays: false, blur: false },
+  medium: { name: 'medium', pixels: 1.25, trees: 80, grass: 10000, grassSpan: 46, shadow: 2048, shadowSpan: 32, close: 4.5, closeMap: 1024, fur: .75, samples: 4, corner: 8, glow: 5, rays: true, blur: true },
+  high: { name: 'high', pixels: 2, trees: 115, grass: 19600, grassSpan: 56, shadow: 2048, shadowSpan: 38, close: 5.5, closeMap: 2048, fur: 1, samples: 4, corner: 12, glow: 6, rays: true, blur: true },
 };
 
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);

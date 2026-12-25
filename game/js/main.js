@@ -18,17 +18,17 @@ const Game = {
 
   *boot(view) {
     this.load(); this.view = view; const forced = this.options.detail; G.detail = DETAIL[forced] || DETAIL[matchMedia('(pointer: coarse)').matches ? 'low' : 'medium']; this.auto = !forced;
-    const r = G.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    const r = G.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(56, 1, .1, 2600); this.size(); addEventListener('resize', () => this.size()); yield .1;
-    Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('grown'); Dog.make('pup'); sheepSkin('dark'); sheepSkin('pale'); yield .92;
+    Lens.build(); Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('grown'); yield .86; Dog.make('pup'); sheepSkin('dark'); sheepSkin('pale'); yield .92;
     Input.init(view); Input.pause = () => Menu.pause(); Cam.look = this.options.look; Cam.flip = this.options.flip; Sound.level = this.options.sound; Sound.song = this.options.song;
     addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
   },
   /* The narrow places a path can go through: the bridge and the fallen log. */
   ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); },
-  size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); },
+  size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); Lens.size(); },
   /* Draw more or less, depending on how fast this machine is. */
-  setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); for (const b of [Dog.b, Little.b]) if (b) { b.fur.geometry.instanceCount = G.detail.fur; b.tone.uShells.value = G.detail.fur; } },
+  setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); Sky.closeUp(); for (const b of [Dog.b, Little.b]) if (b) b.furry(b.share); },
   pace: 0, slowFor: 0, fastFor: 0,
   watchSpeed(raw) {
     if (!this.auto || this.state !== 'play' || document.hidden) return; this.pace += (raw - this.pace) * .05; const n = G.detail.name;
@@ -94,10 +94,13 @@ const Game = {
     const c = G.camera, w = Cam.shotNow || this.state === 'title' ? c.position : Story.who; tmpV.set(w.x, groundY(w.x, w.z), w.z); if (Cam.shotNow || this.state === 'title') { const d = new V3(); c.getWorldDirection(d); tmpV.x += d.x * 9; tmpV.z += d.z * 9; }
     const f = tmpV.clone(); G.grassAt.value.set(f.x + Math.sin(Cam.yaw) * 5, f.z + Math.cos(Cam.yaw) * 5); if (Cam.shotNow || this.state === 'title') G.grassAt.value.set(f.x, f.z);
     const p = U.uPush.value; p[0].set(Man.b.x, Man.b.root.visible ? Man.b.y : -99, Man.b.z); p[1].set(Dog.b.x, Dog.b.root.visible ? Dog.b.y : -99, Dog.b.z); p[2].set(Little.b ? Little.b.x : 0, Little.b ? Little.b.y : -99, Little.b ? Little.b.z : 0);
-    Sky.update(dt, c, f); showPlants(c.position); FX.update(dt, c); Scent.pix = G.renderer.domElement.height / (2 * Math.tan(c.fov * Math.PI / 360)); Scent.update(dt, this.as === 'dog' && this.state === 'play', Dog.sniffing, Dog.b);
+    // what the sharp shadows and the focus follow: the face in a story shot, otherwise whoever you are playing
+    const at = Cam.shotNow ? Cam.seenAt : null, near = at ? new V3(at[0], groundY(at[0], at[2]), at[2]) : new V3(w.x + Math.sin(Cam.yaw) * 1.6, w.y || f.y, w.z + Math.cos(Cam.yaw) * 1.6); if (this.state === 'title') near.set(Man.b.x, Man.b.y, Man.b.z);
+    if (at) { const d = Math.hypot(at[0] - c.position.x, at[1] - c.position.y, at[2] - c.position.z); Lens.look(d, clamp(3.4 / (d + 1.2) + .12, .25, 1) * (Cam.shotNow.sharp ? 0 : 1), Cam.shotNow.t < .1); } else if (this.state === 'title') Lens.look(gap(c.position, Man.b), .55); else Lens.look(Cam.dist, 0, Cam.fresh);
+    Sky.update(dt, c, f, near); showPlants(c.position); FX.update(dt, c); Scent.pix = G.renderer.domElement.height / (2 * Math.tan(c.fov * Math.PI / 360)); Scent.update(dt, this.as === 'dog' && this.state === 'play', Dog.sniffing, Dog.b);
     const dir = tmpV; c.getWorldDirection(dir); Sound.update(dt, c.position, Math.atan2(dir.x, dir.z), Build.den.inside);
     if (this.state === 'play') { Hud.commands(this.commands()); Hud.update(dt, c, Story.who); Hud.touchUse(); $('dot').hidden = !(this.as === 'man' && Story.cmds.has('go') && !Cam.shotNow); $('dot').className = this.prey ? 'on' : ''; Hud.clock(Clock.on ? Clock.day : 0, Clock.on ? Clock.words() : '', Needs.on && !Cam.shotNow ? Needs.word() : ''); $('hurt').style.opacity = clamp(Man.hurt * .8 + (Man.hits >= 2 ? .16 : 0)).toFixed(2); }
-    G.renderer.render(G.scene, c);
+    Lens.draw(dt);
   },
   last: 0,
   frame(now) {

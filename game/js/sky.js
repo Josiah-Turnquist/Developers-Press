@@ -9,23 +9,34 @@ const S = {                                                             // setti
   uMtLight: { value: shown(0xffffff) }, uMtShade: { value: shown(0x7f93a8) }, uMtSnow: { value: .5 },
 };
 
+/* Each hour also says how the finished picture is colored:
+   punch = how strong colors are, depthy = how deep the dark parts go, darkTint and litTint = color added to dark and bright parts,
+   corner = color of closed-in corners, glow = how much bright things shine, rays = how strong the light rays are. */
 const HOURS = {
-  morning: { sun: [72, 24], sunColor: 0xffe3b8, sunPower: 3.5, top: 0x4a86c0, mid: 0x8fbfdc, low: 0xdfe6e0, glow: 0x3c2c14, fog: .0017, hemiSky: 0xbcd6ea, hemiGround: 0x8a8462, hemi: 1.75,
-    disc: 0xfff6dd, stars: 0, moon: 0, cloud: .42, cloudLit: 0xfffaf0, cloudDark: 0xa9bfd0, mist: .4, mistTop: 8, bright: 1.0, mtLight: 0xfff2dc, mtShade: 0x7e97b4 },
-  noon: { sun: [205, 52], sunColor: 0xfff1d8, sunPower: 3.7, top: 0x3a7cc0, mid: 0x86b9dd, low: 0xd8e6ea, glow: 0x14140c, fog: .0017, hemiSky: 0xbfd9ee, hemiGround: 0x8c8764, hemi: 1.7,
-    disc: 0xffffff, stars: 0, moon: 0, cloud: .46, cloudLit: 0xffffff, cloudDark: 0xa6bccd, mist: 0, mistTop: 0, bright: .98, mtLight: 0xffffff, mtShade: 0x7d97b6 },
-  golden: { sun: [292, 11], sunColor: 0xffb877, sunPower: 3.9, top: 0x4c78a8, mid: 0xc3b7a6, low: 0xf3cf9c, glow: 0x40240a, fog: .0021, hemiSky: 0xa9bcd4, hemiGround: 0x94744c, hemi: 1.55,
-    disc: 0xfff0c4, stars: 0, moon: 0, cloud: .5, cloudLit: 0xffe0ae, cloudDark: 0xa58f94, mist: .4, mistTop: 8, bright: 1.05, mtLight: 0xffd6a2, mtShade: 0x8087a4 },
-  dusk: { sun: [286, 5], sunColor: 0xff9058, sunPower: 1.9, top: 0x2c3f66, mid: 0x8a7590, low: 0xe9a071, glow: 0x42200e, fog: .0034, hemiSky: 0x8390b8, hemiGround: 0x6a5448, hemi: 1.35,
-    disc: 0xffd2a0, stars: .25, moon: 0, cloud: .52, cloudLit: 0xf0a27c, cloudDark: 0x655d7c, mist: .45, mistTop: 9, bright: 1.05, mtLight: 0xe99a80, mtShade: 0x4f5576 },
-  night: { sun: [152, 40], sunColor: 0x9db8e8, sunPower: 1.3, top: 0x0b1530, mid: 0x1a2c4f, low: 0x33496b, glow: 0x0c121c, fog: .0036, hemiSky: 0x7188b4, hemiGround: 0x3d4861, hemi: 1.18,
-    disc: 0xf2f4ff, stars: 1, moon: 1, cloud: .3, cloudLit: 0x3c5076, cloudDark: 0x1c2a48, mist: .4, mistTop: 9, bright: 1.12, mtLight: 0x5c76a6, mtShade: 0x26375c },
-  dawn: { sun: [84, 7], sunColor: 0xffb08a, sunPower: 2.7, top: 0x4b6898, mid: 0xb7a7b8, low: 0xf7cfb2, glow: 0x44240f, fog: .0034, hemiSky: 0x9eaed2, hemiGround: 0x7d6a62, hemi: 1.5,
-    disc: 0xffe4c4, stars: .1, moon: 0, cloud: .46, cloudLit: 0xffcfb0, cloudDark: 0x8d86a6, mist: .8, mistTop: 11, bright: 1.05, mtLight: 0xffc6a4, mtShade: 0x6f7ba0 },
-  gray: { sun: [210, 46], sunColor: 0xe6ecf4, sunPower: 1.5, top: 0x8799aa, mid: 0xa9b7c2, low: 0xc8d1d6, glow: 0x040404, fog: .0062, hemiSky: 0xcfdbe6, hemiGround: 0x8b8a86, hemi: 2.25,
-    disc: 0xffffff, stars: 0, moon: 0, cloud: .9, cloudLit: 0xccd5dc, cloudDark: 0x94a3b0, mist: .25, mistTop: 14, bright: .98, mtLight: 0xdfe6ec, mtShade: 0x9aa9b8 },
-  storm: { sun: [210, 40], sunColor: 0xc8d4e6, sunPower: .9, top: 0x71808f, mid: 0x8f9daa, low: 0xa9b5bf, glow: 0x000000, fog: .0185, hemiSky: 0xb9c7d8, hemiGround: 0x7f8590, hemi: 1.95,
-    disc: 0xffffff, stars: 0, moon: 0, cloud: 1, cloudLit: 0xaab6c1, cloudDark: 0x808e9c, mist: .3, mistTop: 40, bright: .98, mtLight: 0xb6c1cb, mtShade: 0x8d9ba9 },
+  morning: { sun: [72, 22], sunColor: 0xffdcae, sunPower: 5.4, top: 0x3f7fc0, mid: 0x86bbe0, low: 0xe3e9e6, glow: 0x3a2a14, fog: .0017, hemiSky: 0xb9d0ea, hemiGround: 0x8a8462, hemi: 2.15,
+    disc: 0xfff6dd, stars: 0, moon: 0, cloud: .42, cloudLit: 0xfffaf0, cloudDark: 0xa3bcd2, mist: .4, mistTop: 8, bright: 1.0, mtLight: 0xfff4e2, mtShade: 0x7f9dc4,
+    punch: 1.1, depthy: .24, darkTint: [-.002, .002, .009], litTint: [.012, .006, -.008], corner: [.52, .56, .67], rayTint: [1, .88, .66], glowPower: .3, glowFrom: .9, rays: .5 },
+  noon: { sun: [205, 50], sunColor: 0xfff0d6, sunPower: 4.7, top: 0x2f72bd, mid: 0x7db6e0, low: 0xdbe8ee, glow: 0x14140c, fog: .0016, hemiSky: 0xb9d0ea, hemiGround: 0x8c8764, hemi: 2.0,
+    disc: 0xffffff, stars: 0, moon: 0, cloud: .46, cloudLit: 0xffffff, cloudDark: 0xa2bcd2, mist: 0, mistTop: 0, bright: .82, mtLight: 0xffffff, mtShade: 0x7c9cc6,
+    punch: 1.12, depthy: .26, darkTint: [-.002, .002, .008], litTint: [.006, .004, 0], corner: [.52, .56, .67], rayTint: [1, .95, .82], glowPower: .28, glowFrom: .92, rays: .3 },
+  golden: { sun: [292, 11], sunColor: 0xffa75c, sunPower: 6.6, top: 0x44719f, mid: 0xc0b3a4, low: 0xf6cf98, glow: 0x4c2a0c, fog: .0021, hemiSky: 0xa9b7d6, hemiGround: 0x94744c, hemi: 1.85,
+    disc: 0xfff0c4, stars: 0, moon: 0, cloud: .5, cloudLit: 0xffdca6, cloudDark: 0xa48c94, mist: .4, mistTop: 8, bright: 1.12, mtLight: 0xffd29a, mtShade: 0x7a83aa,
+    punch: 1.12, depthy: .26, darkTint: [0, -.001, .012], litTint: [.022, .008, -.02], corner: [.54, .52, .64], rayTint: [1, .72, .4], glowPower: .42, glowFrom: .86, rays: .85 },
+  dusk: { sun: [286, 5], sunColor: 0xff8850, sunPower: 3.6, top: 0x263a63, mid: 0x86708e, low: 0xeda273, glow: 0x4c240f, fog: .0034, hemiSky: 0x8b96bd, hemiGround: 0x6a5448, hemi: 1.65,
+    disc: 0xffd2a0, stars: .25, moon: 0, cloud: .52, cloudLit: 0xf2a07a, cloudDark: 0x5f587c, mist: .45, mistTop: 9, bright: 1.08, mtLight: 0xec9a7e, mtShade: 0x4b527a,
+    punch: 1.12, depthy: .22, darkTint: [0, -.002, .014], litTint: [.024, .004, -.012], corner: [.52, .5, .64], rayTint: [1, .58, .34], glowPower: .55, glowFrom: .8, rays: .8 },
+  night: { sun: [152, 40], sunColor: 0x9dbcf2, sunPower: 1.5, top: 0x081128, mid: 0x152746, low: 0x2c4366, glow: 0x0c121c, fog: .0036, hemiSky: 0x5f7cb4, hemiGround: 0x354058, hemi: 1.0,
+    disc: 0xf2f4ff, stars: 1, moon: 1, cloud: .3, cloudLit: 0x3a5078, cloudDark: 0x182644, mist: .4, mistTop: 9, bright: 1.05, mtLight: 0x5c78ac, mtShade: 0x223458,
+    punch: 1.12, depthy: .12, darkTint: [-.004, .002, .02], litTint: [.01, .004, -.006], corner: [.42, .46, .6], rayTint: [.6, .74, 1], glowPower: .85, glowFrom: .6, rays: .22 },
+  dawn: { sun: [84, 7], sunColor: 0xffa27a, sunPower: 5, top: 0x426296, mid: 0xb6a3b8, low: 0xfad0b2, glow: 0x4c2810, fog: .0034, hemiSky: 0xa8b6da, hemiGround: 0x7d6a62, hemi: 1.8,
+    disc: 0xffe4c4, stars: .1, moon: 0, cloud: .46, cloudLit: 0xffcfb0, cloudDark: 0x8982aa, mist: .8, mistTop: 11, bright: 1.12, mtLight: 0xffc6a4, mtShade: 0x6a79a6,
+    punch: 1.1, depthy: .2, darkTint: [.002, -.001, .012], litTint: [.018, .004, -.006], corner: [.54, .53, .65], rayTint: [1, .7, .5], glowPower: .45, glowFrom: .84, rays: .8 },
+  gray: { sun: [210, 46], sunColor: 0xe6ecf4, sunPower: 1.9, top: 0x8496a8, mid: 0xa7b6c2, low: 0xcbd4da, glow: 0x040404, fog: .0062, hemiSky: 0xc4d6e8, hemiGround: 0x8b8a86, hemi: 2.4,
+    disc: 0xffffff, stars: 0, moon: 0, cloud: .9, cloudLit: 0xccd5dc, cloudDark: 0x92a2b0, mist: .25, mistTop: 14, bright: 1.04, mtLight: 0xe2e9ef, mtShade: 0x98a9ba,
+    punch: 1.04, depthy: .22, darkTint: [-.004, .002, .01], litTint: [.002, .002, .002], corner: [.46, .5, .6], rayTint: [1, 1, 1], glowPower: .22, glowFrom: .92, rays: 0 },
+  storm: { sun: [210, 40], sunColor: 0xc8d4e6, sunPower: 1.2, top: 0x6d7d8d, mid: 0x8d9caa, low: 0xacb8c2, glow: 0x000000, fog: .0185, hemiSky: 0xb2c4d8, hemiGround: 0x7f8590, hemi: 2.1,
+    disc: 0xffffff, stars: 0, moon: 0, cloud: 1, cloudLit: 0xaab6c1, cloudDark: 0x7e8d9c, mist: .3, mistTop: 40, bright: 1.0, mtLight: 0xb6c1cb, mtShade: 0x8d9ba9,
+    punch: 1.02, depthy: .2, darkTint: [-.004, .002, .012], litTint: [0, .002, .004], corner: [.46, .5, .6], rayTint: [1, 1, 1], glowPower: .2, glowFrom: .9, rays: 0 },
 };
 const SEASONS = {
   spring: { bush: 0x7f9a5e, grassA: 0x92a94f, grassB: 0x6a8a44, dirt: 0x8d6d4c, forest: 0x5d5a33, leaf: 0xa9cf56, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0 },
@@ -64,7 +75,7 @@ const Sky = {
           c = mix(c, uDisc, smoothstep(.99955,.99972,s)*uDiscOn*(1.-cl*.75)*(1.-uMoon));
           if (uMoon > .5) { float m = smoothstep(.99935,.9995,s); c = mix(c, uDisc*(.86+.14*softNoise(d.xy*150.)), m*(1.-cl*.6)); }
           c = mix(c, uLow, uWhite); if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
-          gl_FragColor = vec4(c, 1.);
+          gl_FragColor = vec4(c + (hash1(gl_FragCoord.xy*.37)-.5)*.008, 1.);
         }`,
     }));
     dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); this.dome = dome;
@@ -94,13 +105,17 @@ const Sky = {
     const sh = this.sun.shadow;
     sh.mapSize.set(G.detail.shadow, G.detail.shadow); sh.bias = -.0006; sh.normalBias = .05; sh.radius = 2.4;
     const c = sh.camera; c.near = 1; c.far = 190; c.left = c.bottom = -G.detail.shadowSpan; c.right = c.top = G.detail.shadowSpan;
+    // the same sun again, only for the small sharp shadow map around the two of them. It gives no light of its own
+    this.close = new THREE.DirectionalLight(0xffffff, 0); const ch = this.close.shadow; ch.bias = -.0009; ch.normalBias = .016; ch.camera.near = 1; ch.camera.far = 70; this.closeUp();
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1.5);
-    scene.add(this.sun, this.sun.target, this.hemi);
+    scene.add(this.sun, this.sun.target, this.close, this.close.target, this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, .002);
 
     this.water(scene);
     this.falling(scene);
   },
+
+  closeUp() { const D = G.detail, h = this.close.shadow; this.close.castShadow = D.close > 0; if (!D.close) return; h.mapSize.set(D.closeMap, D.closeMap); if (h.map) { h.map.dispose(); h.map = null; } const c = h.camera; c.left = c.bottom = -D.close; c.right = c.top = D.close; c.updateProjectionMatrix(); },
 
   /* A ring of far mountains, taller in the north. */
   range(R, tall, seed, haze) {
@@ -226,13 +241,12 @@ const Sky = {
     U.uWaterSky.value.setHex(n.mid, THREE.LinearSRGBColorSpace).convertSRGBToLinear();
     leavesOn = n.leaves > .5; iceOn = n.ice > .6;
     this.sun.color.set(n.sunColor); this.sun.intensity = n.sunPower;
-    this.hemi.color.set(n.hemiSky); this.hemi.groundColor.set(n.hemiGround).lerp(new THREE.Color(0xc4d2e4), n.snow * .55); this.hemi.intensity = n.hemi;
-    G.scene.fog.color.setHex(n.low, THREE.LinearSRGBColorSpace).convertSRGBToLinear(); G.scene.fog.density = n.fog;
-    G.renderer.toneMappingExposure = n.bright;
+    this.hemi.color.set(n.hemiSky); this.hemi.groundColor.set(n.hemiGround).lerp(new THREE.Color(0xd4dce6), n.snow * .7); this.hemi.intensity = n.hemi;
+    set(U.uHaze, n.low); G.scene.fog.density = n.fog; U.uBright.value = n.bright; Lens.tint(n);
     this.flakes.material.uniforms.uAmount.value = n.falling; this.leaves.material.uniforms.uAmount.value = n.drift * .9;
     this.flakes.material.uniforms.uDim.value = this.leaves.material.uniforms.uDim.value = n.stars > .6 ? .62 : 1;
   },
-  update(dt, cam, focus) {
+  update(dt, cam, focus, close) {
     if (this.t < 1) {
       this.t = Math.min(1, this.t + dt / Math.max(this.secs, .01));
       this.now = this.t >= 1 ? { ...this.goal } : this.blend(this.from, this.goal, this.t * this.t * (3 - 2 * this.t));
@@ -251,5 +265,9 @@ const Sky = {
     const a = Math.round(focus.dot(right) / span) * span, b = Math.round(focus.dot(up) / span) * span, c = focus.dot(d);
     L.target.position.set(0, 0, 0).addScaledVector(right, a).addScaledVector(up, b).addScaledVector(d, c);
     L.position.copy(L.target.position).addScaledVector(d, 95);
+    if (this.close.castShadow) {
+      const C = this.close, tiny = G.detail.close * 2 / G.detail.closeMap, x = Math.round(close.dot(right) / tiny) * tiny, y = Math.round(close.dot(up) / tiny) * tiny;
+      C.target.position.set(0, 0, 0).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(d, close.dot(d)); C.position.copy(C.target.position).addScaledVector(d, 38);
+    }
   },
 };

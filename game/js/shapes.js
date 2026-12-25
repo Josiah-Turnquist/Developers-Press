@@ -8,6 +8,7 @@
    Extra settings: both:true  makes the same blob on the left and right (bone name gets L or R),
                    k          how softly it melts into its neighbors,
                    thin:[nx,ny,nz, amount]  squashes it in one direction (for ears),
+                   cut:true   scoops clay away instead of adding it (eye sockets, nostrils),
                    part       a number that colors can use. */
 
 function rodGap(px, py, pz, B) {
@@ -24,7 +25,7 @@ function rodGap(px, py, pz, B) {
 function prepBlob(b, softness) {
   const [ax, ay, az] = b.a, e = b.b || b.a, [ra, rb] = Array.isArray(b.r) ? b.r : [b.r, b.r];
   const bx = e[0] - ax, by = e[1] - ay, bz = e[2] - az, l2 = bx * bx + by * by + bz * bz, rr = ra - rb;
-  const B = { ax, ay, az, bx, by, bz, ra, rb, l2, rr, a2: l2 - rr * rr, il2: 1 / (l2 || 1), both: !!b.both, bone: b.bone, k: b.k === undefined ? softness : b.k, part: b.part || 0 };
+  const B = { ax, ay, az, bx, by, bz, ra, rb, l2, rr, a2: l2 - rr * rr, il2: 1 / (l2 || 1), both: !!b.both, bone: b.bone, k: b.k === undefined ? softness : b.k, part: b.part || 0, cut: !!b.cut };
   if (b.thin) { const n = new V3(b.thin[0], b.thin[1], b.thin[2]).normalize(); B.thin = true; B.tx = n.x; B.ty = n.y; B.tz = n.z; B.ts = b.thin[3] - 1; }
   const R = Math.max(ra, rb);
   B.cx = ax + bx / 2; B.cy = ay + by / 2; B.cz = az + bz / 2; B.reach = Math.sqrt(l2) / 2 + R;
@@ -34,7 +35,7 @@ function prepBlob(b, softness) {
 
 /* blobs -> { position, normal, index, skinIndex, skinWeight, part } */
 function sculpt(blobs, o) {
-  const B = blobs.map(b => prepBlob(b, o.soft === undefined ? .035 : o.soft)), cell = o.cell, bumps = o.bumps;
+  const all = blobs.map(b => prepBlob(b, o.soft === undefined ? .035 : o.soft)), B = all.filter(b => !b.cut), cuts = all.filter(b => b.cut), cell = o.cell, bumps = o.bumps;
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const b of B) for (let i = 0; i < 3; i++) {
     lo[i] = Math.min(lo[i], b.lo[i]); hi[i] = Math.max(hi[i], b.hi[i]);
@@ -48,6 +49,10 @@ function sculpt(blobs, o) {
       if (far2 > d + b.k) continue;
       const e = rodGap(px, y, z, b), h = b.k > 0 ? Math.max(b.k - Math.abs(d - e), 0) / b.k : 0;
       d = Math.min(d, e) - h * h * b.k * .25;
+    }
+    for (const b of cuts) {
+      const px = b.both ? (b.ax >= 0 ? mx : -mx) : x, e = -rodGap(px, y, z, b); if (e < d - b.k) continue;
+      const h = b.k > 0 ? Math.max(b.k - Math.abs(d - e), 0) / b.k : 0; d = Math.max(d, e) + h * h * b.k * .25;
     }
     return bumps ? d - bumps(x, y, z) : d;
   };
@@ -99,7 +104,23 @@ function sculpt(blobs, o) {
     top.forEach(([id, w], i) => { SI[v * 4 + i] = id; SW[v * 4 + i] = w / sum; });
     PT[v] = part;
   }
-  return { position: new Float32Array(P), normal: N, index: I, skinIndex: SI, skinWeight: SW, part: PT, count };
+  return { position: new Float32Array(P), normal: N, index: I, skinIndex: SI, skinWeight: SW, part: PT, count, field };
+}
+
+/* Hard bits made with the kit (nails, teeth, buckles), stuck to one bone. */
+function bitSkin(kit, bone, part) {
+  const g = kit.shape(), n = g.attributes.position.count, SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4); for (let v = 0; v < n; v++) { SI[v * 4] = bone; SW[v * 4] = 1; }
+  return { position: g.attributes.position.array, normal: g.attributes.normal.array, index: Array.from({ length: n }, (_, i) => i), skinIndex: SI, skinWeight: SW, part: new Float32Array(n).fill(part), count: n };
+}
+/* Several skins put into one, still as plain lists so hair can be grown on it. flow = the way hair lies, where a piece knows it. */
+function gather(skins) {
+  const n = skins.reduce((a, s) => a + s.count, 0), o = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), flow: new Float32Array(n * 3), skinIndex: new Uint16Array(n * 4), skinWeight: new Float32Array(n * 4), part: new Float32Array(n), index: [], count: n }; let at = 0;
+  for (const s of skins) { o.position.set(s.position, at * 3); o.normal.set(s.normal, at * 3); if (s.flow) o.flow.set(s.flow, at * 3); o.skinIndex.set(s.skinIndex, at * 4); o.skinWeight.set(s.skinWeight, at * 4); o.part.set(s.part, at); for (const i of s.index) o.index.push(i + at); at += s.count; }
+  return o;
+}
+function skinGeo(s, color) {
+  const g = new THREE.BufferGeometry(), put = (name, a, k) => g.setAttribute(name, new THREE.BufferAttribute(a, k));
+  put('position', s.position, 3); put('normal', s.normal, 3); put('skinIndex', s.skinIndex, 4); put('skinWeight', s.skinWeight, 4); if (color) put('color', color, 3); g.setIndex(s.index); return g;
 }
 
 /* Join several sculpted pieces into one skin. color can be a hex number or a function (x,y,z,part) => Color. */

@@ -65,9 +65,8 @@ class Rabbit {
 /* ---- wolves. They circle, they test you, and they hate fire. ---- */
 class Wolf {
   constructor(x, z, n) {
-    const b = this.b = new DogBody('grown', { coat: 'wolf', eyes: 'amber', spot: [n * 2.1, n, 0] }); b.scale = 1.16 + n * .05; b.fur.geometry.instanceCount = Math.min(7, G.detail.fur); b.tone.uShells.value = b.fur.geometry.instanceCount; b.put(x, z, 0); b.earsGoal = 1; G.scene.add(b.root); this.way = n % 2 ? 1 : -1; this.n = n; this.t = rand(5, 9); this.state = 'circle'; this.r = rand(14, 18);
-    const k = new Kit(4); k.pole([0, .01, .02], [0, -.07, -.13], .03, .047, 0x7a7770, 8); k.pole([0, -.07, -.13], [0, -.2, -.2], .047, .042, 0x66625b, 8); k.pole([0, -.2, -.2], [0, -.32, -.225], .042, .012, 0x47433e, 8); const tail = new THREE.Mesh(k.shape(), plainMat({})); tail.castShadow = true; (b.bone.tail || b.bone.pelvis).add(tail);
-    const glint = new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }); for (const e of b.eyes) { const g = new THREE.Mesh(shapeOnce('ball', () => 0), glint); g.scale.setScalar(b.plan.mark.eyeR * .62); g.position.z = b.plan.mark.eyeR * .62; e.add(g); }
+    const b = this.b = new DogBody('grown', { coat: 'wolf', eyes: 'amber', spot: [n * 2.1, n, 0] }); b.scale = 1.16 + n * .05; b.put(x, z, 0); b.earsGoal = 1; G.scene.add(b.root); this.way = n % 2 ? 1 : -1; this.n = n; this.t = rand(5, 9); this.state = 'circle'; this.r = rand(14, 18);
+    const glint = shapeOnce('glint', () => new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false })); for (const e of b.eyes) { const g = new THREE.Mesh(shapeOnce('eyeball', () => 0), glint); g.scale.setScalar(.42); g.position.z = .62; e.group.add(g); }
   }
   go(dt, x, z, v) { const b = this.b, tn = turnGap(b.yaw, headingTo(b.x, b.z, x, z) + (this.dodge > 0 ? this.way * 1.1 : 0)); this.dodge = Math.max(0, (this.dodge || 0) - dt); const r = clamp(tn * 6, -5, 5); b.yaw += r * dt; b.turning = r * .4; b.speed += (v * clamp(Math.cos(tn) * 1.15, .15, 1) - b.speed) * ease(5, dt); const ox = b.x, oz = b.z; walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .28, { climb: .9, wade: .3, small: true }); if (far(ox, oz, b.x, b.z) < b.speed * dt * .3) this.dodge = .7; }
   update(dt, W) {
