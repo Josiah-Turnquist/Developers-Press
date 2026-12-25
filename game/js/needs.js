@@ -9,7 +9,7 @@ const Clock = {
   stop() { this.on = false; },
   get name() { let n = 'night'; for (const [h, k] of this.HOURS) if (this.h >= h) n = k; return n; },
   get dark() { return this.h < 5.8 || this.h > 17.8; },
-  show(secs = 20) { let n = this.name; const wild = Sky.storm > .55 || Story.stormGoal > .55; if (wild && !this.dark) n = 'storm'; else if (this.gray && (n === 'morning' || n === 'noon' || n === 'golden')) n = 'gray'; const k = n + this.season; if (k === this.look) return; this.look = k; Sky.look(this.season, n, secs); windowMat.emissiveIntensity = this.dark ? 1.5 : .06; },
+  show(secs = 20) { let n = this.name; const wild = Sky.storm > .55 || Story.stormGoal > .55; const wet = Sky.rainy(SEASONS[this.season]) > .5, soft = Sky.showerGoal > .3; if (wild && !this.dark) n = wet ? 'rain' : 'storm'; else if ((this.gray || soft) && (n === 'morning' || n === 'noon' || n === 'golden')) n = 'gray'; const k = n + this.season + (this.dark && (wild || soft)); if (k === this.look) return; this.look = k; Sky.look(this.season, n, secs, this.dark && (wild || soft) ? { cloud: .98, sunPower: .8, fog: .0048 } : {}); windowMat.emissiveIntensity = this.dark ? 1.5 : .06; },
   update(dt) { if (!this.on) return; this.h += dt * this.RATE; if (this.h >= 24) { this.h -= 24; this.day++; if (this.onDay) this.onDay(this.day); } this.show(); },
   words() { const n = this.name; return { night: 'Night', dawn: 'Dawn', morning: 'Morning', noon: 'Midday', golden: 'Afternoon', dusk: 'Dusk' }[n]; },
 };
@@ -18,9 +18,9 @@ const Clock = {
 const Pack = {
   NAMES: { wood: 'wood', food: 'food', water: 'clean water', dirty: 'river water', raw: 'raw meat', hide: 'hide', cloth: 'cloth', cord: 'cord', scrap: 'scrap metal', tape: 'tape', med: 'medicine' },
   MAX: { wood: 14, food: 12, water: 6, dirty: 6, raw: 8, hide: 9, cloth: 9, cord: 9, scrap: 9, tape: 6, med: 4 },
-  EXTRA: { coat: false, dogCoat: false, bags: false, torch: 0 },      // fur in your coat, a coat for the dog, a pack for the dog, seconds of torch left
+  EXTRA: { coat: false, dogCoat: false, bags: false, line: false, torch: 0 },      // fur in your coat, a coat for the dog, a pack for the dog, a line to fish with, seconds of torch left
   set(o = {}) { for (const k in this.NAMES) this[k] = 0; Object.assign(this, this.EXTRA, o); },
-  copy() { const o = {}; for (const k in this.NAMES) o[k] = this[k]; for (const k of ['coat', 'dogCoat', 'bags']) o[k] = this[k]; return o; },
+  copy() { const o = {}; for (const k in this.NAMES) o[k] = this[k]; for (const k of ['coat', 'dogCoat', 'bags', 'line']) o[k] = this[k]; return o; },
   /* How many of something fit. With a pack of his own the dog carries some of it. */
   room(k) { return this.bags ? Math.ceil(this.MAX[k] * 1.5) : this.MAX[k]; },
   /* Add things and say so on screen. */
@@ -35,7 +35,7 @@ const Needs = {
   on: false, man: null, dog: null, withMan: true, withDog: true, wet: 0, air: .3, hunger: .075, thirst: .05, sick: 0, holding: 0, shelter: false, onDown: null, down: false,
 
   start(o = {}) {
-    Object.assign(this, { on: true, air: .3, hunger: .075, thirst: .05, sick: 0, withMan: true, withDog: true, wet: 0, holding: 0, onDown: null, down: false }); const { man, dog, pack, ...rest } = o; Object.assign(this, rest);
+    Object.assign(this, { on: true, air: .3, hunger: .075, thirst: .05, sick: 0, withMan: true, withDog: true, wet: 0, holding: 0, onDown: null, down: false, hot: false }); const { man, dog, pack, ...rest } = o; Object.assign(this, rest);
     if (man) this.man = { ...this.FRESH, ...man }; if (dog) this.dog = { ...this.FRESH, ...dog }; if (pack) Pack.set(pack); if (this.withDog && Dog.b) Booth.dog(); if (Man.b) Booth.man(); Hud.needs(true);
   },
   stop() { this.on = false; this.down = false; Hud.needs(false); Man.slow = 1; Dog.drag = 1; if (Man.b) Man.b.cold = 0; Hud.frost(0); },
@@ -44,8 +44,9 @@ const Needs = {
   /* How much of the cold gets to you here: 1 in the open, less behind a wall. */
   draft(x, z) { const R = Build.roomAt(x, z); return R ? R.draft : Wild.shelters.some(s => far(x, z, s.x, s.z) < 2.6) ? .38 : 1; },
   /* How fast someone cools down at this spot. Below zero means they are warming up. */
-  chill(x, z) { const heat = FX.heatAt(x, z), air = this.air + Sky.storm * .55 + (Sky.now.stars > .5 ? .16 : 0); return heat > .1 ? -heat * 7.5 : air * this.draft(x, z); },
-  word() { const m = this.chill(this.at.x, this.at.z); return m < 0 ? 'Warm by the fire' : m < .05 ? 'Warm out' : m < .14 ? 'Mild' : m < .34 ? 'Cold' : m < .62 ? 'Freezing' : 'Deadly cold'; },
+  chill(x, z) { const heat = FX.heatAt(x, z), air = this.air + Sky.storm * lerp(.55, .16, Sky.rainy(Sky.now)) + (Sky.now.stars > .5 ? (this.air > .02 ? .16 : .07) : 0); return heat > .1 ? -heat * 7.5 : air * this.draft(x, z); },
+  hot: false,      // a summer afternoon: you both get thirsty fast
+  word() { const m = this.chill(this.at.x, this.at.z); return m < 0 ? 'Warm by the fire' : this.hot && !Build.room ? 'Hot out' : m < .05 ? 'Warm out' : m < .14 ? 'Mild' : m < .34 ? 'Cold' : m < .62 ? 'Freezing' : 'Deadly cold'; },
   get at() { return Story.who || Man.b; },
 
   update(dt) {
@@ -54,7 +55,7 @@ const Needs = {
       n.warm = clamp(n.warm - c * dt, 0, 100); n.food = clamp(n.food - eat * dt, 0, 100); n.water = clamp(n.water - drink * dt, 0, 100); const bad = (n.warm <= 0 ? .95 : 0) + (n.food <= 0 ? .32 : 0) + (n.water <= 0 ? .55 : 0) + (sick ? .16 : 0);
       n.health = clamp(n.health + (bad ? -bad : n.warm > 30 && n.food > 25 && n.water > 25 ? .22 : 0) * dt, sick ? Math.min(n.health, 12) : 0, 100);      // bad water alone never puts him down
     }; if (this.sick > 0) { this.sick -= dt; if (this.sick <= 0) { this.sick = 0; Hud.pop('Your stomach settled'); } }
-    if (this.withMan && m.root.visible) { let c = this.chill(m.x, m.z); if (c > 0) c *= (1 + this.wet * 1.4) * (m.speed > 3 ? .8 : 1) * (Pack.coat ? .62 : 1); if (held) c = Math.min(c, 0) - 1.5; if (Pack.torch > 0 && c > 0) c *= .75; one(this.man, c, this.hunger * ill, this.thirst * ill * (m.speed > 3 ? 1.35 : 1), this.sick > 0); this.wet = Math.max(0, this.wet - dt * (c < 0 ? .05 : .003)); }
+    if (this.withMan && m.root.visible) { let c = this.chill(m.x, m.z); if (c > 0) c *= (1 + this.wet * 1.4) * (m.speed > 3 ? .8 : 1) * (Pack.coat ? .62 : 1); if (held) c = Math.min(c, 0) - 1.5; if (Pack.torch > 0 && c > 0) c *= .75; one(this.man, c, this.hunger * ill, this.thirst * ill * (m.speed > 3 ? 1.35 : 1), this.sick > 0); const out = Sky.rain > .15 && !this.covered(m.x, m.z); this.wet = clamp(this.wet + dt * (out ? .013 * Sky.rain : c < 0 ? -.05 : Build.room ? -.012 : -.004)); }
     if (this.withDog && d && d.root.visible) { let c = this.chill(d.x, d.z); if (c > 0) c *= .6 * (Pack.dogCoat ? .5 : 1) * (d.speed > 4 ? .8 : 1); if (held) c = Math.min(c, 0) - 1.5; one(this.dog, c, this.hunger, this.thirst); }
     const M = this.man, D = this.dog, who = Game.as === 'dog' ? D : M; Hud.frost(1 - part(4, 34, who.warm));
     m.cold = 1 - part(5, 38, M.warm); Man.slow = lerp(.66, 1, Math.min(part(2, 26, M.warm), part(4, 30, M.health), part(-8, 14, M.water))) * (this.sick > 0 ? .86 : 1); Dog.drag = lerp(.62, 1, Math.min(part(2, 26, D.warm), part(4, 30, D.health), part(-8, 14, D.water)));

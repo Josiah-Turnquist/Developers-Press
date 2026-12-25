@@ -100,7 +100,7 @@ function shapeLand(x, z) {
   const pd = far(x, z, PLACE.pond.x, PLACE.pond.z) + noise(x * .12, z * .12) * 2.2;
   h -= 1.25 * (1 - smooth(8, 17, pd));
   const td = far(x, z, PLACE.tarn.x, PLACE.tarn.z);
-  h -= 1.1 * (1 - smooth(9, 14, td));
+  h -= 1.1 * (1 - smooth(9, 14, td)); if (td > 11 && td < 36) h = Math.max(h, flatY[6] - .4 + lerp(lerp(-.7, .30, smooth(11.5, 14.6, td)), -9, smooth(17, 36, td)));   // a low bank all around, so the water stays in
   const g = alongLine(x, z, DRAW);
   if (g.d < 12) h -= 4.6 * (1 - smooth(2.6, 7.4, g.d)) * (1 - smooth(.62, 1, g.at));
   const rg = roadGap(x, z);
@@ -214,11 +214,12 @@ const maskData = new Uint8Array(MASK * MASK * 4);
   }
 })();
 U.uMask.value = new THREE.DataTexture(maskData, MASK, MASK, THREE.RGBAFormat, THREE.UnsignedByteType);
-/* No grass under something that was put down later: a car, a slab of concrete. dirt: how close to bare earth the ground around it is, in meters. */
+/* No grass under something that was put down later: a car, a slab of concrete. dirt: how close to bare earth the ground around it is, in meters.
+   It gives back a function that lets the grass grow again. */
 function bareGround(x, z, halfW, halfL, turn = 0, dirt = 12) {
-  const c = Math.cos(turn), s = Math.sin(turn), step = HALF * 2 / MASK, r = Math.hypot(halfW, halfL) + step * 2, i0 = Math.floor((x - r + HALF) / step), j0 = Math.floor((z - r + HALF) / step), n = Math.ceil(r * 2 / step);
-  for (let j = Math.max(0, j0); j <= Math.min(MASK - 1, j0 + n); j++) for (let i = Math.max(0, i0); i <= Math.min(MASK - 1, i0 + n); i++) { const a = (i + .5) * step - HALF - x, b = (j + .5) * step - HALF - z, u = Math.abs(a * c - b * s) - halfW, v = Math.abs(a * s + b * c) - halfL, d = Math.max(u, v), k = (j * MASK + i) * 4; if (d < .35) maskData[k + 2] = 0; maskData[k] = Math.min(maskData[k], (Math.max(0, d) + dirt) / 12 * 255); }
-  U.uMask.value.needsUpdate = true;
+  const c = Math.cos(turn), s = Math.sin(turn), step = HALF * 2 / MASK, r = Math.hypot(halfW, halfL) + step * 2, i0 = Math.floor((x - r + HALF) / step), j0 = Math.floor((z - r + HALF) / step), n = Math.ceil(r * 2 / step), was = [];
+  for (let j = Math.max(0, j0); j <= Math.min(MASK - 1, j0 + n); j++) for (let i = Math.max(0, i0); i <= Math.min(MASK - 1, i0 + n); i++) { const a = (i + .5) * step - HALF - x, b = (j + .5) * step - HALF - z, u = Math.abs(a * c - b * s) - halfW, v = Math.abs(a * s + b * c) - halfL, d = Math.max(u, v), k = (j * MASK + i) * 4; was.push(k, maskData[k], maskData[k + 2]); if (d < .35) maskData[k + 2] = 0; maskData[k] = Math.min(maskData[k], (Math.max(0, d) + dirt) / 12 * 255); }
+  U.uMask.value.needsUpdate = true; return () => { for (let q = was.length - 3; q >= 0; q -= 3) { maskData[was[q]] = was[q + 1]; maskData[was[q] + 2] = was[q + 2]; } U.uMask.value.needsUpdate = true; };
 }
 U.uMask.value.magFilter = U.uMask.value.minFilter = THREE.LinearFilter;
 U.uMask.value.needsUpdate = true;
@@ -280,8 +281,8 @@ vec3 groundColor(vec2 p, vec4 m, out float grassy){
    Flat ground is grass, earth or rippled snow. Steep ground is broken rock, with snow only where it can hold. */
 function buildLand(scene) {
   const mat = paint(new THREE.MeshLambertMaterial(), {
-    key: 'land', uniforms: { uRockTile: { value: TILES.rock() }, uDrift: { value: TILES.drift() }, uSoil: { value: TILES.soil() }, uRoad: { value: roadPic } },
-    fHead: `${GLSL_GROUND}${GLSL_SIDES}${GLSL_ROAD} uniform sampler2D uRockTile, uDrift, uSoil;
+    key: 'land', uniforms: { uRockTile: { value: TILES.rock() }, uDrift: { value: TILES.drift() }, uSoil: { value: TILES.soil() }, uRoad: { value: roadPic }, uWetSky: U.uWaterSky },
+    fHead: `${GLSL_GROUND}${GLSL_SIDES}${GLSL_ROAD} uniform sampler2D uRockTile, uDrift, uSoil; uniform vec3 uWetSky;
       vec3 lean(sampler2D t, vec2 p, mat2 m){ vec2 g = (texture2D(t, m*p).xy-.5)*2.*m; g /= length(m[0]); return vec3(g.x, 0., g.y); }
       vec3 tilt(vec3 n, vec3 g, float k){ return normalize(n - k*(g - n*dot(g, n))); }`,
     fNormal: `
@@ -308,6 +309,12 @@ function buildLand(scene) {
         vec3 sn = tilt(normalize(mix(un, n, .25)), g, .46); vec4 fine = texture2D(uDrift, p*.9);
         vec3 sc = uSnowTint*(.965+.06*(fine.a-.5)*close)*(1.-.13*smoothstep(.3,.9,gm.g)*(.5+.5*softNoise(p*.6))); sc *= 1.-.16*path*smoothstep(.35,.6,softNoise(p*4.1));
         c = mix(c, sc, white); n = normalize(mix(n, sn, white));
+      }
+      // rain: everything darker, the road shiny, and puddles where it sinks a little
+      if (uWet > .01) {
+        float w = uWet*(1.-white), low = softNoise(p*.42+11.)*.62+softNoise(p*1.3)*.38, pool = w*smoothstep(.985,.998,un.y)*max(tar*smoothstep(.56,.66,low), .8*path*smoothstep(.62,.70,low)); vec3 toMe = normalize(cameraPosition-vGround);
+        c *= 1.-w*mix(.30,.44,tar); c *= 1.-.45*pool; n = normalize(mix(n, vec3((softNoise(p*15.+uTime*6.)-.5)*.10, 1., (softNoise(p*15.-uTime*5.3)-.5)*.10), pool*.96));
+        float f = .03+.97*pow(1.-max(dot(n, toMe), 0.), 5.); totalEmissiveRadiance += uWetSky*f*w*(mix(.05,.34,tar)*(1.-pool)+.95*pool);
       }
       diffuseColor.rgb = c; normal = normalize((viewMatrix*vec4(n,0.)).xyz); }`,
     fLight: `

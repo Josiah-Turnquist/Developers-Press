@@ -79,6 +79,13 @@ class Kit {
     return this.add(g, color, null, o);
   }
 
+  /* A soft sheet, such as a tarp. f(u, v) gives the place of every point, with u and v from 0 to 1. o.tint(u, v): lighter or darker there. */
+  sheet(nu, nv, f, color, o = {}) {
+    const m = this.start(), c = this.tone(color, o), kind = this.kindOf(color, o, 'canvas'), e = .012, slip = [this.r() * 3, this.r() * 3], size = o.size || [1, 1], P = [], a = new V3(), b = new V3(), at = (u, v) => f(clamp(u), clamp(v));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, l = at(u - e, v), r = at(u + e, v), d = at(u, v - e), t = at(u, v + e); a.set(r[0] - l[0], r[1] - l[1], r[2] - l[2]).cross(b.set(t[0] - d[0], t[1] - d[1], t[2] - d[2])); const k = o.tint ? o.tint(u, v) : 1; P.push([at(u, v), [a.x, a.y, a.z], [u * size[0] + slip[0], v * size[1] + slip[1]], [c[0] * k, c[1] * k, c[2] * k]]); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = i * (nv + 1) + j, B = A + nv + 1; for (const q of [A, B, B + 1, A, B + 1, A + 1]) this.dot(m, P[q][0], P[q][1], P[q][2], P[q][3], kind); } return this;
+  }
+
   /* ---- snow lying on things. It is always part of the shape, and rises out of it when there is snow (uv.x = how high). ---- */
   snowDot(p, n, lift) { this.pos.push(...p); const l = Math.hypot(...n) || 1; this.nor.push(n[0] / l, n[1] / l, n[2] / l); this.uv.push(lift, 0); this.col.push(1, 1, 1); this.kind.push(KIND.snow); }
   snowGrid(rows) { for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[i].length - 1; j++) { const a = rows[i][j], b = rows[i][j + 1], c = rows[i + 1][j + 1], d = rows[i + 1][j]; for (const t of [[a, b, c], [a, c, d]]) { const [e, f, g] = t.map(([p, , l]) => new V3(p[0], p[1] + l, p[2])), n = f.sub(e).cross(g.sub(e)), out = t.reduce((v, q) => v + q[1][0] * n.x + q[1][1] * n.y + q[1][2] * n.z, 0); for (const q of out < 0 ? [t[0], t[2], t[1]] : t) this.snowDot(...q); } } }

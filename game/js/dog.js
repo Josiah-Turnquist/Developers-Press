@@ -40,7 +40,7 @@ const Dog = {
 
   /* ---- commands from the man ---- */
   order(what, spot) {
-    if (this.frozen || !['follow', 'stay', 'go', 'bring', 'hide', 'hunt', 'fetch', 'home', 'find'].includes(this.mode)) return false;
+    if (this.frozen || !['follow', 'stay', 'go', 'bring', 'hide', 'hunt', 'fetch', 'home', 'find', 'drink'].includes(this.mode)) return false;
     if (this.mode === 'hide' && what !== 'follow') return false;
     const slow = lerp(.75, .1, part(20, 90, this.trust)) * (this.pup ? 1.7 : 1); this.b.tiltGoal = rand(-1, 1) > 0 ? .3 : -.3; this.b.earsGoal = 1;
     this.pending = { what, spot, at: G.time + slow }; return true;
@@ -62,7 +62,7 @@ const Dog = {
   howl() { Sound.howl(this.b.x, this.b.z, this.size); },
   petted(dt) { const b = this.b; this.happy = Math.min(1, this.happy + dt * .6); b.wiggle = lerp(b.wiggle, 1, ease(4, dt)); if (Math.random() < dt * 9) FX.motes(b.x, b.y + .55 * b.size, b.z); },
   mood() {
-    if (this.paw < .5) return 'Hurt'; if (this.mode === 'hide' || this.scared > .4) return 'Scared'; const n = Needs.dog; if (Needs.on && n.warm < 28) return 'Cold'; if (Needs.on && n.food < 25) return 'Hungry';
+    if (this.paw < .5) return 'Hurt'; if (this.mode === 'hide' || this.scared > .4) return 'Scared'; const n = Needs.dog; if (Needs.on && n.warm < 28) return 'Cold'; if (Needs.on && n.food < 25) return 'Hungry'; if (Needs.on && n.water < 25) return 'Thirsty';
     if (this.mode === 'bring') return 'Working'; if (this.mode === 'hunt') return 'Hunting'; if (this.mode === 'home') return 'Leading'; if (this.mode === 'find') return 'Found it'; if (this.mode === 'stay') return 'Staying'; if (this.happy > .35) return 'Happy'; if (this.tired > .7) return 'Tired'; if (this.b.posed === 'sleep') return 'Asleep'; if (this.pup) return 'Curious'; return this.trust > 70 ? 'With you' : 'Watchful';
   },
   /* Something in his mouth. */
@@ -94,6 +94,7 @@ const Dog = {
     else if (this.mode === 'fetch') { const d = this.go(dt, m.x, m.z, this.sprint * .62, .9); b.lookAt = null; b.earsGoal = .6; if (d < 1.7) { this.set('follow'); this.idle = 'sit'; this.idleT = 5; if (this.prize) Wild.give(); } }
     else if (this.mode === 'home') this.lead(dt, b, m);
     else if (this.mode === 'find') this.find(dt, b, m);
+    else if (this.mode === 'drink') this.sip(dt, b, m);
     else if (this.mode === 'task') this.doTask(dt, b);
     else if (this.mode === 'hide') { if (this.spot && far(b.x, b.z, this.spot.x, this.spot.z) > .7 && this.t < 12) this.go(dt, this.spot.x, this.spot.z, this.sprint * .8, .4); else { this.halt(dt); b.strike('cower'); this.scared = 1; this.voice -= dt; if (this.voice < 0) { this.voice = rand(1.8, 3.4); this.whine(.8); } } b.earsGoal = -1; }
     else this.halt(dt);
@@ -113,19 +114,32 @@ const Dog = {
     else if (d > 9.5) { this.halt(dt); this.face(m.x, m.z, dt); b.lookAt = this.headOf(m); if (d > 16 && this.wayT < 2) this.go(dt, m.x, m.z, this.trot, 8); } else { const q = this.route.next(b); this.go(dt, q.x, q.z, d > 7.5 ? 1.2 : Math.max(2.4, m.speed + 1), .1); b.lookAt = null; if (b.posed) b.strike(''); }
     if (this.wayT < 0) { this.wayT = rand(4, 6.5); this.bark(.9); Hud.hear(b.x, b.z); }
   },
+  /* Water: he goes to it on his own and has a drink. When there is snow he just eats some. */
+  sip(dt, b, m) {
+    const s = this.spot; if (!s.snow && far(b.x, b.z, s.x, s.z) > .5 && this.t < 9 && this.stuck < 1.4) { this.go(dt, s.x, s.z, this.trot, .25); b.lookAt = null; return; }
+    if (!this.there_) { this.there_ = true; this.t = 20; this.voice = .5; } this.halt(dt); if (!s.snow) this.face(s.wx, s.wz, dt); b.strike(this.t < 20.4 ? '' : 'graze'); b.lookAt = null; b.earsGoal = 0; this.voice -= dt;
+    if (this.voice < 0) { this.voice = s.snow ? .5 : 1.05; if (s.snow) Sound.chew(b.x, b.z); else { Sound.lap(b.x, b.z); FX.splash(s.wx, waterY(s.wx, s.wz), s.wz, 2, .25); } }
+    if (this.t > (s.snow ? 22 : 23.2) || gap(b, m) > 24) { if (this.t > 21.5) { Needs.dog.water = Math.min(100, Needs.dog.water + (s.snow ? 16 : 50)); this.happy = Math.max(this.happy, .25); } this.there_ = false; this.set('follow'); }
+  },
   /* He smells something buried and wants you to come and look. */
   find(dt, b, m) {
-    const s = this.spot, d = far(b.x, b.z, s.x, s.z); if (s.back > Spots.day) { b.dig = 0; this.set('follow'); return; } if (d > .8 && this.t < 9) { this.go(dt, s.x, s.z, this.trot, .5); return; }
+    const s = this.spot, d = far(b.x, b.z, s.x, s.z), car = s.type === 'search'; if (s.back > Spots.day || (car && !Scav.smells(s))) { b.dig = 0; this.set('follow'); return; } if (d > (car ? 2 : .8) && this.t < 9 && !(car && this.stuck > 1.2)) { this.go(dt, s.x, s.z, this.trot, car ? 1.7 : .5); return; }
+    if (car) {      // something in a car: he sits down next to it and tells you
+      this.halt(dt); this.face(s.x, s.z, dt); if (b.posed !== 'sit') b.strike('sit'); b.earsGoal = 1; b.lookAt = this.voice > .8 ? this.eye2 = (this.eye2 || new V3()).set(s.x, b.y + .8, s.z) : this.headOf(m); this.voice -= dt; if (this.voice < 0) { this.voice = rand(2.6, 4.4); this.bark(.75); Hud.hear(b.x, b.z); }
+      if (this.t > 24 || gap(b, m) > 30) { s.shy = G.time + 120; this.set('follow'); } return;
+    }
     this.halt(dt); this.face(s.x, s.z, dt); b.strike('sniff'); b.dig = .8; if (Math.random() < dt * 5) FX.dust(b.x + Math.sin(b.yaw) * .4, b.y, b.z + Math.cos(b.yaw) * .4, 2); this.voice -= dt; if (this.voice < 0) { this.voice = rand(2.4, 4); b.dig = 0; b.strike(''); this.bark(.8); Hud.hear(b.x, b.z); } if (this.t > 26 || gap(b, m) > 30) { b.dig = 0; s.shy = G.time + 90; this.set('follow'); }
   },
   /* Kneel down with him. It warms you both and he likes it. */
   canHug() { const b = this.b; return b.root.visible && Man.b.root.visible && ['follow', 'stay', 'hide', 'task', 'lap'].includes(this.mode) && !this.noHug && Man.carrying !== 'dog' && !Man.fixed && gap(b, Man.b) < 1.9 && Man.b.speed < 1.6; },
   hug(dt) {
-    const m = Man.b, b = this.b, cold = Needs.on && Needs.chill(m.x, m.z) > .25; Needs.holding = this.heldAt = G.time; Man.busy = .14; Man.pose('kneel', cold && gap(m, b) < 1 ? 'hug' : 'pet'); m.lookAt = this.headOf(b); m.touch = handsOn(b, cold && gap(m, b) < 1 ? 'hug' : 'pet'); Man.face(b.x, b.z, dt, 8); this.petted(dt); this.trust = Math.min(100, this.trust + dt * .7); this.hugT = (this.hugT || 0) + dt;
+    const m = Man.b, b = this.b, cold = Needs.on && Needs.chill(m.x, m.z) > .25; Needs.holding = this.heldAt = G.time; Man.busy = .14; Man.pose('kneel', cold && gap(m, b) < 1 ? 'hug' : 'pet'); m.lookAt = this.headOf(b); m.touch = handsOn(b, cold && gap(m, b) < 1 ? 'hug' : 'pet'); Man.face(b.x, b.z, dt, 8); this.petted(dt); this.trust = Math.min(100, this.trust + dt * (this.scared > .3 ? 1.6 : .7)); if (this.mode !== 'hide' && this.scared > 0) this.scared = Math.max(0, this.scared - dt * .5); this.hugT = (this.hugT || 0) + dt;
     if (this.pup && cold && gap(m, b) < .8 && this.mode !== 'lap') { this.nested = true; this.set('lap', { ahead: .27, up: .66, left: 0, turn: 1.3, pose: 'lie' }); Sound.cloth(b.x, b.z); }   // a pup fits inside the coat
     if (gap(m, b) > (this.pup ? .6 : cold ? .62 : .84) && this.mode !== 'lap') { const a = headingTo(m.x, m.z, b.x, b.z); walkTo(m, m.x + Math.sin(a) * dt * 1.5, m.z + Math.cos(a) * dt * 1.5, .2, { climb: .6, wade: .4 }); } if (this.mode === 'follow') { b.lookAt = this.headOf(m); this.face(m.x, m.z, dt, 4); this.halt(dt); if (b.posed !== 'sit' && !this.old) b.strike('sit'); this.still_ = .3; }
     if (this.mode === 'hide') { this.scared -= dt * .8; this.calm = (this.calm || 0) + dt; if (this.calm > 1.7) { this.calm = 0; this.scared = 0; this.set('follow'); } }
   },
+  /* Thunder. The more he trusts you, the less it gets to him. Holding him helps right away. */
+  spook() { if (this.pup || !this.b.root.visible || !['follow', 'stay', 'find', 'drink'].includes(this.mode)) return; this.scared = Math.max(this.scared, lerp(1.5, .5, part(40, 95, this.trust))); if (this.mode !== 'stay') this.set('follow'); this.off = { side: .6, ahead: -.3 }; this.next = 9; this.whine(.6); if (Needs.on && this.scared > .6) Wild.once('thunder', '{n} hates thunder. It helps if I hold {him}.'); },
   headOf(p) { return this.eyes_ = (this.eyes_ || new V3()).set(p.x, (p === Man.b ? Man.headY() : p.y + .5) - .05, p.z); },
   doTask(dt, b) {
     const o = this.spot, at = o.x === undefined ? 0 : far(b.x, b.z, o.x, o.z);
@@ -162,7 +176,8 @@ const Dog = {
   /* A rabbit close by: he freezes and stares at it. That is your sign. Something buried: he goes to dig. */
   notice(dt, b, d, moving) {
     this.look_ = (this.look_ || 0) - dt; const r = this.sees_; if (r && (r.gone || !Wild.rabbits.includes(r) || gap(r, b) > 34)) this.sees_ = null;
-    if (this.look_ < 0) { this.look_ = .5; if (!this.sees_) { for (const q of Wild.rabbits) if (gap(q, b) < 27 && !q.gone) { this.sees_ = q; this.pointT = rand(3, 4.5); if (!moving || Math.random() < .5) Hud.hear(q.x, q.z); break; } } if (Wild.dig && d < 12 && this.trust > 35 && !this.prize) for (const s of Spots.close || []) if (s.type === 'cache' && s.back <= Spots.day && !(s.shy > G.time) && far(s.x, s.z, b.x, b.z) < 15) { this.set('find', s); this.voice = 0; return true; } }
+    if (this.look_ < 0) { this.look_ = .5; if (!this.sees_) { for (const q of Wild.rabbits) if (gap(q, b) < 27 && !q.gone) { this.sees_ = q; this.pointT = rand(3, 4.5); if (!moving || Math.random() < .5) Hud.hear(q.x, q.z); break; } } if (Wild.dig && d < 12 && this.trust > 35 && !this.prize) for (const s of Spots.close || []) if (((s.type === 'cache' && s.back <= Spots.day) || (Scav.smells(s) && (s.in || null) === Build.room)) && !(s.shy > G.time) && far(s.x, s.z, b.x, b.z) < 15) { this.set('find', s); this.voice = 0; return true; }
+      if (Needs.on && Needs.withDog && d < 14 && Needs.dog.water < 72 && !this.prize && !(this.dryT > G.time)) { this.dryT = G.time + 4; const w = Wild.drinkAt(b); if (w) { this.there_ = false; this.set('drink', w); return true; } if (U.uSnow.value > .6 && !Build.room && !moving && Needs.dog.water < 60) { this.dryT = G.time + 25; this.there_ = false; this.set('drink', { snow: true }); return true; } } }
     if (this.sees_ && this.pointT > 0 && d < 13) { this.pointT -= dt; this.halt(dt); this.face(this.sees_.x, this.sees_.z, dt, 6); b.strike(this.pointT > .4 ? 'stalk' : ''); b.earsGoal = 1; b.lookAt = this.eye2 = (this.eye2 || new V3()).set(this.sees_.x, this.sees_.y + .15, this.sees_.z); return true; } return false;
   },
   seen() { const p = tmpV.set(this.b.x, this.b.y + .4, this.b.z).project(G.camera); return p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1; },

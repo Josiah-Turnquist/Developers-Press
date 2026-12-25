@@ -356,6 +356,19 @@ class DogBody extends Beast {
     }
     if (this.wrap) this.wrap.visible = on; this.tone.uCoat.value = on && this.wrap ? 1 : 0; return this;
   }
+  /* Two canvas bags over his back, so he can carry his share. */
+  packUp(on = true) {
+    if (!this.bags && on) {
+      const N = this.plan.bones.chest, k = new Kit(81), olive = 0x6a6d4c, strap = 0x43352a, tan = 0x9a8258, soft = c => Math.sign(c) * Math.pow(Math.abs(c), .55), cy = .462;
+      const band = (z, r, a0, a1, w, color) => k.sheet(18, 1, (u, v) => { const a = lerp(a0, a1, u); return [Math.sin(a) * r, cy + Math.cos(a) * r * 1.04, z + (v - .5) * w]; }, color, { kind: 'canvas', vary: 0, size: [2, .2] });
+      const bag = (x, y, z, w, h, l, color) => k.sheet(18, 11, (u, v) => { const a = u * TAU, b = (v - .5) * Math.PI, c = soft(Math.cos(b)); return [x + c * soft(Math.cos(a)) * w / 2 * (1 - .18 * v), y + soft(Math.sin(b)) * h / 2, z + c * soft(Math.sin(a)) * l / 2]; }, color, { kind: 'canvas', vary: 0, size: [2, 1], tint: (u, v) => .74 + .30 * v + .10 * noise(u * 9, v * 5) });
+      k.sheet(16, 6, (u, v) => { const a = lerp(-1.25, 1.25, u), r = .166 + .004 * Math.sin(v * Math.PI); return [Math.sin(a) * r, cy + Math.cos(a) * r * 1.05, lerp(-.085, .125, v)]; }, 0x7a4130, { kind: 'canvas', vary: 0, size: [2, 1], tint: (u, v) => (Math.abs(v - .5) > .36 ? 1.5 : .95) });
+      band(.080, .169, -Math.PI, Math.PI, .026, strap); band(-.045, .167, -Math.PI, Math.PI, .026, strap);
+      for (const s of [1, -1]) { bag(s * .197, .432, .020, .078, .165, .215, olive); k.sheet(8, 8, (u, v) => { const t = v * 1.0, z = .020 + (u - .5) * .222; return t < .45 ? [s * lerp(.158, .230, t / .45), .520 + .006 * Math.sin(u * Math.PI) - .006 * t, z] : [s * (.236 + .005 * Math.sin(u * 9)), lerp(.516, .425, (t - .45) / .55) - .012 * Math.sin(u * Math.PI), z]; }, tan, { kind: 'canvas', vary: 0, size: [1, 1], tint: (u, v) => .82 + .25 * noise(u * 4, v * 4 + s) }); k.box(.010, .115, .020, strap, s * .243, .440, .055, 0, 0, 0, { kind: 'canvas' }); k.box(.010, .115, .020, strap, s * .243, .440, -.020, 0, 0, 0, { kind: 'canvas' }); k.box(.012, .018, .026, 0x8d8a84, s * .247, .432, .055, 0, 0, 0, { kind: 'rust', worn: .2 }); k.box(.012, .018, .026, 0x8d8a84, s * .247, .432, -.020, 0, 0, 0, { kind: 'rust', worn: .2 }); }
+      const m = this.bags = new THREE.Mesh(k.shape(), plainMat({ twoSided: 1, snow: .2 })); m.position.set(-N[1], -N[2], -N[3]); m.castShadow = m.receiveShadow = true; this.bone.chest.add(m);
+    }
+    if (this.bags) this.bags.visible = on; return this;
+  }
   update(dt) {
     super.update(dt);
     this.blinkAt -= dt; if (this.blinkAt < -.13) this.blinkAt = rand(1.4, 5); const g = this.glance; g.t -= dt; if (g.t < 0) { g.t = rand(.5, 2.6); g.tx = rand(-.16, .16); g.ty = rand(-.08, .08); } g.x += (g.tx - g.x) * ease(22, dt); g.y += (g.ty - g.y) * ease(22, dt);

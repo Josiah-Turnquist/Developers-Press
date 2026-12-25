@@ -145,10 +145,15 @@ const Sound = {
   gulp() { if (!this.ctx) return; const o = this.spot(null, 0, .4, .03), t = this.t; for (let i = 0; i < 3; i++) this.tone(o, t + i * .24, { pitch: [[0, 230], [.05, 150], [.12, 330]], loud: [[.02, .4], [.08, .3], [.14, 0]] }); },
   good() { if (!this.ctx) return; const t = this.t; [67, 74, 79].forEach((m, i) => Music.pluck(m, t + i * .09, .32, this.main)); },
 
+  /* Thunder, somewhere behind the mountains. */
+  thunder() { if (!this.ctx) return; const o = this.spot(null, 0, .75, .3), t = this.t; for (const [d, f, f2, len, v] of [[0, 170, 70, 1.1, .9], [.35, 110, 55, 2.4, .8], [1.3, 95, 45, 2.8, .55]]) this.hiss(o, t + d + rand(0, .15), { f, f2, len, v, q: .5, in: .12 }); },
+  /* An old radio finding its station. */
+  static_() { if (!this.ctx) return; const o = this.spot(null, 0, .3, .02), t = this.t; this.hiss(o, t, { f: 2400, f2: 1500, len: .7, v: .6, q: .8, in: .05 }); this.tone(o, t + .2, { pitch: [[0, 380], [.25, 1300], [.5, 760]], loud: [[.05, .14], [.4, .1], [.55, 0]] }); },
+
   /* ---- sounds that never stop: wind, river, crickets ---- */
   beds() {
     const c = this.ctx, loop = (type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = rand(.8, 1); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.main); s.start(); return { g, b }; };
-    this.bed = {}; this.bed.wind = loop('bandpass', 420, .7); this.bed.gust = loop('bandpass', 900, 2.2); this.bed.river = loop('lowpass', 780, .3); this.bed.flame = loop('lowpass', 260, .4);
+    this.bed = {}; this.bed.wind = loop('bandpass', 420, .7); this.bed.gust = loop('bandpass', 900, 2.2); this.bed.river = loop('lowpass', 780, .3); this.bed.flame = loop('lowpass', 260, .4); this.bed.rain = loop('highpass', 1500, .3); this.bed.roof = loop('bandpass', 620, .9); this.bed.hum = loop('bandpass', 1900, .8);
     const o = c.createOscillator(), a = c.createGain(), m = c.createOscillator(), w = c.createGain(); o.frequency.value = 4300; m.type = 'square'; m.frequency.value = 17; w.gain.value = .5; a.gain.value = .5; m.connect(w); w.connect(a.gain); this.cricket = c.createGain(); this.cricket.gain.value = 0; o.connect(a); a.connect(this.cricket); this.cricket.connect(this.main); o.start(); m.start();
     this.bird = 3; this.pop = 0; this.chirp = 0;
   },
@@ -157,6 +162,7 @@ const Sound = {
     this.ear.x = cam.x; this.ear.z = cam.z; this.ear.yaw = yaw;
     const n = Sky.now, t = U.uTime.value, now = c.currentTime, set = (p, v) => p.setTargetAtTime(v, now, .25), blow = (n.wind + Sky.storm * 1.2) * (indoors ? .32 : 1), swell = .6 + .4 * Math.sin(t * .37) * Math.sin(t * .23 + 1);
     set(this.bed.wind.g.gain, .05 * blow * swell + Sky.storm * .1 * (indoors ? .4 : 1)); set(this.bed.wind.b.frequency, 330 + 220 * swell + Sky.storm * 160); set(this.bed.gust.g.gain, Sky.storm * .06 * (.5 + .5 * Math.sin(t * .8)) * (indoors ? .4 : 1));
+    const rain = Sky.rain || 0; set(this.bed.rain.g.gain, rain * (indoors ? .022 : .075)); set(this.bed.roof.g.gain, rain * (indoors ? .15 : .02)); set(this.bed.hum.g.gain, this.radio ? .02 : 0); if (indoors && rain > .1) { this.tap = (this.tap || 0) - dt; if (this.tap < 0) { this.tap = rand(.02, .11) / rain; const o = this.spot(null, 0, rand(.03, .11), .06); this.hiss(o, this.t, { f: rand(700, 2100), len: rand(.012, .03), v: .9, q: 2.2, in: .001 }); } }
     const rd = Math.max(0, riverGap(cam.x, cam.z)); set(this.bed.river.g.gain, (n.ice > .6 ? .012 : .19) / (1 + Math.pow(rd / 11, 1.6)));
     let fire = 0; for (const f of FX.fires) fire = Math.max(fire, f.level / (1 + Math.pow(far(cam.x, cam.z, f.x, f.z) / 5, 2)));
     set(this.bed.flame.g.gain, fire * .2); this.pop -= dt * (.5 + fire); if (this.pop < 0 && fire > .06) { this.pop = rand(.05, .5); const o = this.spot(null, 0, .16 * fire, .05); this.hiss(o, this.t, { f: rand(1200, 4200), len: rand(.012, .05), v: .9, q: 1.5, in: .001 }); }

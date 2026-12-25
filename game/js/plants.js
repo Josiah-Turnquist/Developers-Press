@@ -24,12 +24,6 @@ class Sprout {
     const u0 = (cell % 2) * .5 + .004, v0 = (cell >> 1) * .5 + .003, id = []; for (const [s, t] of [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]]) { const x = p[0] + side[0] * s * wide + dir[0] * t * tall, y = p[1] + side[1] * s * wide + dir[1] * t * tall, z = p[2] + side[2] * s * wide + dir[2] * t * tall; id.push(this.dot(x, y, z, x - mid[0], (y - mid[1]) * .8 + .5, z - mid[2], u0 + (s + .5) * .492, v0 + t * .490, 1, open * lerp(.62, 1, t), sway * t)); }
     this.i.push(id[0], id[1], id[2], id[0], id[2], id[3]); return this;
   }
-  /* One cut pine branch: two halves of the needle picture, folded a little along the stem. */
-  bough(p, dir, side, len, wide, half, open = 1) {
-    const n = 2, up = new V3(...side).cross(new V3(...dir)).normalize(); if (up.y < 0) up.negate(); const at = (t, w, d) => [p[0] + dir[0] * len * t + side[0] * w + up.x * d, p[1] + dir[1] * len * t + side[1] * w + up.y * d - t * t * .02, p[2] + dir[2] * len * t + side[2] * w + up.z * d];
-    for (const s of [0, 1]) { const q = s ? -1 : 1, rows = []; for (let k = 0; k <= n; k++) { const t = k / n; rows.push([this.dot(...at(t, 0, .02), up.x, up.y, up.z, lerp(.012, .992, t), half[s] + .003, 1, open, .3 * t), this.dot(...at(t, q * wide, -.03), up.x + side[0] * q * .5, up.y, up.z + side[2] * q * .5, lerp(.012, .992, t), half[s] + .468, 1, open, .5 * t)]); } for (let k = 0; k < n; k++) { const [a, b] = rows[k], [d, c] = rows[k + 1]; if (s) this.i.push(a, c, b, a, d, c); else this.i.push(a, b, c, a, c, d); } }
-    return this;
-  }
   /* Snow that collects around the foot of a tree. */
   mound(r, h) { const n = 9, c = this.dot(0, h, 0, 0, 1, 0, 0, 0, 2, 1, 0), A = [], B = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU, q = 1 + .16 * Math.sin(a * 2 + 1) + .08 * Math.sin(a * 5); A.push(this.dot(Math.cos(a) * r * .55 * q, h * .72, Math.sin(a) * r * .55 * q, Math.cos(a) * .4, 1, Math.sin(a) * .4, 0, 0, 2, 1, 0)); B.push(this.dot(Math.cos(a) * r * q, -.34, Math.sin(a) * r * q, Math.cos(a) * .7, 1, Math.sin(a) * .7, 0, 0, 2, 1, 0)); } for (let i = 0; i < n; i++) this.i.push(c, A[i + 1], A[i], A[i], A[i + 1], B[i + 1], A[i], B[i + 1], B[i]); return this; }
   done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.a, 3)); g.setIndex(this.i); return g; }

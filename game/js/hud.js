@@ -150,7 +150,7 @@ const Hud = {
       if (P.key !== key && Booth.kept[key]) { P.key = key; const x = P.pic.getContext('2d'); x.clearRect(0, 0, 240, 240); x.drawImage(Booth.kept[key], 0, 0, 240, 240); } const ice = (1 - part(8, 42, n.warm)).toFixed(2); if (P.ice !== ice) { P.ice = ice; P.rime.style.opacity = ice; } P.e.classList.toggle('faint', n.health < 20); if (P.name.textContent !== name) { P.name.textContent = name; P.name.style.fontSize = name.length > 8 ? Math.max(.6, 8 / name.length) * 1.75 + 'rem' : ''; } if (P.mood.textContent !== word) { P.mood.textContent = word; P.mood.hidden = !word; }
       const me = (Game.as === 'dog') === (id === 'n-dog'); if (P.me !== me) { P.me = me; P.e.classList.toggle('me', me); }
     };
-    set('n-man', man, man && Booth.man(), 'Me', ''); set('n-dog', dog, dog && Booth.dog() + (this.FACE[mood] || 'calm'), Game.dogInfo.name === 'the pup' ? 'Pup' : Game.dogInfo.name, this.TELL.includes(mood) ? mood : '');
+    set('n-man', man, man && Booth.man(), 'Me', Needs.sick > 0 ? 'Sick' : Needs.wet > .5 ? 'Soaked' : ''); set('n-dog', dog, dog && Booth.dog() + (this.FACE[mood] || 'calm'), Game.dogInfo.name === 'the pup' ? 'Pup' : Game.dogInfo.name, this.TELL.includes(mood) ? mood : '');
     // food, water and wood are always there. The rest shows up when it changes and goes back in the pack after a bit
     for (const k in this.chips) { const c = this.chips[k], v = Needs.withMan ? Pack[k] : 0; if (c.v !== v) { c.v = v; c.n.textContent = v || ''; c.e.setAttribute('aria-label', `${v} ${Pack.NAMES[k]}`); c.till = Math.max(c.till, G.time + 7); } const on = v > 0 && (k === 'wood' || k === 'food' || k === 'water' || G.time < c.till) || !!c.e.querySelector('em'); if (c.e.hidden === on) c.e.hidden = !on; }
   },
@@ -186,9 +186,12 @@ const Hud = {
     box.hidden = false; this.asking = q; Game.free(true); set.firstChild.focus({ preventScroll: true }); return q;
   },
 
-  /* ---- something somebody wrote down. paper: pad, note, receipt, napkin or post. Read .done later. ---- */
-  found(paper, text) {
-    const box = $('found'), q = { done: false }, shut = () => { if (q.done) return; q.done = true; box.hidden = true; box.textContent = ''; this.reading = null; Input.clear(); Game.free(false); }; box.textContent = ''; box.append(el('div', 'paper ' + paper, this.fill(text)), strip({ text: 'Put it back', icon: 'back', fn: shut })); box.hidden = false; this.reading = q; q.shut = shut; Sound.start(); Sound.paper(); Game.free(true); box.lastChild.focus({ preventScroll: true }); return q;
+  /* A piece of paper with words on it. A line that starts with | was printed, the rest is handwriting. */
+  paper(kind, text) { const p = el('div', 'paper ' + kind); this.fill(text).split('\n').forEach((t, i) => { if (i) p.append('\n'); p.append(t[0] !== '|' ? t : t.includes('\t') ? el('span', 'print row', ...t.slice(1).split('\t').map(q => el('span', '', q))) : el('span', 'print', t.slice(1))); }); return p; },
+  /* ---- something somebody wrote down. paper: pad, note, receipt, napkin or post. Read .done later.
+     o: text and icon on the strip below it, and what happens after it is put away. ---- */
+  found(paper, text, o = {}) {
+    const box = $('found'), q = { done: false }, shut = () => { if (q.done) return; q.done = true; box.hidden = true; box.textContent = ''; this.reading = null; Input.clear(); Game.free(false); if (o.after) o.after(); }; box.textContent = ''; box.append(this.paper(paper, text), strip({ text: o.text || 'Put it back', icon: o.icon || 'back', fn: shut })); box.hidden = false; this.reading = q; q.shut = shut; Sound.start(); Sound.paper(); Game.free(true); box.lastChild.focus({ preventScroll: true }); return q;
   },
 };
 window.Hud = Hud;

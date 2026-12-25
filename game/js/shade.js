@@ -9,7 +9,7 @@ const U = {
   uSunGlow: { value: new THREE.Color(0, 0, 0) },
   uMist: { value: 0 }, uMistTop: { value: 6 },
   uDogEyes: { value: 0 },
-  uSnow: { value: 0 },
+  uSnow: { value: 0 }, uWet: { value: 0 },                                // snow on the ground, and how wet the rain has made it
   uWind: { value: .5 },
   uGrassA: { value: linear(0x7fa04a) }, uGrassB: { value: linear(0x5f8a3c) }, uDirt: { value: linear(0x8a6b4a) },
   uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) }, uRoom: { value: new THREE.Vector3(1e6, 0, 0) }, uRoomSize: { value: new THREE.Vector4(1, 1, 1, 0) }, uRoomDoor: { value: new THREE.Vector4(0, 0, .4, 0) }, uRoomWin: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -153,7 +153,7 @@ function paint(mat, o) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     const after = (src, tag, add) => src.replace(`#include <${tag}>`, `#include <${tag}>\n${add}`);
     v = after(v, 'common', `uniform float uTime, uWind; varying vec3 vGround;\n${GLSL_NOISE}\n${o.vHead || ''}`);
-    f = '#define IN_VALLEY\n' + after(f, 'common', `uniform float uTime, uSnow; uniform vec3 uSnowTint, uRoom; uniform vec4 uRoomSize, uRoomDoor, uRoomWin; varying vec3 vGround;\n${GLSL_NOISE}\n${GLSL_FILM}\n${o.fHead || ''}`);
+    f = '#define IN_VALLEY\n' + after(f, 'common', `uniform float uTime, uSnow, uWet; uniform vec3 uSnowTint, uRoom; uniform vec4 uRoomSize, uRoomDoor, uRoomWin; varying vec3 vGround;\n${GLSL_NOISE}\n${GLSL_FILM}\n${o.fHead || ''}`);
     if (o.vNormal) v = after(v, 'beginnormal_vertex', o.vNormal);
     if (o.vPlace) v = after(v, 'begin_vertex', o.vPlace);
     if (o.vColor) v = after(v, 'color_vertex', o.vColor);

@@ -90,5 +90,7 @@ const Bus = {
   },
   /* The words for the pad and for the spot itself. */
   words(k) { const [name, , cost] = this.WORK[k]; return `${name}: ${Pack.words(cost)}`; },
-  fix(k) { this.set({ ...this.fixed, [k]: 1 }); const p = this.at(...this.WORK[k][4]); Man.act(1.1, k === 'bed' ? 'kneel' : '', 'reach'); (k === 'stove' ? Sound.clunk : k === 'radio' ? Sound.click : Sound.cloth).call(Sound, p.x, p.z); FX.dust(p.x, p.y + 1, p.z, 5, false); if (Dog.b && gap(Dog.b, Man.b) < 6) Dog.happy = Math.max(Dog.happy, .6); if (this.onFix) this.onFix(k); },
+  fix(k) { this.set({ ...this.fixed, [k]: 1 }); const p = this.at(...this.WORK[k][4]); Man.act(1.1, k === 'bed' ? 'kneel' : '', 'reach'); (k === 'stove' ? Sound.clunk : k === 'radio' ? Sound.click : Sound.cloth).call(Sound, p.x, p.z); if (k === 'stove') this.light(0); FX.dust(p.x, p.y + 1, p.z, 5, false); if (Dog.b && gap(Dog.b, Man.b) < 6) Dog.happy = Math.max(Dog.happy, .6); if (this.onFix) this.onFix(k); },
+  /* The stove is a fire like any other, but it burns slowly. fuel: hours. */
+  fire: null, light(fuel) { const H = this.room.hearth; if (Wild.on) this.fire = Wild.addFire(H.x, H.z, { y: H.y, fuel, den: true, ring: false, logs: false, size: .3, power: .5, smoky: false, smoke: this.room.smoke }); return this.fire; },
 };
