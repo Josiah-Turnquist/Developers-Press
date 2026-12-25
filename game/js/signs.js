@@ -31,6 +31,7 @@ const Signs = {
     bus: { w: 2.3, h: .34, px: 170, draw: 'busname', rows: ['MERCER SCHOOLS'], paint: [] },
     pay: { w: 1.6, h: .86, px: 160, draw: 'plywood', rows: [], paint: [['PAY THE MAN', .5, .33, .31, 'black', -.02], ['IN THE CHAIR', .5, .72, .31, 'red', .02]] },
     toll: { w: 2.3, h: 1.25, px: 150, draw: 'plywood', rows: [], paint: [['TOLL ROAD', .5, .34, .42, 'black', -.02], ['FOOD OR FUEL', .5, .72, .34, 'red', .02]] },
+    keep: { w: 1.15, h: .72, px: 160, draw: 'plywood', rows: [], paint: [['WRONG WAY', .5, .34, .27, 'black', -.02], ['TURN AROUND', .5, .72, .24, 'red', .02]] },
   },
   COLOR: { red: '#a8231a', white: '#e9e4d6', black: '#15130f' },
 

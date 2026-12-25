@@ -56,8 +56,8 @@ const Story = {
   /* Turn on staying alive for this scene. What you carry goes along from scene to scene.
      o: air (how cold it is), withDog, man, dog, pack (the least you start with), exact (start with just that) */
   live(o = {}) {
-    const k = o.exact ? {} : this.kit || {}, least = (have, min) => { const r = { ...min }; for (const q in have || {}) r[q] = typeof have[q] === 'number' ? Math.max(have[q], (min || {})[q] || 0) : have[q] || (min || {})[q]; return r; };
-    Needs.start({ ...o, man: least(k.man, o.man || { health: 80, warm: 70, food: 55 }), dog: least(k.dog, o.dog || { health: 80, warm: 80, food: 55 }), pack: least(k.pack, o.pack || {}) }); if (Dog.b && !Dog.pup) { Dog.b.dressUp(Pack.dogCoat); Dog.b.packUp(Pack.bags); }
+    const k = o.exact ? {} : this.kit || {}, wet = q => (q ? { water: 62 } : {}), least = (have, min) => { const r = { ...min }; for (const q in have || {}) r[q] = typeof have[q] === 'number' ? Math.max(have[q], (min || {})[q] || 0) : have[q] || (min || {})[q]; return r; };
+    Needs.start({ ...o, man: least(k.man, { ...wet(k.man), ...(o.man || { health: 80, warm: 70, food: 55 }) }), dog: least(k.dog, { ...wet(k.dog), ...(o.dog || { health: 80, warm: 80, food: 55 }) }), pack: least(k.pack, o.pack || {}) }); if (Dog.b && !Dog.pup) { Dog.b.dressUp(Pack.dogCoat); Dog.b.packUp(Pack.bags); }
   },
   /* Something going on beside the main story, such as falling asleep. */
   side(gen) { this.sides.push({ gen, until: 0 }); },
@@ -115,10 +115,20 @@ const Story = {
     yield dt => { t -= dt; if (t <= 0) { t = .4; Hud.goal(text, `${Math.min(Pack[what], n)} of ${n}${o.small ? '. ' + o.small : ''}`); const s = o.mark === false ? null : this.nearest(type); Hud.mark(s ? { x: s.x, z: s.z, r: 1, up: .8 } : null); } return Pack[what] >= n || (o.or && o.or()); };
     Hud.mark(null); this.hint = null; Sound.good();
   },
+  /* Go through these places, nearest first, until nothing is left in them. */
+  *search(text, small, ids, or = () => false) {
+    const L = Scav.spots.filter(s => ids.includes(s.id)), next = () => L.filter(s => s.back <= Spots.day).sort((a, b) => far(a.x, a.z, Man.x, Man.z) - far(b.x, b.z, Man.x, Man.z))[0]; let t = 0; this.hint = { to: next, press: 'use', hold: true };
+    yield dt => { t -= dt; if (t <= 0) { t = .3; const s = next(), n = L.filter(q => q.back > Spots.day).length; if (s) { Hud.goal(text, `${n} of ${L.length}. ${small}`); Hud.mark({ x: s.x, z: s.z, r: 1.2, up: 1.5 }); } } return !next() || or(); }; Hud.mark(null); this.hint = null;
+  },
   /* Wait until the player picks something on the camp page. name: one button, or a list where any will do. */
   *camp(name, text, small = '', o = {}) {
-    const L = [].concat(name), sum = () => L.reduce((a, k) => a + (Camp.count[k] || 0), 0), was = sum(), f = o.fire && Wild.fires[0]; Camp.want = L[0]; Camp.wants = L; this.goal(text, f ? { x: f.x, z: f.z, r: 1.5, up: .9 } : o.spot || null, small); Hud.want = 'pack';
-    this.hint = { camp: L, to: f || o.at || null }; yield () => sum() > was || (o.or && o.or()); Camp.want = ''; Camp.wants = []; Hud.want = ''; this.hint = null; Hud.mark(null);
+    const L = [].concat(name), sum = () => L.reduce((a, k) => a + (Camp.count[k] || 0), 0), was = sum(), f = o.fire && Wild.fires[0], ask = () => { this.goal(text, f ? { x: f.x, z: f.z, r: 1.5, up: .9 } : o.spot || null, small); Hud.want = 'pack'; this.hint = { camp: L, to: f || o.at || null }; }; Camp.want = L[0]; Camp.wants = L; ask();
+    // a fire with no wood for it: get some first
+    let short = false, t = 0; const need = () => (!f || f.free ? 0 : f.on ? (L.includes('Put wood on the fire') && L.length < 3 ? 1 : 0) : L.includes('Light the fire') ? 2 : 0);
+    yield dt => {
+      const n = need(), now = n > 0 && Pack.wood < n; if (now !== short) { short = now; t = 0; if (!now) ask(); else { Hud.want = ''; this.hint = { to: () => this.nearest(['stick', 'log']), press: 'use', hold: true }; } }
+      if (short && (t -= dt) <= 0) { t = .4; const s = this.nearest(['stick', 'log']); Hud.goal('Get wood for the fire', `${Pack.wood} of ${n}`); Hud.mark(s ? { x: s.x, z: s.z, r: 1, up: .8 } : null); } return sum() > was || (o.or && o.or());
+    }; Camp.want = ''; Camp.wants = []; Hud.want = ''; this.hint = null; Hud.mark(null);
   },
   /* Wait until he has been held or petted for a while. */
   *hold(secs, text, small = 'Hold G next to {him}', o = {}) { let t = 0; this.goal(text, null, small); Hud.want = 'pet'; this.hint = { to: () => Dog.b, press: 'pet', hold: true }; yield dt => { if (G.time - Dog.heldAt < .2) t += dt; if (o.each) o.each(dt, t); return t >= secs || (o.or && o.or()); }; Hud.want = ''; this.hint = null; },

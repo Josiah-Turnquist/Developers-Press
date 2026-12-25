@@ -147,12 +147,12 @@ CHAPTERS.push({
       },
       *run(S) {
         const c = 'Split the firewood', D = Dog.b, y = groundY(.9, 254.7), spot = () => new V3(.9, y + .4, 254.7);
-        S.note('Winter runs seven months up here. The other five, you get ready for it.', .8); S.note('This was the first snow. We were almost ready.', .5); yield* splitLog(S, c, '0 of 2'); yield .5; S.note('{n} used to run off with the kindling. Now {he} lies there and counts it.', .4); yield* splitLog(S, c, '1 of 2'); Man.stop(); yield 1;
+        S.note('Nobody ever did come to fix the power. After twenty years you quit listening for the truck.', .8); S.note('This was the first snow. We were almost ready.', .5); yield* splitLog(S, c, '0 of 2'); yield .5; S.note('{n} used to run off with the kindling. Now {he} lies there and counts it.', .4); yield* splitLog(S, c, '1 of 2'); Man.stop(); yield 1;
         Dog.set('task', { x: 1.5, z: 251.6, stop: .4, speed: 1.7, ears: 1, face: { x: .9, z: 254.7 }, look: spot, then: () => Dog.bark(.9) }); S.goal(''); S.hint = { wait: true }; let t = 0; yield dt => { t += dt; return Dog.there || t > 7; }; Hud.hear(D.x, D.z); S.note('{n} barked at the porch. {He} does not waste a bark these days.', .3);
         yield* S.reach('See what is on the porch', { x: .9, z: 253.8 }, 1.7); yield* S.use('Look in the box', { x: .9, z: 254.7 }, { goal: 'Look in the box', up: .9 });
         S.freeze(); S.goal(''); FX.story.line([[.6, 254.2], [.2, 252.6], [-.4, 250.6], [-1.6, 248], [-3.6, 245.6], [-6.4, 243.4], [-9.6, 241.4], [-13, 239]], 1, .23);
         yield* S.cut(() => { Man.put(1.9, 253.9, -.9); Man.pose('kneel', 'easy'); Man.b.snap(); Man.busy = 99; Dog.put(-.7, 253.75, 1.1); Dog.set('task', { pose: '', face: { x: .9, z: 254.7 }, look: spot }); S.shot({ pos: [.35, y + 1.1, 251.5], pos2: [.4, y + 1, 251.9], look: [.55, y + .42, 254.6], secs: 12, fov: 46 }); }, .5);
-        yield* S.tell('A box on my porch. This time it was empty.', "The note said, 'Smallest of seven. You did all right with the last one.'", 'One corner was chewed clean through.');
+        yield* S.tell('A box on my porch. This time it was empty.', "The note said, 'Smallest of seven. You did all right with the last one. R.'", 'Ten years I had been reading her notes in that ice box. She never said a word about the first box.', 'One corner of this one was chewed clean through.');
         yield* S.cut(() => { Sky.look('firstSnow', 'dusk', 0, { snow: .92, falling: .7 }); const g = groundY(.3, 252); S.shot({ pos: [.62, g + .5, 253.3], pos2: [.35, g + .42, 252.3], look: [-.72, g + .04, 249.9], look2: [-1.4, g + .06, 248.4], secs: 9, fov: 36 }); }, .6); Sound.gust(.5); yield* S.tell('Small tracks went off the porch and out toward the hill.', 'And it was getting dark.');
       },
     },
@@ -215,8 +215,8 @@ CHAPTERS.push({
         }
         S.less('call'); S.goal(''); yield* S.say('{n} came. {He} always does. She watched {him} do it, and then she came too.'); S.freeze();
         yield* S.cut(() => { Needs.stop(); const y = groundY(1, 249.4); Man.put(.4, 249.6, Math.PI); Man.pose('sit', 'knees'); m.snap(); Man.busy = 99; Dog.put(1.3, 249.5, Math.PI); Dog.set('task', { pose: 'lie' }); D.setPose('lie'); Little.held = true; L.dangle = 0; L.x = 1.72; L.z = 249.3; L.yaw = Math.PI + .7; L.setPose('sleep'); S.shot({ pos: [3.5, y + .85, 245.9], pos2: [3, y + 1, 246.3], look: [.9, y + .5, 249.6], secs: 14, fov: 38 }); }, 1);
-        yield* S.tell('{n} is slower now. So am I. {He} still gets up before me, and {he} still wants {his} share.', 'And {he} is not done. {He} has a pup to train.'); const e = groundY(1, 249); S.shot({ pos: [.35, e + 1.3, 252.6], pos2: [.12, e + 1.55, 256.15], look: [.8, e + .8, 249.4], look2: [.72, e + 1.45, 249.4], secs: 9.5, fov: 46, sharp: true });
-        yield* S.tell('Winter runs seven months up here. We had the wood in.', 'I told her one night.'); yield 1.4;
+        yield* S.tell('{n} is slower now. So am I. {He} still gets up before me, and {he} still wants {his} share.', 'And {he} is not done. {He} has a pup to train.', 'Eight tapes. I figured somebody ought to know about {him}.'); const e = groundY(1, 249); S.shot({ pos: [.35, e + 1.3, 252.6], pos2: [.12, e + 1.55, 256.15], look: [.8, e + .8, 249.4], look2: [.72, e + 1.45, 249.4], secs: 9.5, fov: 46, sharp: true });
+        yield* S.tell('Nobody ever came to fix it. We did all right.', 'I told her one night.'); yield 1.4;
       },
     },
   ],

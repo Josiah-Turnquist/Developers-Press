@@ -120,16 +120,11 @@ const Survive = {
   },
 
   /* ---- things to do ---- */
-  /* Go through these places, nearest first. */
-  *search(text, small, ids, or) {
-    const L = Scav.spots.filter(s => ids.includes(s.id)), next = () => L.filter(s => s.back <= Spots.day).sort((a, b) => far(a.x, a.z, Man.x, Man.z) - far(b.x, b.z, Man.x, Man.z))[0]; let t = 0; Story.hint = { to: next, press: 'use', hold: true };
-    yield dt => { t -= dt; if (t <= 0) { t = .3; const s = next(), n = L.filter(q => q.back > Spots.day).length; if (s) { Hud.goal(text, `${n} of ${L.length}. ${small}`); Hud.mark({ x: s.x, z: s.z, r: 1.2, up: 1.5 }); } } return !next() || or(); }; Hud.mark(null); Story.hint = null;
-  },
   /* The first day shows you how it goes. Nothing in it has to be done, and dark ends it. */
   *first() {
     const S = Story, late = () => Clock.day > 1 || Clock.h > 17.3, D = Bus.room.door, bus = { x: D.x, z: D.z, r: 2, up: 2 }, seat = Bus.at(-.1, -.9), miss = k => !Bus.fixed[k] && !late();
     S.note('They took the last of our food to let us over that bridge. Good for one day, they said.', .8); S.note('Everything I own is in my pockets. {n} owns a bandana.', .3);
-    yield* this.search('Go through that car', 'Doors, trunk, hood', ['10:cabin', '10:trunk', '10:hood'], late); if (!late()) S.note('Two blankets and some tape. People have started with less.', .5);
+    yield* S.search('Go through that car', 'Doors, trunk, hood', ['10:cabin', '10:trunk', '10:hood'], late); if (!late()) S.note('Two blankets and some tape. People have started with less.', .5);
     if (!Bus.inside && !late()) { S.goal('See about that yellow bus', bus, 'We need somewhere to sleep'); S.hint = { to: seat }; yield () => Bus.inside || late(); } if (Bus.inside) { S.note('Eleven years, and it still smells like crayons.', .4); }
     if (miss('windows')) yield* S.camp('Cover the windows', 'Cover the broken windows', '2 cloth, 2 tape. Open your pack', { or: () => !miss('windows'), spot: bus, at: seat });
     if (!late()) {      // the pond, seen from the bus
@@ -137,7 +132,7 @@ const Survive = {
       S.goal('Fill the bottles', { x: shore.x, z: shore.z, r: 1.5, up: .8 }, 'There is a pond past those trees'); S.hint = { to: shore, press: 'use', hold: true }; yield () => Pack.dirty > 2 || late(); if (!late()) S.note('It looked clean. It always looks clean.', .4);
     }
     if (!late()) yield* S.gather('wood', 6, 'Get wood', ['stick', 'log'], { small: 'A fallen log gives more than a stick', or: late });
-    if (miss('stove') && !Pack.can(Bus.WORK.stove[2])) { S.note('A bus with no stove is a cold lunch box.', .3); yield* this.search('Find steel for a stove', 'That pickup up the road will do', ['11:cabin', '11:bed', '11:hood'], () => !miss('stove')); }
+    if (miss('stove') && !Pack.can(Bus.WORK.stove[2])) { S.note('A bus with no stove is a cold lunch box.', .3); yield* S.search('Find steel for a stove', 'That pickup up the road will do', ['11:cabin', '11:bed', '11:hood'], () => !miss('stove')); }
     if (miss('stove')) yield* S.camp('Barrel stove', 'Build a stove in the bus', '4 scrap, 1 tape', { or: () => !miss('stove'), spot: bus, at: seat });
     const lit = () => Bus.fire && Bus.fire.on; if (Bus.fixed.stove && !late()) { if (!lit()) yield* S.camp('Light the fire', 'Light the stove', '2 wood', { or: () => lit() || late(), spot: bus, at: seat }); if (!late() && Pack.dirty > 0) yield* S.camp('Boil water', 'Boil the water', 'River water makes you sick', { or: late, spot: bus, at: seat }); if (!late() && Pack.water > 0 && Needs.man.water < 90) yield* S.camp('Drink', 'Drink some of it', '{n} already had {his}', { or: late, spot: bus, at: seat }); if (!late() && Pack.food > 0 && Needs.man.food < 80) yield* S.camp(['Split a meal', 'Eat alone', 'Eat'], 'Eat something', 'A split meal makes {him} trust you', { or: late, spot: bus, at: seat }); if (!late()) S.note('Fire, water, and a door that shuts. That is most of it.', .5); }
     if (Clock.day < 2 && Clock.h < 16.9) { S.goal('The rest of the day is ours', null, 'Find food. Be back before dark'); S.hint = { find: 'food' }; yield () => Clock.day > 1 || Clock.h > 16.9; }
