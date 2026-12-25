@@ -101,7 +101,7 @@ function thinHair(m, share) { share = clamp(share, .02, 1); const g = m.geometry
 
 /* Make cloth follow the body: every point of it moves with the nearest spot of skin. */
 function stickTo(geo, skin, mat, body) {
-  const P = geo.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), Q = skin.position;
-  for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let best = 0, d = 1e9; for (let v = 0; v < skin.count; v++) { if (skin.part[v] > 2) continue; const a = Q[v * 3] - x, b = Q[v * 3 + 1] - y, c = Q[v * 3 + 2] - z, e = a * a + b * b + c * c; if (e < d) { d = e; best = v; } } for (let j = 0; j < 4; j++) { si[i * 4 + j] = skin.skinIndex[best * 4 + j]; sw[i * 4 + j] = skin.skinWeight[best * 4 + j]; } }
+  const P = geo.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), near = skin.nearBody || (skin.nearBody = nearestOn(skin, 1, v => skin.part[v] <= 2));
+  for (let i = 0; i < n; i++) { const best = near(P.getX(i), P.getY(i), P.getZ(i)); for (let j = 0; j < 4; j++) { si[i * 4 + j] = skin.skinIndex[best * 4 + j]; sw[i * 4 + j] = skin.skinWeight[best * 4 + j]; } }
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.bind(body.skeleton, body.bindMatrix); return m;
 }

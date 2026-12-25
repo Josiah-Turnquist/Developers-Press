@@ -11,6 +11,17 @@
                    cut:true   scoops clay away instead of adding it (eye sockets, nostrils),
                    part       a number that colors can use. */
 
+/* Finds the point of a skin that is nearest to a spot. The points are sorted into small boxes first, so only a few have to be looked at.
+   use(v): which points count. */
+function nearestOn(skin, step = 1, use = null) {
+  const Q = skin.position, size = .045, boxes = new Map(), box = n => Math.floor(n / size) + 2048, key = (a, b, c) => (a * 4096 + b) * 4096 + c, all = [];
+  for (let v = 0; v < skin.count; v += step) { if (use && !use(v)) continue; all.push(v); const k = key(box(Q[v * 3]), box(Q[v * 3 + 1]), box(Q[v * 3 + 2])), l = boxes.get(k); if (l) l.push(v); else boxes.set(k, [v]); }
+  return (x, y, z) => {
+    let best = -1, d = 1e9; const look = l => { for (const v of l) { const a = Q[v * 3] - x, b = Q[v * 3 + 1] - y, c = Q[v * 3 + 2] - z, e = a * a + b * b + c * c; if (e < d || (e === d && v < best)) { d = e; best = v; } } }, A = box(x), B = box(y), C = box(z);
+    for (let r = 0; r < 7; r++) { if (best >= 0 && (r - 1) * size > Math.sqrt(d)) return best; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) { if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) !== r) continue; const l = boxes.get(key(A + i, B + j, C + k)); if (l) look(l); } }
+    look(all); return Math.max(0, best);
+  };
+}
 function rodGap(px, py, pz, B) {
   px -= B.ax; py -= B.ay; pz -= B.az;
   if (B.thin) { const d = (px * B.tx + py * B.ty + pz * B.tz) * B.ts; px += B.tx * d; py += B.ty * d; pz += B.tz * d; }

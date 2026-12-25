@@ -111,6 +111,8 @@ const Lens = {
     this.w = w; this.h = h; this.half = [half(w), half(h)]; this.mCorner.defines.TAPS = D.corner || 1; this.mCorner.needsUpdate = true;
     const d = this.mLast.defines; for (const k of ['CORNER', 'RAYS']) delete d[k]; if (D.corner) d.CORNER = 1; if (D.rays) d.RAYS = 1; this.mLast.needsUpdate = true;
   },
+  /* Hand the drawing recipes to the graphics card early, so it can get them ready while other things are being built. */
+  warm() { const r = G.renderer; for (const m of [this.mCorner, this.mSmooth, this.mBright, this.mDown, this.mUp, this.mSky, this.mRays, this.mSoft, this.mLast]) { this.sheet.material = m; r.setRenderTarget(m === this.mLast ? null : this.main); r.compile(this.sheet, this.eye); } r.setRenderTarget(this.main); r.compile(G.scene, G.camera); r.setRenderTarget(null); },
   pass(mat, to) { this.sheet.material = mat; G.renderer.setRenderTarget(to); G.renderer.render(this.sheet, this.eye); },
 
   /* How the picture should be colored right now. Comes from the hour of the day. */

@@ -54,8 +54,8 @@ class Cloth {
 function onBone(s, id) { s.skinIndex = new Uint16Array(s.count * 4); s.skinWeight = new Float32Array(s.count * 4); for (let v = 0; v < s.count; v++) { s.skinIndex[v * 4] = id; s.skinWeight[v * 4] = 1; } return s; }
 /* Points of a sleeve are left out unless arms is true, so a belt does not stick to a passing arm. */
 function onSkin(s, skin, step = 2, arms = false) {
-  s.skinIndex = new Uint16Array(s.count * 4); s.skinWeight = new Float32Array(s.count * 4); const Q = skin.position, P = s.position;
-  for (let i = 0; i < s.count; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let best = 0, d = 1e9; for (let v = 0; v < skin.count; v += step) { if (!arms && skin.uv && skin.uv[v * 2] > .3) continue; const a = Q[v * 3] - x, b = Q[v * 3 + 1] - y, c = Q[v * 3 + 2] - z, e = a * a + b * b + c * c; if (e < d) { d = e; best = v; } } for (let j = 0; j < 4; j++) { s.skinIndex[i * 4 + j] = skin.skinIndex[best * 4 + j]; s.skinWeight[i * 4 + j] = skin.skinWeight[best * 4 + j]; } }
+  s.skinIndex = new Uint16Array(s.count * 4); s.skinWeight = new Float32Array(s.count * 4); const P = s.position, near = nearestOn(skin, step, !arms && skin.uv ? v => skin.uv[v * 2] <= .3 : null);
+  for (let i = 0; i < s.count; i++) { const best = near(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); for (let j = 0; j < 4; j++) { s.skinIndex[i * 4 + j] = skin.skinIndex[best * 4 + j]; s.skinWeight[i * 4 + j] = skin.skinWeight[best * 4 + j]; } }
   return s;
 }
 /* Color a modeled piece and say what it is made of. color: a number, or a function (out, x, y, z, nx, ny, nz, part). */

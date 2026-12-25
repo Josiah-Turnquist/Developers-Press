@@ -8,7 +8,9 @@ const solidMat = () => plainMat({ snow: 1 }), thinMat = () => plainMat({ snow: 1
 const windowMat = paint(new THREE.MeshLambertMaterial({ color: 0x28323c, emissive: 0xffa94d, emissiveIntensity: 0 }), { key: 'window', vHead: 'varying vec2 vPane;', vPlace: 'vPane = uv;', fHead: 'varying vec2 vPane; uniform vec3 uWaterSky;', fNormal: `
   { vec2 e = min(vPane, 1.-vPane); float edge = min(e.x, e.y), n = softNoise(vPane*17.)*.6+softNoise(vPane*43.)*.4, frost = smoothstep(.20,.0,edge-.10*n)*smoothstep(.3,.9,uSnow)*(.45+.55*n);
     float f = pow(1.-max(dot(normalize(normal), normalize(vViewPosition)),0.), 3.), warm = max(emissive.r, max(emissive.g, emissive.b)); diffuseColor.rgb = mix(vec3(.016,.020,.024), vec3(.72,.80,.88), frost);
-    totalEmissiveRadiance *= (.42+.85*smoothstep(.0,.75,1.-length((vPane-vec2(.5,.62))*vec2(1.1,1.3))))*(1.-.5*frost); totalEmissiveRadiance += uWaterSky*(.10+.55*f+.10*softNoise(vPane*vec2(2.,5.)+vGround.x))*(1.-frost)*(1.-min(warm*.6,.9)); }` });
+    totalEmissiveRadiance *= (.42+.85*smoothstep(.0,.75,1.-length((vPane-vec2(.5,.62))*vec2(1.1,1.3))))*(1.-.5*frost); totalEmissiveRadiance += uWaterSky*(.10+.55*f+.10*softNoise(vPane*vec2(2.,5.)+vGround.x))*(1.-frost)*(1.-min(warm*.6,.9));
+    // from inside the old cabin you look out at the sky, not at lamp light
+    vec3 rp = vGround-uRoom; if (abs(rp.x) < 3.7 && abs(rp.z) < 3. && abs(rp.y-1.5) < 2.5 && (cameraPosition.z-vGround.z)*rp.z < 0.) totalEmissiveRadiance = uWaterSky*(.75+.5*vPane.y)*mix(1., .55, frost); }` });
 
 /* A wall of stacked logs from a to b (seen from above). holes: doors and windows as [from, to, low, high]. */
 function logWall(k, ax, az, bx, bz, h, holes = [], r = .14) {
@@ -221,7 +223,8 @@ const Build = {
     });
     part_('roof', 0, 0, k => { boards(k, -w - .45, w + .45, h - .24, d + .45, h + rise + .05, -.03, WOOD.gray); boards(k, -w - .45, w + .45, h - .24, -d - .45, h + rise + .05, .03, WOOD.gray); });
     const k = new Kit(91); k.dry = true;
-    for (let i = 0; i < 20; i++) k.box(.31, .08, d * 2, WOOD.plank, -w + .17 + i * .328, -.04, 0, 0, 0, 0, { vary: .24 });
+    for (let i = 0; i < 20; i++) k.box(.31, .08, d * 2, WOOD.plank, -w + .17 + i * .328, -.04, 0, 0, 0, 0, { vary: .24 }); k.box(w * 2, .05, d * 2, 0x1a1410, 0, -.07, 0);   // dark under the boards and a sill under the walls, so no snow shows in the gaps
+    for (const s of [-1, 1]) { k.box(w * 2 + .1, .09, .05, WOOD.dark, 0, 0, s * (d - .03)); k.box(.05, .09, d * 2 + .1, WOOD.dark, s * (w - .03), 0, 0); }
     k.box(1.0, .1, 2.1, WOOD.dark, w - .7, .42, -1.35); for (const z of [-2.35, -.35]) k.box(1.0, .5, .1, WOOD.dark, w - .7, .3, z); k.box(.92, .16, 1.95, 0x7c8a72, w - .7, .52, -1.35, 0, 0, 0, { kind: 'canvas' }); k.box(.94, .09, 1.1, 0xa14a38, w - .7, .6, -.95, 0, 0, 0, { kind: 'canvas' }); k.box(.7, .13, .36, 0xd8cfba, w - .7, .64, -2.1, 0, 0, 0, { kind: 'canvas' });
     k.box(1.1, .07, .7, WOOD.plank, w - .85, .76, 1.45); for (const [x, z] of [[-.45, -.25], [.45, -.25], [-.45, .25], [.45, .25]]) k.box(.07, .74, .07, WOOD.dark, w - .85 + x, .37, 1.45 + z); k.pole([w - 1.7, 0, 1.4], [w - 1.7, .45, 1.4], .2, .17, WOOD.log, 8);
     k.box(1.5, .05, .25, WOOD.plank, -.5, 1.5, -d + .25); for (const x of [-1, -.7, -.35, .05]) k.pole([x, 1.52, -d + .25], [x, 1.7, -d + .25], .065, .065, 0x8d9296, 12, { kind: 'metal' }), k.pole([x, 1.545, -d + .25], [x, 1.675, -d + .25], .0665, .0665, pick([0x8a4234, 0x5f6c57, 0x9c7c3a]), 12, { kind: 'paint', open: 1 });
