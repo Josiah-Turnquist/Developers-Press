@@ -148,6 +148,11 @@ const Maker = {
     i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); Menu.go(0, e.key === 'ArrowDown' ? 1 : -1); } };
   },
   close() { this.open_ = false; $('maker').hidden = true; },
+  /* On a tall window the form covers the lower part. How high to look so his face is in the middle of what is left. other: the answer on a wide window. */
+  aim(eye, other) {
+    const c = $('maker').firstChild; if (innerWidth > innerHeight || $('maker').hidden || !c) return other; const h = Dog.b.bone.head.getWorldPosition(tmpV), d = Math.hypot(h.x - eye[0], h.z - eye[2]), up = Math.atan((1 - 2 * .58 * c.getBoundingClientRect().top / innerHeight) * Math.tan(G.camera.fov * Math.PI / 360));
+    return eye[1] + d * Math.tan(Math.atan2(h.y - eye[1], d) - up);
+  },
 };
 $('pause').onclick = () => { Input.pause(); };
 addEventListener('keydown', e => {
