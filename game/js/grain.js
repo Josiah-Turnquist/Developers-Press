@@ -1,5 +1,5 @@
 'use strict';
-/* Surface patterns, drawn by code once: creases in cloth, weave, leather, bark, planks, rock and snow.
+/* Surface patterns, drawn by code once: creases in cloth, weave, leather, bark, wood, rock and snow.
    Each is a square tile that repeats. Red and green hold the slope, blue the height, alpha a second pattern used for color. */
 
 /* Soft noise that repeats, so tiles fit together. n and m: how many bumps across and up one tile. */
@@ -36,5 +36,31 @@ const TILES = {
     const r = makeRandom(31), N = 22, P = []; for (let i = 0; i < N * N; i++) P.push(.15 + r() * .7, .15 + r() * .7); const n = tileNoise(6, 32), n2 = tileNoise(90, 33), big = tileNoise(5, 34);
     const cell = (u, v) => { const x = u * N, y = v * N, i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const k = (((j + q) % N + N) % N * N + ((i + p) % N + N) % N) * 2, d = Math.hypot(i + p + P[k] - x, j + q + P[k + 1] - y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
     return reliefTile('hide', 256, (u, v) => { const x = u + (n(u, v) - .5) * .05, y = v + (n(v, u) - .5) * .05; return .2 + .55 * smooth(0, .38, cell(x, y)) + .12 * n2(u, v) + .1 * big(u, v); }, (u, v, h) => .3 + .4 * h + .4 * (big(u, v) - .5) + .15 * (n2(u, v) - .5) + .1, 26);
+  },
+  /* Pine bark: long upright plates with deep cracks between them. */
+  bark() {
+    const a = tileNoise(9, 41, 3), b = tileNoise(19, 42, 7), c = tileNoise(40, 43, 22), d = tileNoise(90, 44, 60), w = tileNoise(6, 45, 9), e = tileNoise(5, 46, 4);
+    return reliefTile('bark', 256, (u, v) => { const x = u + (w(u, v) - .5) * .07, y = v + (w(v, u) - .5) * .05, k = Math.abs(a(x, y) * 2 - 1), q = Math.abs(b(x, y) * 2 - 1); return .10 + .50 * smooth(.0, .42, k) + .20 * smooth(0, .5, q) + .14 * c(u, v) + .08 * d(u, v); }, (u, v, h) => .22 + .5 * h + .4 * (e(u, v) - .5) + .2 * (d(u, v) - .5), 26);
+  },
+  /* Sawn or split wood. The grain runs along v. */
+  wood() {
+    const a = tileNoise(14, 51, 2), b = tileNoise(46, 52, 3), c = tileNoise(120, 53, 9), w = tileNoise(3, 54, 4), e = tileNoise(6, 55, 2), f = tileNoise(120, 56, 80), K = [[.27, .31, .035], [.72, .78, .028]];
+    return reliefTile('wood', 256, (u, v) => { let x = u + (w(u, v) - .5) * .05, dark = 0; for (const [p, q, r] of K) { const dx = u - p, dy = (v - q) * .5, d = Math.hypot(dx, dy); x += dx * Math.exp(-((d / r) ** 2)) * -.6; dark = Math.max(dark, 1 - smooth(r * .3, r * .9, d)); } return clamp(.30 + .28 * a(x, v) + .26 * Math.abs(b(x, v) * 2 - 1) + .18 * c(x, v) - .30 * dark * .7); }, (u, v, h) => clamp(.10 + .62 * h + .38 * (e(u, v) - .5) + .12 * f(u, v)), 20);
+  },
+  /* Broken rock: flat faces, ledges and cracks. */
+  rock() {
+    const a = tileNoise(4, 61), b = tileNoise(9, 62), c = tileNoise(21, 63), d = tileNoise(52, 64), f = tileNoise(120, 65), w = tileNoise(5, 66), e = tileNoise(6, 67), s = (x, n) => { const q = x * n, i = Math.floor(q); return (i + smooth(.25, .75, q - i)) / n; };
+    return reliefTile('rock', 512, (u, v) => { const x = u + (w(u, v) - .5) * .10, y = v + (w(v, u) - .5) * .10; return clamp(.42 * s(a(x, y), 4) + .26 * Math.pow(crest(b(x, y)), 1.4) + .17 * Math.pow(crest(c(x, y)), 1.2) + .10 * d(u, v) + .07 * f(u, v)); }, (u, v, h) => clamp(.25 + .45 * h + .5 * (e(u, v) - .5) + .18 * (f(u, v) - .5)), 9);
+  },
+  /* Snow after wind: long soft ripples that break up, and fine grains. */
+  drift() {
+    const a = tileNoise(3, 71, 9), b = tileNoise(6, 72, 21), c = tileNoise(9, 73), d = tileNoise(128, 74), w = tileNoise(4, 75), m = tileNoise(4, 76), e = tileNoise(30, 77);
+    return reliefTile('drift', 512, (u, v) => { const y = v + (w(u, v) - .5) * .16, k = smooth(.30, .72, m(u, v)); return .16 + .30 * a(u, y) + .26 * Math.pow(crest(b(u, y)), 1.6) * k + .14 * c(u, v) + .035 * e(u, v) + .02 * d(u, v); }, (u, v) => d(u, v) * .6 + e(v, u) * .4, 4.2);
+  },
+  /* Bare earth with small stones in it. The second pattern (alpha) is short grass seen from above. */
+  soil() {
+    const a = tileNoise(6, 81), b = tileNoise(16, 82), c = tileNoise(44, 83), d = tileNoise(120, 84), t = tileNoise(9, 85), q = tileNoise(38, 86), z = tileNoise(110, 87), r = makeRandom(88), N = 22, at = Array.from({ length: N * N }, () => [r(), r(), .10 + r() * r() * .32, r()]);
+    const stone = (u, v) => { const x = u * N, y = v * N, i = Math.floor(x), j = Math.floor(y); let best = 0; for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) { const s = at[((j + n + N) % N) * N + (i + m + N) % N]; if (s[3] > .42) continue; const e = Math.hypot(x - i - m - s[0], (y - j - n - s[1]) * 1.25) / s[2]; if (e < 1) best = Math.max(best, Math.sqrt(1 - e * e) * s[2] * 1.6); } return best; };
+    return reliefTile('soil', 512, (u, v) => clamp(.10 + .24 * a(u, v) + .18 * b(u, v) + .12 * c(u, v) + .06 * d(u, v) + stone(u, v)), (u, v) => clamp(.46 * t(u, v) + .34 * Math.pow(crest(q(u, v)), 1.3) + .30 * z(u, v)), 9);
   },
 };

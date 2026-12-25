@@ -203,19 +203,44 @@ vec3 groundColor(vec2 p, vec4 m, out float grassy){
   return c;
 }`;
 
-/* Draw the land in square pieces so the hidden ones can be skipped. */
+/* Draw the land in square pieces so the hidden ones can be skipped.
+   Flat ground is grass, earth or rippled snow. Steep ground is broken rock, with snow only where it can hold. */
 function buildLand(scene) {
   const mat = paint(new THREE.MeshLambertMaterial(), {
-    key: 'land', snow: 1,
-    fHead: GLSL_GROUND,
-    fNormal: `{
-      vec3 un = normalize((vec4(normal,0.)*viewMatrix).xyz);
-      vec4 gm = groundMask(vGround.xz); float gy;
-      diffuseColor.rgb = groundColor(vGround.xz, gm, gy);
-      float cliff = smoothstep(.80, .64, un.y + (softNoise(vGround.xz*.8)-.5)*.12);
-      float band = softNoise(vec2(vGround.y*.5 + softNoise(vGround.xz*.05)*4., dot(vGround.xz, vec2(.05)))), grain = softNoise(vGround.xz*.5 + vGround.y*.8);
-      diffuseColor.rgb = mix(diffuseColor.rgb, uRock*(.72+.3*band+.22*grain), cliff);
-    }`,
+    key: 'land', uniforms: { uRockTile: { value: TILES.rock() }, uDrift: { value: TILES.drift() }, uSoil: { value: TILES.soil() } },
+    fHead: `${GLSL_GROUND}${GLSL_SIDES} uniform sampler2D uRockTile, uDrift, uSoil;
+      vec3 lean(sampler2D t, vec2 p, mat2 m){ vec2 g = (texture2D(t, m*p).xy-.5)*2.*m; g /= length(m[0]); return vec3(g.x, 0., g.y); }
+      vec3 tilt(vec3 n, vec3 g, float k){ return normalize(n - k*(g - n*dot(g, n))); }`,
+    fNormal: `
+      float white = 0.; {
+      vec3 un = normalize((vec4(normal,0.)*viewMatrix).xyz), n = un; vec2 p = vGround.xz; float away = length(vViewPosition), close = 1.-smoothstep(20., 90., away);
+      vec4 gm = groundMask(p); float gy; vec3 c = groundColor(p, gm, gy); vec4 so = texture2D(uSoil, p*.31), so2 = texture2D(uSoil, p*.071+.37);
+      float bare = 1.-gy; c *= mix(mix(.70+.62*so.a, 1., .35)*(.72+.56*so2.a), .62+.75*mix(so.b, so2.b, .35), bare); c *= 1.-.30*smoothstep(.35,.9,gm.g);
+      n = tilt(n, lean(uSoil, p, mat2(.31)), .55*bare*close);
+      float cliff = smoothstep(.80, .66, un.y + (softNoise(p*.8)-.5)*.10), relief = .5; vec3 rn = un;
+      if (cliff > .004) {
+        vec2 a = layTile(uRockTile, vGround*vec3(.019,.0095,.019)+vec3(0.,softNoise(p*.03)*.35,0.), rn, 1.0), b = layTile(uRockTile, vGround*vec3(.071,.045,.071)+.2, rn, .85), d = layTile(uRockTile, vGround*.31+.6, rn, .5*close); relief = a.x*.5+b.x*.35+d.x*.15;
+        float band = softNoise(vec2(vGround.y*.42 + softNoise(p*.05)*4., dot(p, vec2(.05))));
+        vec3 rock = uRock*(.22+.72*relief)*(.62+.42*a.y+.38*b.y)*(.86+.28*band); rock = mix(rock, rock*vec3(.86,.95,1.10), softNoise(p*.09+vGround.y*.05)*.7); c = mix(c, rock, cliff); n = normalize(mix(n, rn, cliff));
+      }
+      // snow: patches when there is little of it, everything but the steep faces when there is a lot
+      float patchy = softNoise(p*.21)*.55 + softNoise(p*.9+5.)*.30 + softNoise(p*3.1)*.15, cover = smoothstep(1.-uSnow*2., 1.14-uSnow*2., patchy);
+      float ledge = softNoise(vec2(vGround.y*.30 + softNoise(p*.07)*4., dot(p, vec2(.021,.027)))), chute = softNoise(p*.085+9.);
+      float hold = un.y + (rn.y-un.y)*.40 + (ledge-.5)*.10 + (chute-.5)*.34 + (softNoise(p*.31)-.5)*.12 + (.5-relief)*.20; white = cover*smoothstep(.76-.25*uSnow, .87-.25*uSnow, hold);
+      float path = 1.-smoothstep(.4, 1.5, gm.r*12. + (softNoise(p*1.3)-.5)*1.3); white *= 1.-path*mix(.85, .22, smoothstep(.55,1.,uSnow))*smoothstep(.34,.62,softNoise(p*2.3)*.6+so.b*.5);
+      if (white > .004) {
+        float calm = smoothstep(.25,.8,softNoise(p*.031+2.)), k = mix(.18, 1., calm); vec3 g = lean(uDrift, p, mat2(.034,.021,-.021,.034))*mix(.55,1.1,k) + lean(uDrift, p, mat2(.122,.071,-.071,.122))*.62*k + lean(uDrift, p, mat2(.52,-.31,.31,.52))*.34*close*mix(.5,1.,k);
+        vec3 sn = tilt(normalize(mix(un, n, .25)), g, .46); vec4 fine = texture2D(uDrift, p*.9);
+        vec3 sc = uSnowTint*(.965+.06*(fine.a-.5)*close)*(1.-.13*smoothstep(.3,.9,gm.g)*(.5+.5*softNoise(p*.6))); sc *= 1.-.16*path*smoothstep(.35,.6,softNoise(p*4.1));
+        c = mix(c, sc, white); n = normalize(mix(n, sn, white));
+      }
+      diffuseColor.rgb = c; normal = normalize((viewMatrix*vec4(n,0.)).xyz); }`,
+    fLight: `
+      #if NUM_DIR_LIGHTS > 0
+        { float d = length(vViewPosition); if (white > .5 && d < 34.) {                 // sparkles in sunlit snow
+          float s = 95./exp2(floor(log2(max(d, 1.)))); vec2 q = vGround.xz*s, cell = floor(q); float h = hash1(cell*.137), turn = fract(h*61. + dot(normalize(vViewPosition), vec3(13.,9.,17.)));
+          float glint = step(.962, h)*smoothstep(.86, 1., turn)*smoothstep(.42,.12,length(fract(q)-.5)); totalEmissiveRadiance += directLight.color*glint*.42*smoothstep(34., 12., d); } }
+      #endif`,
   });
   const per = 40, group = new THREE.Group();
   for (let cz = 0; cz < CELLS; cz += per) for (let cx = 0; cx < CELLS; cx += per) {

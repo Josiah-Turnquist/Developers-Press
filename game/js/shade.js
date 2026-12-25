@@ -14,6 +14,7 @@ const U = {
   uGrassA: { value: linear(0x7fa04a) }, uGrassB: { value: linear(0x5f8a3c) }, uDirt: { value: linear(0x8a6b4a) },
   uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) },
   uLeaf: { value: linear(0x8fae45) }, uBush: { value: linear(0x7d8f74) }, uFlowers: { value: 1 }, uGrassTall: { value: 1 }, uTrim: { value: new V3(0, 0, .8) },
+  uLeafy: { value: 0 }, uPineA: { value: linear(0x1c2f22) }, uPineB: { value: linear(0x56714a) }, uStraw: { value: new V3() },          // are there leaves on the trees, the two greens of a pine, and how dry the grass is (x)
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
   uHeights: { value: null }, uMask: { value: null },
   uPush: { value: [new V3(0, -99, 0), new V3(0, -99, 0), new V3(0, -99, 0)] },
@@ -25,6 +26,15 @@ float hash1(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); retu
 float softNoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+vec2(1,1)),f.x),f.y); }
 `;
+/* Lay a repeating tile on a surface from three sides. Tilts the normal n, and gives back height and tone. p: the place, already scaled. */
+const GLSL_SIDES = `
+vec2 layTile(sampler2D tile, vec3 p, inout vec3 n, float steep){
+  vec3 w = pow(abs(n), vec3(5.)); w /= w.x+w.y+w.z;
+  vec4 a = texture2D(tile, p.zy), b = texture2D(tile, p.xz), c = texture2D(tile, p.xy);
+  vec3 g = vec3(0., a.y-.5, a.x-.5)*w.x + vec3(b.x-.5, 0., b.y-.5)*w.y + vec3(c.x-.5, c.y-.5, 0.)*w.z; g *= 2.;
+  n = normalize(n - steep*(g - n*dot(g, n)));
+  return a.ba*w.x + b.ba*w.y + c.ba*w.z;
+}`;
 /* Dogs see blues and yellows. Reds and greens blend together. */
 const GLSL_DOG = `
 vec3 dogSight(vec3 c){

@@ -13,22 +13,22 @@ const S = {                                                             // setti
    punch = how strong colors are, depthy = how deep the dark parts go, darkTint and litTint = color added to dark and bright parts,
    corner = color of closed-in corners, glow = how much bright things shine, rays = how strong the light rays are. */
 const HOURS = {
-  morning: { sun: [72, 22], sunColor: 0xffdcae, sunPower: 5.4, top: 0x3f7fc0, mid: 0x86bbe0, low: 0xe3e9e6, glow: 0x3a2a14, fog: .0017, hemiSky: 0xb9d0ea, hemiGround: 0x8a8462, hemi: 2.15,
+  morning: { sun: [72, 22], sunColor: 0xffdcae, sunPower: 5.4, top: 0x3f7fc0, mid: 0x86bbe0, low: 0xe3e9e6, glow: 0x3a2a14, fog: .00115, hemiSky: 0xb9d0ea, hemiGround: 0x8a8462, hemi: 2.15,
     disc: 0xfff6dd, stars: 0, moon: 0, cloud: .42, cloudLit: 0xfffaf0, cloudDark: 0xa3bcd2, mist: .4, mistTop: 8, bright: 1.0, mtLight: 0xfff4e2, mtShade: 0x7f9dc4,
     punch: 1.1, depthy: .24, darkTint: [-.002, .002, .009], litTint: [.012, .006, -.008], corner: [.52, .56, .67], rayTint: [1, .88, .66], glowPower: .3, glowFrom: .9, rays: .5 },
-  noon: { sun: [205, 50], sunColor: 0xfff0d6, sunPower: 4.7, top: 0x2f72bd, mid: 0x7db6e0, low: 0xdbe8ee, glow: 0x14140c, fog: .0016, hemiSky: 0xb9d0ea, hemiGround: 0x8c8764, hemi: 2.0,
+  noon: { sun: [205, 50], sunColor: 0xfff0d6, sunPower: 4.7, top: 0x2f72bd, mid: 0x7db6e0, low: 0xdbe8ee, glow: 0x14140c, fog: .00105, hemiSky: 0xb9d0ea, hemiGround: 0x8c8764, hemi: 2.0,
     disc: 0xffffff, stars: 0, moon: 0, cloud: .46, cloudLit: 0xffffff, cloudDark: 0xa2bcd2, mist: 0, mistTop: 0, bright: .82, mtLight: 0xffffff, mtShade: 0x7c9cc6,
     punch: 1.12, depthy: .26, darkTint: [-.002, .002, .008], litTint: [.006, .004, 0], corner: [.52, .56, .67], rayTint: [1, .95, .82], glowPower: .28, glowFrom: .92, rays: .3 },
-  golden: { sun: [292, 11], sunColor: 0xffa75c, sunPower: 6.6, top: 0x44719f, mid: 0xc0b3a4, low: 0xf6cf98, glow: 0x4c2a0c, fog: .0021, hemiSky: 0xa9b7d6, hemiGround: 0x94744c, hemi: 1.85,
+  golden: { sun: [292, 11], sunColor: 0xffa75c, sunPower: 6.6, top: 0x44719f, mid: 0xc0b3a4, low: 0xf6cf98, glow: 0x4c2a0c, fog: .00125, hemiSky: 0xa9b7d6, hemiGround: 0x94744c, hemi: 1.85,
     disc: 0xfff0c4, stars: 0, moon: 0, cloud: .5, cloudLit: 0xffdca6, cloudDark: 0xa48c94, mist: .4, mistTop: 8, bright: 1.12, mtLight: 0xffd29a, mtShade: 0x7a83aa,
     punch: 1.12, depthy: .26, darkTint: [0, -.001, .012], litTint: [.022, .008, -.02], corner: [.54, .52, .64], rayTint: [1, .72, .4], glowPower: .42, glowFrom: .86, rays: .85 },
-  dusk: { sun: [286, 5], sunColor: 0xff8850, sunPower: 3.6, top: 0x263a63, mid: 0x86708e, low: 0xeda273, glow: 0x4c240f, fog: .0034, hemiSky: 0x8b96bd, hemiGround: 0x6a5448, hemi: 1.65,
+  dusk: { sun: [286, 5], sunColor: 0xff8850, sunPower: 3.6, top: 0x263a63, mid: 0x86708e, low: 0xeda273, glow: 0x4c240f, fog: .0019, hemiSky: 0x8b96bd, hemiGround: 0x6a5448, hemi: 1.65,
     disc: 0xffd2a0, stars: .25, moon: 0, cloud: .52, cloudLit: 0xf2a07a, cloudDark: 0x5f587c, mist: .45, mistTop: 9, bright: 1.08, mtLight: 0xec9a7e, mtShade: 0x4b527a,
     punch: 1.12, depthy: .22, darkTint: [0, -.002, .014], litTint: [.024, .004, -.012], corner: [.52, .5, .64], rayTint: [1, .58, .34], glowPower: .55, glowFrom: .8, rays: .8 },
-  night: { sun: [152, 40], sunColor: 0x9dbcf2, sunPower: 1.5, top: 0x081128, mid: 0x152746, low: 0x2c4366, glow: 0x0c121c, fog: .0036, hemiSky: 0x5f7cb4, hemiGround: 0x354058, hemi: 1.0,
+  night: { sun: [152, 40], sunColor: 0x9dbcf2, sunPower: 1.5, top: 0x081128, mid: 0x152746, low: 0x2c4366, glow: 0x0c121c, fog: .0023, hemiSky: 0x5f7cb4, hemiGround: 0x354058, hemi: 1.0,
     disc: 0xf2f4ff, stars: 1, moon: 1, cloud: .3, cloudLit: 0x3a5078, cloudDark: 0x182644, mist: .4, mistTop: 9, bright: 1.05, mtLight: 0x5c78ac, mtShade: 0x223458,
     punch: 1.12, depthy: .12, darkTint: [-.004, .002, .02], litTint: [.01, .004, -.006], corner: [.42, .46, .6], rayTint: [.6, .74, 1], glowPower: .85, glowFrom: .6, rays: .22 },
-  dawn: { sun: [84, 7], sunColor: 0xffa27a, sunPower: 5, top: 0x426296, mid: 0xb6a3b8, low: 0xfad0b2, glow: 0x4c2810, fog: .0034, hemiSky: 0xa8b6da, hemiGround: 0x7d6a62, hemi: 1.8,
+  dawn: { sun: [84, 7], sunColor: 0xffa27a, sunPower: 5, top: 0x426296, mid: 0xb6a3b8, low: 0xfad0b2, glow: 0x4c2810, fog: .0016, hemiSky: 0xa8b6da, hemiGround: 0x7d6a62, hemi: 1.8,
     disc: 0xffe4c4, stars: .1, moon: 0, cloud: .46, cloudLit: 0xffcfb0, cloudDark: 0x8982aa, mist: .8, mistTop: 11, bright: 1.12, mtLight: 0xffc6a4, mtShade: 0x6a79a6,
     punch: 1.1, depthy: .2, darkTint: [.002, -.001, .012], litTint: [.018, .004, -.006], corner: [.54, .53, .65], rayTint: [1, .7, .5], glowPower: .45, glowFrom: .84, rays: .8 },
   gray: { sun: [210, 46], sunColor: 0xe6ecf4, sunPower: 1.9, top: 0x8496a8, mid: 0xa7b6c2, low: 0xcbd4da, glow: 0x040404, fog: .0062, hemiSky: 0xc4d6e8, hemiGround: 0x8b8a86, hemi: 2.4,
@@ -39,11 +39,11 @@ const HOURS = {
     punch: 1.02, depthy: .2, darkTint: [-.004, .002, .012], litTint: [0, .002, .004], corner: [.46, .5, .6], rayTint: [1, 1, 1], glowPower: .2, glowFrom: .9, rays: 0 },
 };
 const SEASONS = {
-  spring: { bush: 0x7f9a5e, grassA: 0x92a94f, grassB: 0x6a8a44, dirt: 0x8d6d4c, forest: 0x5d5a33, leaf: 0xa9cf56, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0 },
-  fall: { bush: 0xa8713f, grassA: 0xc9a95a, grassB: 0x9b8a45, dirt: 0x8a6a4a, forest: 0x71562f, leaf: 0xf0b02c, leaves: 1, flowers: 0, tall: 1.15, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1 },
-  lateFall: { bush: 0x8f6442, grassA: 0xa99763, grassB: 0x82764a, dirt: 0x7d6349, forest: 0x64502f, leaf: 0xc9822c, leaves: 1, flowers: 0, tall: .85, snow: .1, ice: 0, wind: .8, mtSnow: .7, falling: .12, drift: 1 },
-  firstSnow: { bush: 0x7d6450, grassA: 0x9a9070, grassB: 0x7b7455, dirt: 0x75604c, forest: 0x5d4e35, leaf: 0xb0702c, leaves: 0, flowers: 0, tall: .7, snow: .62, ice: 0, wind: .8, mtSnow: .9, falling: .5, drift: 0 },
-  winter: { bush: 0x7a6a5a, grassA: 0x99917a, grassB: 0x7d775f, dirt: 0x74624f, forest: 0x5c5039, leaf: 0xa0682c, leaves: 0, flowers: 0, tall: .5, snow: 1, ice: 1, wind: .6, mtSnow: 1, falling: .28, drift: 0 },
+  spring: { bush: 0x7f9a5e, grassA: 0x87965a, grassB: 0x62794a, dirt: 0x86694e, forest: 0x565236, leaf: 0x8fae4e, leaves: 1, flowers: 1, tall: 1.05, snow: 0, ice: 0, wind: .5, mtSnow: .55, falling: 0, drift: 0 },
+  fall: { bush: 0xa8713f, grassA: 0xbd9f5e, grassB: 0x90814a, dirt: 0x8a6a4a, forest: 0x71562f, leaf: 0xf0b02c, leaves: 1, flowers: 0, tall: 1.15, dry: .55, snow: 0, ice: 0, wind: .7, mtSnow: .45, falling: 0, drift: 1 },
+  lateFall: { bush: 0x8f6442, grassA: 0xa99763, grassB: 0x82764a, dirt: 0x7d6349, forest: 0x64502f, leaf: 0xc9822c, leaves: 1, flowers: 0, tall: .85, dry: .8, snow: .1, ice: 0, wind: .8, mtSnow: .7, falling: .12, drift: 1 },
+  firstSnow: { bush: 0x7d6450, grassA: 0x9a9070, grassB: 0x7b7455, dirt: 0x75604c, forest: 0x5d4e35, leaf: 0xb0702c, leaves: 0, flowers: 0, tall: .7, dry: .9, snow: .62, ice: 0, wind: .8, mtSnow: .9, falling: .5, drift: 0 },
+  winter: { bush: 0x7a6a5a, grassA: 0x99917a, grassB: 0x7d775f, dirt: 0x74624f, forest: 0x5c5039, leaf: 0xa0682c, leaves: 0, flowers: 0, tall: .6, dry: 1, snow: 1, ice: 1, wind: .6, mtSnow: 1, falling: .28, drift: 0 },
 };
 
 const Sky = {
@@ -80,25 +80,27 @@ const Sky = {
     }));
     dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome); this.dome = dome;
 
+    // far mountains: real relief, snow on everything that is not too steep, and air between them and you
     const mt = new THREE.ShaderMaterial({
       fog: false,
-      uniforms: { ...S, uSunDir: U.uSunDir, uSunGlow: U.uSunGlow, uDogEyes: U.uDogEyes },
-      vertexShader: 'attribute vec2 aInfo; varying vec3 vP; varying vec3 vFrom; varying vec2 vInfo; void main(){ vP = position; vInfo = aInfo; vec4 w = modelMatrix*vec4(position,1.); vFrom = w.xyz-cameraPosition; gl_Position = projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `varying vec3 vP; varying vec3 vFrom; varying vec2 vInfo; uniform vec3 uLow,uMid,uSunDir,uSunGlow,uMtLight,uMtShade; uniform float uMtSnow,uDogEyes,uWhite;
-        ${GLSL_NOISE}${GLSL_DOG}
+      uniforms: { ...S, uSunDir: U.uSunDir, uSunGlow: U.uSunGlow, uDogEyes: U.uDogEyes, uRockTile: { value: TILES.rock() } },
+      vertexShader: 'attribute vec3 aInfo; varying vec3 vP, vN, vFrom, vInfo; void main(){ vP = position; vN = normal; vInfo = aInfo; vec4 w = modelMatrix*vec4(position,1.); vFrom = w.xyz-cameraPosition; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vP, vN, vFrom, vInfo; uniform sampler2D uRockTile; uniform vec3 uLow,uMid,uSunDir,uSunGlow,uMtLight,uMtShade; uniform float uMtSnow,uDogEyes,uWhite;
+        ${GLSL_NOISE}${GLSL_DOG}${GLSL_SIDES}
         void main(){
-          vec3 n = normalize(cross(dFdx(vP),dFdy(vP))); if (dot(n,vFrom) > 0.) n = -n;
-          float lit = clamp(dot(n,uSunDir)*1.1+.12, 0., 1.);
-          float line = smoothstep(.80-uMtSnow*.72, .92-uMtSnow*.72, vInfo.x + (softNoise(vP.xz*.03)-.5)*.22 + (n.y-.5)*.4);
-          vec3 rock = mix(vec3(.36,.40,.46), vec3(.52,.50,.47), lit), snow = vec3(1.);
-          vec3 c = mix(rock, snow, line) * mix(uMtShade, uMtLight, lit);
-          vec3 hz = mix(uLow, uMid, .25) + uSunGlow*pow(max(dot(normalize(vFrom),uSunDir),0.),5.);
-          c = mix(c, hz, clamp(vInfo.y + (1.-vInfo.x)*.34, 0., 1.));
+          vec3 un = normalize(vN), n = un; vec2 a = layTile(uRockTile, vP*vec3(.0036,.0017,.0036)+vec3(0.,softNoise(vP.xz*.006)*.4,0.), n, .85), b = layTile(uRockTile, vP*vec3(.0131,.0074,.0131)+.3, n, .55);
+          float high = vInfo.x, open = vInfo.z*(.70+.42*a.x+.18*b.x);
+          float hold = un.y*.72 + n.y*.28 + (softNoise(vP.xz*.013)-.5)*.34 + (softNoise(vP.xz*.045+3.)-.5)*.14 + (.5-a.x)*.20 + (.5-b.x)*.10 + (high-.35)*.30, line = smoothstep(.80-.32*uMtSnow, .92-.32*uMtSnow, hold)*smoothstep(1.02-uMtSnow*1.1, 1.16-uMtSnow*1.1, high+.25+(softNoise(vP.xz*.02)-.5)*.14);
+          float lit = smoothstep(-.12, .92, dot(mix(n, un, line*.45), uSunDir));
+          vec3 rock = mix(vec3(.27,.28,.31), vec3(.47,.44,.41), a.y*.6+b.y*.5), c = mix(rock, vec3(.985,.99,1.), line);
+          c *= mix(uMtShade*mix(.60,1.02,clamp(open,0.,1.)), uMtLight*1.04, lit*mix(.75,1.,clamp(open,0.,1.)));
+          vec3 hz = mix(uLow, uMid, .30) + uSunGlow*pow(max(dot(normalize(vFrom),uSunDir),0.),5.);
+          c = mix(c, hz, clamp(vInfo.y + (1.-high)*(1.-high)*.40, 0., 1.));
           c = mix(c, uLow, uWhite); if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
-          gl_FragColor = vec4(c,1.);
+          gl_FragColor = vec4(c + (hash1(gl_FragCoord.xy*.37)-.5)*.006, 1.);
         }`,
     });
-    scene.add(new THREE.Mesh(this.range(1050, 430, 3, .34), mt), new THREE.Mesh(this.range(640, 215, 8, .13), mt));
+    for (const g of [...this.range(1060, 395, 3, .38, 560, 34), ...this.range(640, 200, 8, .22, 520, 26)]) scene.add(new THREE.Mesh(g, mt));
 
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
     this.sun.castShadow = true;
@@ -117,27 +119,27 @@ const Sky = {
 
   closeUp() { const D = G.detail, h = this.close.shadow; this.close.castShadow = D.close > 0; if (!D.close) return; h.mapSize.set(D.closeMap, D.closeMap); if (h.map) { h.map.dispose(); h.map = null; } const c = h.camera; c.left = c.bottom = -D.close; c.right = c.top = D.close; c.updateProjectionMatrix(); },
 
-  /* A ring of far mountains, taller in the north. */
-  range(R, tall, seed, haze) {
-    const N = 260, rows = [[0, -.3], [.1, .2], [.22, .42], [.36, .66], [.5, .86], [.62, 1], [.95, .4]], pos = [], info = [], pt = [];
-    for (let i = 0; i <= N; i++) {
-      const a = i % N / N * TAU, cx = Math.sin(a), cz = -Math.cos(a);
-      const north = .7 + .42 * smooth(-.7, .9, -cz), ridge = 1 - Math.abs(noise(cx * R * .0042 + seed, cz * R * .0042)), mid = noise(cx * R * .011 + 5, cz * R * .011 + seed), small = noise(cx * R * .034, cz * R * .034 + seed);
-      const H = tall * north * (.5 + .42 * ridge * ridge + .2 * mid + .1 * small);
-      pt.push(rows.map(([out, up], j) => {
-        const jig = noise(cx * R * .02 + j * 9 + seed, cz * R * .02 + j * 3.1), r = R * (1 + out * .4 + jig * .035);
-        const y = up <= 0 ? -60 : H * (up + jig * (up < 1 ? .16 : .02));
-        return [cx * r, y, cz * r, clamp(y / tall)];
-      }));
+  /* A ring of far mountains, taller in the north, cut into eight pieces so the ones behind you are not drawn.
+     Sharp ridges come from folding soft noise in half, again and again, at smaller and smaller sizes. */
+  range(R, tall, seed, haze, around, deep) {
+    const wide = 1 / (R * .50), fold = (x, z) => { let sum = 0, amp = .56, last = 1, f = 1; for (let o = 0; o < 6; o++) { let n = 1 - Math.abs(noise(x * f + o * 17.3 + seed, z * f - o * 9.1)) * 1.45; n = Math.max(0, n); n = Math.pow(n, 1.5); sum += n * amp * last; last = Math.min(1, n * 1.35); f *= 2.12; amp *= .42; } return sum; };
+    const W = around + 1, H = new Float32Array(W * (deep + 1)), X = new Float32Array(H.length), Z = new Float32Array(H.length);
+    for (let j = 0; j <= deep; j++) for (let i = 0; i <= around; i++) {
+      const a = i % around / around * TAU, t = j / deep, r = R * (1 + t * .62), x = Math.sin(a) * r, z = -Math.cos(a) * r, k = j * W + i, wx = noise(x * wide * .9 + 7, z * wide * .9) * .5, wz = noise(x * wide * .9, z * wide * .9 + 13) * .5;
+      const north = .72 + .40 * smooth(-.7, .9, Math.cos(a)), lift = smooth(0, .62, t) * (1 - .35 * smooth(.75, 1, t)), big = .5 + .5 * noise(x * wide * .55 + seed * 3, z * wide * .55);
+      H[k] = tall * north * lift * (.16 + .50 * big + .66 * fold(x * wide + wx, z * wide + wz)) - 60 * (1 - smooth(0, .16, t)); X[k] = x; Z[k] = z;
     }
-    for (let i = 0; i < N; i++) for (let j = 0; j < rows.length - 1; j++) {
-      const a = pt[i][j], b = pt[i + 1][j], c = pt[i][j + 1], d = pt[i + 1][j + 1];
-      for (const p of (i + j) % 2 ? [a, b, c, b, d, c] : [a, b, d, a, d, c]) { pos.push(p[0], p[1], p[2]); info.push(p[3], haze); }
+    const at = (i, j) => H[clamp(j, 0, deep) * W + (i + around) % around], out = [], part8 = around / 8;
+    for (let s = 0; s < 8; s++) {
+      const pos = [], nor = [], info = [], idx = [], n = part8 + 1;
+      for (let j = 0; j <= deep; j++) for (let i = 0; i <= part8; i++) {
+        const q = s * part8 + i, k = j * W + q, a = q % around / around * TAU, r = R * (1 + j / deep * .62), sx = Math.sin(a), sz = -Math.cos(a), h = H[k], dr = (at(q, j + 1) - at(q, j - 1)) / (R * .62 / deep * (j > 0 && j < deep ? 2 : 1)), da = (at(q + 1, j) - at(q - 1, j)) / (r * TAU / around * 2), v = new V3(-sx * dr + sz * da, 1, -sz * dr - sx * da).normalize();
+        let round = 0; for (const [di, dj] of [[5, 0], [-5, 0], [0, 3], [0, -3], [10, 0], [-10, 0]]) round += Math.max(0, at(q + di, j + dj) - h); pos.push(X[k], h, Z[k]); nor.push(v.x, v.y, v.z); info.push(clamp(h / tall), haze, clamp(1.05 - round / tall * 1.1, .25, 1));
+        if (i < part8 && j < deep) { const c = j * n + i; idx.push(c, c + 1, c + n, c + 1, c + n + 1, c + n); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 3)); g.setIndex(idx); out.push(g);
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 2));
-    return g;
+    return out;
   },
 
   water(scene) {
@@ -239,10 +241,10 @@ const Sky = {
     lit(U.uGrassA, n.grassA); lit(U.uGrassB, n.grassB); lit(U.uDirt, n.dirt); lit(U.uForest, n.forest); lit(U.uLeaf, n.leaf); lit(U.uBush, n.bush);
     U.uFlowers.value = n.flowers; U.uGrassTall.value = n.tall; U.uSnow.value = n.snow; U.uIce.value = n.ice; U.uWind.value = n.wind; U.uMist.value = n.mist; U.uMistTop.value = n.mistTop;
     U.uWaterSky.value.setHex(n.mid, THREE.LinearSRGBColorSpace).convertSRGBToLinear();
-    leavesOn = n.leaves > .5; iceOn = n.ice > .6;
+    U.uLeafy.value = n.leaves; U.uStraw.value.x = n.dry || 0; iceOn = n.ice > .6;
     this.sun.color.set(n.sunColor); this.sun.intensity = n.sunPower;
     this.hemi.color.set(n.hemiSky); this.hemi.groundColor.set(n.hemiGround).lerp(new THREE.Color(0xd4dce6), n.snow * .7); this.hemi.intensity = n.hemi;
-    set(U.uHaze, n.low); G.scene.fog.density = n.fog; U.uBright.value = n.bright; Lens.tint(n);
+    G.scene.fog.density = n.fog; U.uBright.value = n.bright; Lens.tint(n);
     this.flakes.material.uniforms.uAmount.value = n.falling; this.leaves.material.uniforms.uAmount.value = n.drift * .9;
     this.flakes.material.uniforms.uDim.value = this.leaves.material.uniforms.uDim.value = n.stars > .6 ? .62 : 1;
   },
@@ -255,7 +257,7 @@ const Sky = {
     this.dome.position.copy(cam.position);
     const gust = this.now.wind + this.storm, o = this.offset;
     o.x += dt * (.5 + gust * 2.4 + this.storm * 3); o.z += dt * (.25 + gust * 1.1 + this.storm); o.y -= dt * (1.1 + this.storm * 1.5);
-    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white);
+    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white);
     this.flakes.material.uniforms.uOffset.value.copy(o); this.leaves.material.uniforms.uOffset.value.set(o.x * .5, o.y * .7, o.z * .5);
     const pix = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     this.flakes.material.uniforms.uPix.value = this.leaves.material.uniforms.uPix.value = pix;
