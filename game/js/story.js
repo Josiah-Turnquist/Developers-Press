@@ -147,8 +147,13 @@ const Little = {
   b: null, t: 0, goal: null,
   make(look, x, z) { this.clear(); const b = this.b = new DogBody('pup', look); G.scene.add(b.root); b.put(x, z, 0); this.goal = { x, z }; this.t = 1; return b; },
   clear() { if (this.b) { this.b.drop(); this.b = null; } this.held = false; },
+  /* Carried by the man, inside his coat. */
+  hold(o = {}) { this.held = { ahead: .27, up: 1.0, left: 0, turn: Math.PI / 2, pose: '', dangle: 1, ...o }; },
+  /* Go somewhere and stay with it for a while. */
+  send(x, z, secs = 9) { this.goal = { x, z }; this.t = secs; this.b.strike(''); },
   update(dt) {
-    const b = this.b; if (!b) return; this.t -= dt; const D = Dog.b;
+    const b = this.b; if (!b) return; this.t -= dt; const D = Dog.b, o = this.held;
+    if (o && o.up !== undefined) { const m = Man.b, q = Story.by(m, o.ahead, o.left); b.x = q.x; b.z = q.z; b.y = m.y + o.up; b.yaw = m.yaw + o.turn; b.speed = b.turning = 0; b.dangle = o.dangle; if (b.posed !== o.pose) b.strike(o.pose); b.update(dt); return; } b.dangle = 0;
     if (!this.held) { if (this.t < 0) { this.t = rand(.8, 2.6); const r = Math.random(), who = r < .55 ? D : Man.b, a = rand(TAU), q = r < .3 ? .55 : rand(1, 4.5); this.goal = { x: who.x + Math.sin(a) * q, z: who.z + Math.cos(a) * q }; if (r > .9) { b.barkKick = 1; Sound.bark(b.x, b.z, .42, .55); } b.strike(r < .12 ? 'bow' : ''); }
       const d = far(b.x, b.z, this.goal.x, this.goal.z), v = d < .3 ? 0 : Math.min(4.6, .8 + d * 1.6), tn = clamp(turnGap(b.yaw, headingTo(b.x, b.z, this.goal.x, this.goal.z)) * 8, -7, 7); if (v) b.yaw += tn * dt; b.turning = v ? tn * .4 : 0; b.speed += (v * clamp(Math.cos(tn / 8) * 1.1, .1, 1) - b.speed) * ease(7, dt); if (b.speed < .05) b.speed = 0; if (b.speed) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .12, { climb: .5, small: true }); }
     const g = groundY(b.x, b.z); b.y += (g - b.y) * ease(16, dt); b.update(dt);
