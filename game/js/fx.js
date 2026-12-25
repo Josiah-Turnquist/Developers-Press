@@ -63,7 +63,7 @@ const FX = {
     const pix = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)), wind = U.uWind.value + Sky.storm;
     for (const f of this.fires) {
       f.level += ((f.on ? 1 : 0) - f.level) * ease(f.on ? 1.2 : 2.5, dt); f.src.level = f.level; f.src.on = f.level > .03;
-      const near = far(cam.position.x, cam.position.z, f.x, f.z); if (f.level < .05 || near > 90) continue;
+      const near = far(cam.position.x, cam.position.z, f.x, f.z); if (f.den && f.level > .2 && near < 230 && Math.random() < dt * 4.5) { const c = Build.den.smoke; this.smoke(c.x, c.y, c.z, 1.5); } if (f.level < .05 || near > 90) continue;
       f.tick += dt * (near < 30 ? 1 : .5);
       while (f.tick > .028) {
         f.tick -= .028; const s = f.size * f.level, a = rand(TAU), r = rand(.16) * s;

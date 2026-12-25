@@ -9,6 +9,14 @@ function* splitLog(S, goal, small) {
   for (const s of [-1, 1]) S.prop(Thing.half(), B.x + s * rand(.5, .8), B.z + rand(-.3, .4), s * rand(.3, 1.2));
 }
 
+/* Hunt a rabbit together. It gets easier the longer it takes. or: stop early when this gives true. */
+function* rabbitHunt(S, or) {
+  let tries = 0; const was = Pack.raw, near = () => { let b = null, d = 1e9; for (const r of Wild.rabbits) if (!r.gone && gap(r, Man.b) < d) { d = gap(r, Man.b); b = r; } return b; };
+  S.hint = () => { if (Dog.prize || Dog.mode === 'fetch') return { wait: true }; const r = near(); return r ? { to: { x: r.x, z: r.z }, stop: 24, run: false, look: r, press: Dog.mode === 'hunt' || Dog.pending ? '' : 'one' } : { to: { x: Man.x, z: Man.z - 9 } }; };
+  yield dt => { const see = Dog.sees_ || Game.prey; tries += dt; Hud.goal('Catch a rabbit', Dog.mode === 'hunt' ? 'Go, go, go' : Dog.prize ? 'Good {boy}. Let {him} bring it to you' : see ? 'Look at it and press 1 to send {him}' : 'Walk around. When {he} freezes and stares, {he} has found one'); Hud.want = see && Dog.mode !== 'hunt' && !Dog.prize ? 'one' : ''; if (tries > 100) Wild.quick = .7; if (tries > 170 && Wild.rabbits.length) Wild.quick = .5; return Pack.raw >= was + 2 || (or && or(tries)); };
+  S.hint = null; Hud.want = '';
+}
+
 CHAPTERS.push({
   title: 'Pup', line: 'April. One man, one cabin, twelve sheep.', about: 'Somebody leaves a box on the porch.', music: 'open',
   scenes: [
@@ -148,10 +156,8 @@ CHAPTERS.push({
       *run(S) {
         S.note('You get through a winter in October or you do not get through it.', .6); S.note('Wood first. It takes more than you think. It always does.', 1.2);
         yield* S.gather('wood', 7, 'Stock up on firewood', ['stick', 'log'], { small: 'A log gives you three. Hold E to chop it' }); S.note('Then meat. I had two good hands and a rifle with no bullets.', .3); S.note('I also had {n}.');
-        let tries = 0; const near = () => { let b = null, d = 1e9; for (const r of Wild.rabbits) if (!r.gone && gap(r, Man.b) < d) { d = gap(r, Man.b); b = r; } return b; };
-        S.hint = () => { if (Dog.prize || Dog.mode === 'fetch') return { wait: true }; const r = near(); return r ? { to: { x: r.x, z: r.z }, stop: 24, run: false, look: r, press: Dog.mode === 'hunt' || Dog.pending ? '' : 'one' } : { to: { x: Man.x, z: Man.z - 9 } }; };
-        yield dt => { const see = Dog.sees_ || Game.prey; tries += dt; Hud.goal('Catch a rabbit', Dog.mode === 'hunt' ? 'Go, go, go' : Dog.prize ? 'Good {boy}. Let {him} bring it to you' : see ? 'Look at it and press 1 to send {him}' : 'Walk around. When {he} freezes and stares, {he} has found one'); Hud.want = see && Dog.mode !== 'hunt' && !Dog.prize ? 'one' : ''; if (tries > 100) Wild.quick = .7; if (tries > 170 && Wild.rabbits.length) Wild.quick = .5; return Pack.raw >= 2; };
-        S.hint = null; Hud.want = ''; S.note('{He} brought it back without a tooth mark on it. Almost.'); const Y = Build.yardFire;
+        yield* rabbitHunt(S);
+        S.note('{He} brought it back without a tooth mark on it. Almost.'); const Y = Build.yardFire;
         yield* S.camp(['Light the fire', 'Put wood on the fire'], 'Light the fire in the yard', 'Stand by it and press E', { fire: true }); yield* S.camp('Cook the meat', 'Cook the meat', 'Raw is fine for {him}. Not for you', { fire: true }); yield* S.camp('Split a meal', 'Split a meal', 'Half for {him}, half for you', { fire: true }); yield 1.2;
         S.note('I had one good thing left from before I lived up here. A red bandana.'); Dog.come(); yield 1;
         yield* S.use('Tie it on {him}', () => Dog.b, { goal: 'Tie it on {him}', r: 2.1, up: .9 }); Sound.cloth(Dog.x, Dog.z); yield* S.pet(1.7); Dog.b.tie(true); Dog.happy = 1; yield* S.say('So I could find {him} in the snow.');

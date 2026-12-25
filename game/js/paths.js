@@ -18,6 +18,10 @@ const Paths = {
   /* Gives a list of [x, z] points, or null when there is no way. */
   find(ax, az, bx, bz, small = false) {
     if (far(ax, az, bx, bz) < 40 && this.clear(ax, az, bx, bz, small)) return [[ax, az], [bx, bz]];
+    // in or out of the old cabin: always through the door
+    const D = Build.den, within = (x, z) => Math.abs(x - D.x) < D.w && Math.abs(z - D.z) < D.d, inA = within(ax, az), inB = within(bx, bz), sill = [D.door.x, D.door.z - .7, 1], step_ = [D.door.x, D.door.z + 1.5, 1];
+    if (inA && !inB) { const r = this.find(step_[0], step_[1], bx, bz, small); if (!r) return null; const p = [[ax, az], sill, step_, ...r.slice(1)]; p.reached = r.reached === undefined || r.reached; return p; }
+    if (inB && !inA) { const r = this.find(ax, az, step_[0], step_[1], small); if (!r) return null; const p = [...r.slice(0, -1), step_, sill, [bx, bz]]; p.reached = r.reached === undefined || r.reached; return p; }
     const C = this.CELL, N = Math.ceil(HALF * 2 / C), at = v => clamp(Math.floor((v + HALF) / C), 0, N - 1), mid = i => (i + .5) * C - HALF, id = (i, j) => j * N + i;
     const cost = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), via = new Map(), key = small + '' + iceOn;
     if (this.forIce !== key) { this.forIce = key; this.known = new Uint8Array(N * N * 8); }

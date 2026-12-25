@@ -24,8 +24,8 @@ const Game = {
     Input.init(view); Input.pause = () => Menu.pause(); Cam.look = this.options.look; Cam.flip = this.options.flip; Sound.level = this.options.sound; Sound.song = this.options.song;
     addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
   },
-  /* The narrow places a path can go through: the bridge, the fallen log, and the old cabin's door. */
-  ways() { const b = Build.span, d = Build.den; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); Paths.link(d.door.x, d.door.z + 2, d.door.x, d.door.z - 1.6); },
+  /* The narrow places a path can go through: the bridge and the fallen log. */
+  ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); },
   size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); },
   /* Draw more or less, depending on how fast this machine is. */
   setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); for (const b of [Dog.b, Little.b]) if (b) { b.fur.geometry.instanceCount = G.detail.fur; b.tone.uShells.value = G.detail.fur; } },
