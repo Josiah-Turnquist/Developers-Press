@@ -8,9 +8,9 @@ const Bus = {
   /* What he can fix: the name on his pad, the drawing, what it costs, what it is good for, and where it goes. */
   WORK: {
     windows: ['Cover the windows', 'window', { cloth: 2, tape: 2 }, 'Keeps the wind out', [-.55, -1.0]],
-    stove: ['Barrel stove', 'stove', { scrap: 4, tape: 1 }, 'A fire you can sleep next to', [.2, .1]],
-    bed: ['A real bed', 'bed', { cloth: 3, cord: 1 }, 'You heal faster in your sleep', [.1, -2.0]],
-    radio: ['Fix the radio', 'radio', { scrap: 2, tape: 1 }, 'Hear what the weather will do', [-.2, -1.9]],
+    stove: ['Barrel stove', 'stove', { scrap: 4, tape: 1 }, 'A fire to sleep next to', [.2, .1]],
+    bed: ['A real bed', 'bed', { cloth: 3, cord: 1 }, 'Sleep heals you faster', [.1, -2.0]],
+    radio: ['Fix the radio', 'radio', { scrap: 2, tape: 1 }, 'Know the weather early', [-.2, -1.9]],
   },
   /* A place in the bus, as a place in the valley. */
   at(x, z, y = 0) { return { x: this.X + z, z: this.Z - x, y: this.Y + y }; },
