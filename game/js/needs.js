@@ -36,7 +36,7 @@ const Needs = {
 
   start(o = {}) {
     Object.assign(this, { on: true, air: .3, hunger: .075, thirst: .05, sick: 0, withMan: true, withDog: true, wet: 0, holding: 0, onDown: null, down: false, hot: false }); const { man, dog, pack, ...rest } = o; Object.assign(this, rest);
-    if (man) this.man = { ...this.FRESH, ...man }; if (dog) this.dog = { ...this.FRESH, ...dog }; if (pack) Pack.set(pack); if (this.withDog && Dog.b) Booth.dog(); if (Man.b) Booth.man(); Hud.needs(true);
+    if (man) this.man = { ...this.FRESH, ...man }; if (dog) this.dog = { ...this.FRESH, ...dog }; if (pack) Pack.set(pack); if (Man.b) Booth.man(); Hud.needs(true);
   },
   stop() { this.on = false; this.down = false; Hud.needs(false); Man.slow = 1; Dog.drag = 1; if (Man.b) Man.b.cold = 0; Hud.frost(0); },
 

@@ -339,7 +339,7 @@ window.THREE = { Vector2: class {}, Vector3: class {} };
 const Game = { dogInfo: { name: 'Scout', sex: 'boy' }, options: { hints: 'all' }, as: 'man', free() {} }, Cam = {}, Man = {}, Dog = {}, Clock = { h: 16.4 };
 const Pack = { NAMES: { wood: 'wood', food: 'food', water: 'clean water', dirty: 'river water', raw: 'raw meat', hide: 'hide', cloth: 'cloth', cord: 'cord', scrap: 'scrap metal', tape: 'tape', med: 'medicine' }, wood: 4, food: 3, water: 2, dirty: 0, raw: 0, hide: 0, cloth: 0, cord: 0, scrap: 0, tape: 0, med: 0 };
 const Needs = { withMan: true, withDog: true, sick: 0, wet: 0, man: { health: 91, warm: 78, food: 62, water: 55 }, dog: { health: 96, warm: 82, food: 48, water: 66 } };
-const Booth = { kept: {}, man: () => 'man', dog: () => 'dog_' };
+const Booth = { kept: {}, man: () => 'man', dogNow: () => 'dog_' };
 {
   const put = (id, ...L) => $(id).append(...L), pic = src => { const i = el('img'); i.src = src; i.alt = ''; return i; }, flag = t => el('span', 'flag', t), still = () => {};
   for (const e of document.querySelectorAll('[data-ink]')) { const s = Ink.sign(e.dataset.ink); if (e.className) s.style.color = 'var(--red)'; e.replaceWith(s); }

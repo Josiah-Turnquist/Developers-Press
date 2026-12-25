@@ -57,7 +57,7 @@ const Story = {
      o: air (how cold it is), withDog, man, dog, pack (the least you start with), exact (start with just that) */
   live(o = {}) {
     const k = o.exact ? {} : this.kit || {}, wet = q => (q ? { water: 62 } : {}), least = (have, min) => { const r = { ...min }; for (const q in have || {}) r[q] = typeof have[q] === 'number' ? Math.max(have[q], (min || {})[q] || 0) : have[q] || (min || {})[q]; return r; };
-    Needs.start({ ...o, man: least(k.man, { ...wet(k.man), ...(o.man || { health: 80, warm: 70, food: 55 }) }), dog: least(k.dog, { ...wet(k.dog), ...(o.dog || { health: 80, warm: 80, food: 55 }) }), pack: least(k.pack, o.pack || {}) }); if (Dog.b && !Dog.pup) { Dog.b.dressUp(Pack.dogCoat); Dog.b.packUp(Pack.bags); }
+    Needs.start({ ...o, man: least(k.man, { ...wet(k.man), ...(o.man || { health: 80, warm: 70, food: 55 }) }), dog: least(k.dog, { ...wet(k.dog), ...(o.dog || { health: 80, warm: 80, food: 55 }) }), pack: least(k.pack, o.pack || {}) }); if (Dog.b && !Dog.pup) { Dog.b.dressUp(Pack.dogCoat); Dog.b.packUp(Pack.bags); } if (Dog.b && Needs.withDog) Booth.dog();
   },
   /* Something going on beside the main story, such as falling asleep. */
   side(gen) { this.sides.push({ gen, until: 0 }); },

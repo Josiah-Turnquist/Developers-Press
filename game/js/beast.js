@@ -84,7 +84,7 @@ class Beast {
 
     // the ground under the hips and under the shoulders
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), sc = this.scale, gy = this.y;
-    const yAt = (lx, lz) => groundY(this.x + (lx * c + lz * s) * sc, this.z + (-lx * s + lz * c) * sc) / sc;
+    const yAt = (lx, lz) => this.flat ? gy / sc : groundY(this.x + (lx * c + lz * s) * sc, this.z + (-lx * s + lz * c) * sc) / sc;
     let gh = 0, gc = 0;
     if (!this.dangle && !this.air) { gh = clamp(yAt(0, r.pelvis.z) - gy / sc, -.35 * k, .35 * k); gc = clamp(yAt(0, r.chest.z) - gy / sc, -.35 * k, .35 * k); }
     if (wet) { gh *= 1 - wet; gc *= 1 - wet; } this.gh = lerp(this.gh || 0, gh, ease(14, dt)); this.gc = lerp(this.gc || 0, gc, ease(14, dt));

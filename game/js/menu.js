@@ -65,8 +65,7 @@ const Menu = {
       const dog = [['mouse1', `Bark${or(' (or click)')}`], ['smell', smell], ['jump', 'Jump'], ...(touch ? [] : [['run', 'Run hard']]), ['low', 'Get low and creep']], rules = el('div', 'paper rules');
       for (const [icon, text] of [['water', 'Boil river water, or it makes you sick.'], ['food', 'Search the cars. Hunt, fish, pick berries.'], ['warm', 'Get wood before dark. Nights are long.'], ['box', 'Cloth, tape and scrap fix nearly anything.'], ['health', 'If one of you goes down, the other helps.']]) rules.append(el('div', '', sign(icon), el('span', '', text)));
       const two = el('div', 'card', el('h3', '', face(you), 'When you are the dog'), keys(dog)); s.append(el('div', 'howto', el('div', 'card', el('h3', '', face(me), 'When you are the man'), keys(man)), el('div', 'col', rules, two)));
-      if (!touch) s.append(el('p', 'aside', pad ? 'The keyboard and mouse work too.' : 'If the mouse does not turn the view, hold the button down and drag. A game controller works too.'));
-    }, () => this.back(), { focus: false });
+    }, () => this.back(), { focus: false, cls: 'how', aside: touch ? '' : pad ? 'The keyboard and mouse work too.' : 'If the mouse does not turn the view, hold the button and drag. A game controller works too.' });
     $('over').querySelector('.nav').focus({ preventScroll: true });
   },
 
@@ -113,7 +112,7 @@ const Menu = {
   /* ---- endings, on the wall of the bus ---- */
   end(big, count, words, list, snaps, buttons) {
     const left = el('div', '', el('h2', big.length > 9 ? 'long' : '', big)), L = el('ul'); if (count) left.append(Ink.tally(Math.min(count, 100))); for (const w of words) left.append(el('p', '', w)); for (const [icon, n, t] of list) L.append(el('li', '', sign(icon), `${n} ${t}`)); if (list.length) left.append(L); left.append(el('div', 'btns', ...buttons.map(strip)));
-    const wall = el('div', 'end', left); if (snaps.length) wall.append(el('div', 'snaps', ...snaps.map(([src, t]) => { const im = el('img'); im.src = src; im.alt = ''; return pola(im, t, 'held'); }))); const p = el('section', 'page', el('div', 'body', wall)); this.put(p, () => this.back(), { on: 'wall' });
+    const wall = el('div', 'end', left); if (snaps.length) { const n = snaps.length, box = el('div', 'snaps', ...snaps.map(([src, t]) => { const im = el('img'); im.src = src; im.alt = ''; return pola(im, t, 'held'); })); box.dataset.n = n; box.style.setProperty('--across', n < 3 ? n : n === 4 ? 2 : 3); box.style.setProperty('--w', n < 3 ? 30 : n === 4 ? 24 : 20.4); wall.append(box); } const p = el('section', 'page', el('div', 'body', wall)); this.put(p, () => this.back(), { on: 'wall' });
   },
   /* The end of a survival run: how long you lasted, and what you did out there. */
   over(r) {
