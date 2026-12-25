@@ -1,156 +1,151 @@
 'use strict';
-/* The title screen, the pause menu, settings, help, the chapters, and the page where you make your dog. */
+/* Every page: the title, pause, settings, how to play, the tapes, and the page where you make your dog.
+   A page is things lying on something: the hood of the old truck, a tarp by the fire, or the wall of the bus. */
 
 const Menu = {
-  /* ---- pieces that every page uses ---- */
-  /* One choice in a list. o: text, small, icon, face (a picture), main, fn */
-  row(o) {
-    const b = el('button', 'row hot' + (o.main ? ' main' : ''), o.face ? el('div', 'face', o.face) : o.icon ? sign(o.icon) : '', el('span', 't', o.text, o.small ? el('small', '', o.small) : ''));
-    b.onclick = () => { Sound.start(); Sound.tick(); o.fn(); }; return this.pointed(b);
-  },
-  /* The choice under the mouse is also the one the keys and the controller are on, so only one is ever lit. */
-  pointed(b) { b.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch' && !b.disabled) b.focus({ preventScroll: true }); }); return b; },
-  btn(text, icon, fn, main) { const b = el('button', 'btn' + (main ? ' yes' : ''), icon ? sign(icon) : '', el('span', '', text)); b.onclick = () => { Sound.start(); Sound.tick(); fn(); }; return b; },
   hide() { $('menu').hidden = true; $('over').hidden = true; },
 
   /* ---- the title ---- */
-  /* The name of the game in two lines. snow: how much of it lies on the letters (0 to 1). */
-  logo(snow = 1) {
-    const flat = innerHeight <= 460 && innerWidth >= 600, more = this.began() || Game.run, rest = flat ? (more ? 172 + (this.began() && Game.run ? 48 : 0) : 238) : 118 + this.rest(), upright = innerHeight > innerWidth, size = clamp(upright ? Math.min(innerWidth * .25, innerHeight * .115) : Math.min(innerWidth * .150, innerHeight * .205, (innerHeight - rest - 26) / 1.71), 58, 190), L = ['Hard', 'Winter'].map((t, i) => Snowy.letters(t, { size, color: '#141a1e', seed: 5 + i * 4 })), h = el('h1', 'logo', el('span', 'sr', 'Hard Winter'), ...L); h.style.gap = size * .21 + 'px'; h.style.paddingTop = size * .06 + 'px';
-    h.draw = k => { for (const c of L) c.draw(k); }; if (snow < 1) h.draw(snow); const room = innerHeight - size * 1.71 - rest; document.documentElement.style.setProperty('--head', (upright ? innerHeight * .05 : Math.max(16, room / 2)) + 'px'); return h;
-  },
-  /* How tall the list on the title is. The logo makes room for it, also while the game is still loading. */
-  rest() { const began = this.began(); return 94 + (began && Game.run ? 64 : 0) + (began || Game.run ? 100 : 170); },
   began() { const s = Game.saved; return s && !s.done && !(s.ch === 0 && s.at === 0); },
-  TAG: 'A survival game about a man and his Australian shepherd',
+  TAG: 'A survival game about a man, his Australian shepherd, and what everybody left behind.',
   title() {
     const m = $('menu'), s = Game.saved, r = Game.run, focus = document.activeElement && m.contains(document.activeElement) ? [...m.querySelectorAll('button')].indexOf(document.activeElement) : 0; m.textContent = ''; m.hidden = false; m.style.visibility = ''; $('over').hidden = true; this.backTo = null;
-    const L = [], began = this.began(), face = () => { const k = Booth.dogKey(Dog.b, 'grown') + 'happy'; return Booth.kept[k] ? Booth.copy(k) : null; }, look = d => JSON.stringify([d.coat, d.eyes, d.spot]) === JSON.stringify([Game.dogInfo.coat, Game.dogInfo.eyes, Game.dogInfo.spot]);
+    const L = [], began = this.began(), face = () => { const k = Booth.dogKey(Dog.b, 'grown') + 'happy'; return Booth.kept[k] ? pola(Booth.copy(k)) : null; }, look = d => JSON.stringify([d.coat, d.eyes, d.spot]) === JSON.stringify([Game.dogInfo.coat, Game.dogInfo.eyes, Game.dogInfo.spot]);
     const story = () => { Game.dogInfo.name = 'the pup'; Dog.trust = 30; Story.begin(0, 0); }, on = () => Survive.begin(r);
-    if (began) L.push({ text: 'Continue', small: `${CHAPTERS[s.ch].title}, with ${s.dog.name}`, face: look(s.dog) && face(), fn: () => { Object.assign(Game.dogInfo, s.dog); Dog.trust = s.trust || 45; Story.begin(s.ch, s.at, s.kit); } });
-    if (r) L.push({ text: 'Keep surviving', small: `Day ${r.day}, with ${r.dog.name}`, face: !began && look(r.dog) && face(), fn: on });
-    const more = [], extra = L.length > 0; if (extra) more.push({ text: 'New story', icon: 'again', fn: story }, { text: r ? 'New survival run' : 'Survive', icon: 'days', fn: () => this.newRun() }); else L.push({ text: 'Start the story', small: 'Raise him. Lose him. Get him back.', face: face(), fn: story }, { text: 'Survive', small: 'No story. See how many days you last.', fn: () => this.newRun() });
-    more.push({ text: 'Chapters', icon: 'list', fn: () => this.chapters() }, { text: 'How to play', icon: 'help', fn: () => this.help() }, { text: 'Settings', icon: 'gear', fn: () => this.settings() });
-    const rows = el('div', 'rows'), two = el('div', 'two'); L.forEach((o, i) => rows.append(this.row({ ...o, main: !i, face: i ? null : o.face }))); two.append(...more.map(o => this.row(o))); rows.append(two);
-    const share = el('claude-share', '', this.row({ text: 'Share', icon: 'share', fn() {} })); share.hidden = true; two.append(share);      // on claude.ai this shows itself and opens the site's own Share page. Anywhere else it stays hidden
-    m.classList.toggle('more', extra);
-    m.append(el('div', 'brand', this.logo(), el('p', 'sub', this.TAG)), rows); (m.querySelectorAll('button')[focus] || m.querySelector('button')).focus({ preventScroll: true });
+    if (began) L.push({ text: 'Keep going', small: `Tape ${s.ch + 1}: ${CHAPTERS[s.ch].title}, with ${s.dog.name}`, face: look(s.dog) && face(), fn: () => { Object.assign(Game.dogInfo, s.dog); Dog.trust = s.trust || 45; Story.begin(s.ch, s.at, s.kit); } });
+    if (r) L.push({ text: 'Back out there', small: `Day ${r.day}, with ${r.dog.name}`, face: !began && look(r.dog) && face(), fn: on });
+    const more = [], extra = L.length > 0; if (extra) more.push({ text: 'New story', fn: story }, { text: r ? 'New run' : 'Survive', fn: () => this.newRun() }); else L.push({ text: 'Start the story', small: 'Raise him. Lose him. Get him back.', face: face(), fn: story }, { text: 'Just survive', small: 'No story. See how long you two last.', fn: () => this.newRun() });
+    more.push({ text: 'The tapes', fn: () => this.chapters() }, { text: 'How to play', fn: () => this.help() }, { text: 'Settings', fn: () => this.settings() });
+    const rows = el('div', 'strips'), two = el('div', 'two'); L.forEach((o, i) => rows.append(strip({ ...o, main: !i, face: i ? null : o.face }))); two.append(...more.map(strip)); rows.append(two);
+    const share = el('claude-share', '', strip({ text: 'Share', fn() {} })); share.hidden = true; two.append(share);      // on claude.ai this shows itself and opens the site's own Share page. Anywhere else it stays hidden
+    const logo = el('img'); logo.src = 'pictures/box/logo.webp'; logo.alt = 'Scraps'; m.append(el('div', 'pole'), el('h1', 'brand', logo), el('div', 'hang', el('p', 'sub', this.TAG), rows)); (m.querySelectorAll('button')[focus] || m.querySelector('button')).focus({ preventScroll: true });
   },
 
   /* ---- pages ---- */
-  /* A tall sheet down the left side. fill puts things in it, back is where the arrow goes. */
-  open(title, fill, back, cls = '') {
-    const s = el('section', 'sheet side ' + cls), body = el('div', 'scroll'), h = el('div', 'head'); if (back) { const b = this.pointed(el('button', 'nav hot', sign('back'))); b.setAttribute('aria-label', 'Back'); b.onclick = () => { Sound.tick(); back(); }; h.append(b); } h.append(el('h2', 't', title)); fill(body, h); s.append(h, body); this.put(s, back);
+  /* title goes on the road sign. fill puts things on the page, back is where "Back" goes.
+     o: on (hood, tarp or wall), dark (by the fire), aside (a few words next to the sign), cls */
+  open(title, fill, back, o = {}) {
+    const p = el('section', 'page ' + (o.cls || '')), body = el('div', 'body'), h = el('div', 'head'); if (back) { const b = strip({ text: 'Back', icon: 'back', cls: 'nav', fn: back }); b.dataset.name = 'Back'; h.append(b); } h.append(el('h2', 'plate', title)); if (o.aside) h.append(el('p', 'aside', o.aside)); fill(body, h); p.append(h, body); this.put(p, back, o);
   },
-  /* A board in the middle, with snow on top when there is any outside. */
-  board(cls, back, snowy = U.uSnow.value > .4) { const s = el('section', 'sheet board ' + cls); this.put(s, back, false); if (snowy) s.append(Snowy.ledge(Math.round(s.offsetWidth) - 4, 3)); return s; },
-  put(s, back, focus = true) { const o = $('over'); o.textContent = ''; o.append(s); o.hidden = false; $('menu').style.visibility = 'hidden'; this.backTo = back; if (focus) this.first(s); },
-  first(s) { const f = s.querySelector('.scroll button:not(:disabled), .scroll input') || s.querySelector('button'); if (f) f.focus({ preventScroll: true }); },
+  /* He was here too: a few muddy paw prints across whatever the page lies on, somewhere different on every page. */
+  paws(t, seed) { const r = makeRandom(seed), way = r() * 5 - 2.5, n = 3 + Math.floor(r() * 2); let x = 46 + r() * 34, y = 62 + r() * 20; for (let i = 0; i < n; i++) { const m = el('i', 'mud'), s = i % 2 ? 4 : -4; m.style.left = x + Math.cos(way) * s + '%'; m.style.top = y + Math.sin(way) * s * 1.7 + '%'; m.style.transform = `rotate(${way + (r() - .5) * .3}rad)`; m.style.opacity = .30 + r() * .3; x += Math.sin(way) * 8; y -= Math.cos(way) * 14; t.append(m); } },
+  put(p, back, o = {}) { const v = $('over'), t = el('div', `table ${o.on || 'hood'}${o.dark ? ' dark' : ''}`); v.textContent = ''; if (o.on !== 'wall') this.paws(t, (p.querySelector('.plate') || p).textContent.length * 7 + 3); v.append(t, p); v.hidden = false; $('menu').style.visibility = 'hidden'; this.backTo = back; if (o.focus !== false) this.first(p); },
+  first(p) { const f = p.querySelector('.body button.main') || p.querySelector('.body button:not(:disabled), .body input') || p.querySelector('button'); if (f) f.focus({ preventScroll: true }); },
   back() { $('over').hidden = true; $('menu').style.visibility = ''; this.backTo = null; if (this.paused) this.pause(true); else if (!$('menu').hidden) this.title(); },
 
   /* Survive with the dog you already have, or make a new one. */
   newRun() {
     const D = Game.dogInfo, known = Game.saved && D.name && D.name !== 'the pup', go = () => Survive.begin(); if (!known) { Survive.make(go); return; }
-    this.open('Who is coming with you?', s => { const L = el('div', 'rows'); L.append(this.row({ text: D.name, small: 'You two know each other already', face: Booth.copy(Booth.dogKey(Dog.b, 'grown') + 'happy'), fn: go }), this.row({ text: 'A new dog', small: 'Pick the name, the coat and the eyes', icon: 'paw', fn: () => { $('over').hidden = true; Survive.make(go); } })); L.classList.add('pals'); s.append(L); }, () => this.back());
+    this.open('Who is coming?', s => {
+      const one = (card, text, small, fn, main) => el('div', '', card, strip({ text, small, fn, main })), blank = el('div', '', '?');
+      s.append(el('div', 'pals', one(pola(Booth.copy(Booth.dogKey(Dog.b, 'grown') + 'happy'), D.name), `Take ${D.name}`, 'You two know each other', go, true), one(pola(blank, '', 'blank'), 'A new dog', 'Pick the name, the coat, the eyes', () => { $('over').hidden = true; Survive.make(go); })));
+    }, () => this.back());
   },
 
-  /* A picture for every chapter. */
+  /* The tapes: one for every chapter, on a shelf. The one you are looking at has its picture next to it. */
   chapters() {
-    const best = Game.saved ? Game.saved.best || 0 : 0;
-    this.open('Chapters', s => {
-      const shelf = el('div', 'shelf'); CHAPTERS.forEach((c, i) => {
-        const im = el('img', 'pic'); im.alt = ''; im.src = `pictures/${i + 1}.webp`; const b = this.pointed(el('button', 'tale hot', im, el('b', '', c.title, i < best ? sign('check') : ''), el('small', '', c.about)));
-        b.onclick = () => { Sound.start(); Sound.tick(); this.paused = false; if (!Game.dogInfo.name || Game.dogInfo.name === 'the pup') Game.dogInfo.name = 'Scout'; Dog.trust = [30, 55, 70, 74, 76, 80, 88, 100][i]; Story.begin(i, 0); }; shelf.append(b);
-      }); s.append(shelf);
-    }, () => this.back(), 'wide');
+    const best = Game.saved ? Game.saved.best || 0 : 0, at = this.paused && !Story.free ? Story.ch : Math.min(best, CHAPTERS.length - 1);
+    const play = i => { this.paused = false; if (!Game.dogInfo.name || Game.dogInfo.name === 'the pup') Game.dogInfo.name = 'Scout'; Dog.trust = [30, 55, 70, 74, 76, 80, 88, 100][i]; Story.begin(i, 0); };
+    this.open('The tapes', s => {
+      const spines = el('div', 'spines'), pic = el('img', 'shot'), words = el('b'), now = el('div', 'now', el('div', 'pola', pic, words), strip({ text: 'Play this one', icon: 'play', main: true, sound: 'clunk', fn: () => play(this.tape) }));
+      const show = i => { if (this.tape === i && pic.src) return; this.tape = i; [...spines.children].forEach((b, j) => b.classList.toggle('on', j === i)); pic.alt = ''; pic.src = `pictures/${i + 1}.webp`; words.textContent = CHAPTERS[i].about; }; this.tape = -1;
+      CHAPTERS.forEach((c, i) => { const b = pointed(el('button', 'spine', el('u', '', String(i + 1)), el('span', 't', c.title), i < best ? sign('check') : '')); b.onfocus = () => show(i); let was = -1; b.addEventListener('pointerdown', () => { was = this.tape; }); b.onclick = e => { Sound.start(); Sound.clunk(); if (Input.kind === 'touch' && e.detail && was !== i) show(i); else play(i); }; spines.append(b); });
+      s.append(el('div', 'shelf', spines, now)); show(at);
+    }, () => this.back(), { focus: false }); const b = $('over').querySelectorAll('.spine')[at]; if (b) b.focus({ preventScroll: true });
   },
 
-  /* What the keys do, drawn for whatever you are playing with. */
+  /* What the keys do, for whatever you are playing with. */
   help() {
     const D = Game.dogInfo, girl = D.sex === 'girl', him = girl ? 'her' : 'him', He = girl ? 'She' : 'He', touch = Input.kind === 'touch', pad = Input.kind === 'pad', me = Booth.man(), you = Booth.dog(Dog.b, Dog.stage, 'happy') + 'happy';
     this.open('How to play', s => {
-      const tips = el('div', 'tips'); for (const [icon, color, text] of [['warm', 'warm', 'You both have health, warmth and food. Stand by a fire to get warm.'], ['rabbit', 'food', 'Hunt, fish and pick berries. You both eat from the same pack.'], ['moon', 'snow', 'Gather wood before dark. The fire has to last the night.'], ['health', 'health', `If one of you goes down, the other one has to help.`]]) { const g = sign(icon); g.style.color = `var(--${color})`; tips.append(el('div', '', g, el('span', '', text))); } s.append(tips);
-      const keys = L => { const d = el('dl'); for (const [k, text] of L) { const t = el('dt'); for (const q of [].concat(k)) t.append(typeof q !== 'string' ? q : /^[A-Z]/.test(q) ? el('span', 'cap', q) : touch ? sign(Hud.SIGN[q] || q) : keyCap(q)); d.append(t, el('dd', '', text)); } return d; }, face = k => (Booth.kept[k] ? el('div', 'face', Booth.copy(k)) : '');
-      const walk = touch ? 'Drag the circle on the left. Push it all the way to run' : 'Walk', look = touch ? 'Drag on the right side' : 'Look around', eye = touch ? sign('look') : pad ? 'Right stick' : sign('mouse', 'mouse'), feet = touch ? sign('go') : pad ? 'Left stick' : ['W', 'A', 'S', 'D'], or = t => (touch || pad ? '' : t);
-      const man = [[feet, walk], [eye, look], ...(touch ? [] : [['run', 'Run']]), ['use', touch ? 'The big button does what it says' : 'Do what it says on the screen'], ['pack', 'Your pack: eat, make a fire, make things'], ['call', `Whistle. ${He} comes back to you`], ['one', `Go there, or go get that rabbit${or(' (or click)')}`], ['two', 'Bring the sheep'], ['three', `Stay${or(' (or right click)')}`], ['pet', `Pet ${him}, or hold ${him} close to warm you both`], ['home', 'Take me home'], ['low', 'Get low. In thick brush nobody can see you'], ['swap', 'Be the dog, and back again']];
-      const smell = el('span', '', `Smell${or(' (or hold right click)')}. `); for (const [c, t] of [['#ffc64a', 'your man'], ['#63b4ff', 'food'], ['#f4f7f9', 'strangers']]) { const dot = el('i', 'dot'); dot.style.background = c; smell.append(dot, t + ' '); }
-      const dog = [['mouse1', `Bark${or(' (or click)')}`], ['smell', smell], ['jump', 'Jump'], ...(touch ? [] : [['run', 'Run hard']]), ['low', 'Get low and creep']]; const more = el('div', '', el('h3', '', face(you), 'As the dog'), keys(dog)); if (!touch) more.append(el('p', 'aside', pad ? 'The keyboard and mouse work too.' : 'If the mouse does not turn the view, hold the button down and drag. A game controller works too.'));
-      s.append(el('div', 'guide', el('div', '', el('h3', '', face(me), 'As the man'), keys(man)), more));
-    }, () => this.back(), 'wide');
+      const keys = L => { const d = el('dl'); for (const [k, text] of L) { const t = el('dt'); for (const q of [].concat(k)) t.append(typeof q !== 'string' ? q : /^[A-Z]/.test(q) ? el('span', 'cap', q) : touch ? sign(Hud.SIGN[q] || q) : keyCap(q)); d.append(t, el('dd', '', text)); } return d; }, face = k => (Booth.kept[k] ? pola(Booth.copy(k)) : '');
+      const walk = touch ? 'Drag the cap on the left. All the way out is running' : 'Walk', look = touch ? 'Drag on the right side' : 'Look around', eye = touch ? sign('look') : pad ? 'Right stick' : sign('mouse'), feet = touch ? sign('go') : pad ? 'Left stick' : ['W', 'A', 'S', 'D'], or = t => (touch || pad ? '' : t);
+      const man = [[feet, walk], [eye, look], ...(touch ? [] : [['run', 'Run']]), ['use', touch ? 'The big lid does what it says on it' : 'Do what it says on the tape'], ['pack', 'Your pack: eat, drink, make things'], ['call', `Whistle. ${He} comes back to you`], ['one', `Go there, or get that rabbit${or(' (or click)')}`], ['two', 'Bring the sheep'], ['three', `Stay${or(' (or right click)')}`], ['pet', `Pet ${him}, or hold ${him} close to warm up`], ['home', 'Take me home'], ['low', 'Get low. Thick brush hides you'], ['swap', 'Be the dog, and back again']];
+      const smell = el('span', '', 'Smell:'); for (const [c, t] of [['#ffc64a', 'your man'], ['#63b4ff', 'food'], ['#f4f7f9', 'strangers']]) { const dot = el('i', 'dot'); dot.style.background = c; smell.append(dot, t); }
+      const dog = [['mouse1', `Bark${or(' (or click)')}`], ['smell', smell], ['jump', 'Jump'], ...(touch ? [] : [['run', 'Run hard']]), ['low', 'Get low and creep']], rules = el('div', 'paper rules');
+      for (const [icon, text] of [['water', 'Boil river water, or it makes you sick.'], ['food', 'Search the cars. Hunt, fish, pick berries.'], ['warm', 'Get wood before dark. Nights are long.'], ['box', 'Cloth, tape and scrap fix nearly anything.'], ['health', 'If one of you goes down, the other helps.']]) rules.append(el('div', '', sign(icon), el('span', '', text)));
+      const two = el('div', 'card', el('h3', '', face(you), 'When you are the dog'), keys(dog)); s.append(el('div', 'howto', el('div', 'card', el('h3', '', face(me), 'When you are the man'), keys(man)), el('div', 'col', rules, two)));
+      if (!touch) s.append(el('p', 'aside', pad ? 'The keyboard and mouse work too.' : 'If the mouse does not turn the view, hold the button down and drag. A game controller works too.'));
+    }, () => this.back(), { focus: false });
     $('over').querySelector('.nav').focus({ preventScroll: true });
   },
 
+  /* His tape deck. Three sliders, and a list of the rest. */
   settings() {
     const O = Game.options; this.open('Settings', s => {
-      const line = (icon, name, small, control) => s.append(el('div', 'set', sign(icon), el('div', '', name, small ? el('small', '', small) : ''), control));
-      const slide = (icon, name, v, a, b, fn) => { const i = el('input'), show = () => i.style.setProperty('--v', (i.value - a) / (b - a) * 100 + '%'); i.type = 'range'; i.min = a; i.max = b; i.step = .05; i.value = v; i.setAttribute('aria-label', name); show(); i.oninput = () => { show(); fn(+i.value); Game.keep(false); }; line(icon, name, '', i); };
-      const choose = (icon, name, small, list, now, fn) => { const p = el('div', 'pick'); p.setAttribute('role', 'group'); p.setAttribute('aria-label', name); for (const [k, t] of list) { const b = el('button', '', t); b.setAttribute('aria-pressed', k === now); b.onclick = () => { Sound.tick(); fn(k); Game.keep(false); for (const q of p.children) q.setAttribute('aria-pressed', q === b); }; p.append(b); } line(icon, name, small, p); };
-      slide('sound', 'Sound', O.sound, 0, 1, v => { O.sound = v; Sound.setLevel(v); }); slide('music', 'Music', O.song, 0, 1, v => { O.song = v; Sound.setSong(v); }); slide('look', 'Look speed', O.look, .3, 2.5, v => { O.look = Cam.look = v; });
-      if (document.fullscreenEnabled) choose('grow', 'Window', '', [[false, 'Normal'], [true, 'Full screen']], !!document.fullscreenElement, k => { (k ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => this.settings()); });
-      choose('mouse', 'Looking up and down', '', [[false, 'Normal'], [true, 'Flipped']], O.flip, k => { O.flip = Cam.flip = k; }); choose('picture', 'Picture', 'If the game is slow, pick Fast', [['', 'Automatic'], ['low', 'Fast'], ['medium', 'Better'], ['high', 'Best']], O.detail, k => { O.detail = k; Game.auto = !k; if (k) Game.setDetail(k); });
-      choose('help', 'Button names', 'Ones you know fold away while you walk', [['', 'Fold away'], ['all', 'Always show']], O.hints || '', k => { O.hints = k; }); choose('wolf', 'Wolves at night', '', [[true, 'On'], [false, 'Off']], O.wolves, k => { O.wolves = k; if (!k) Wolves.clear(); });
-    }, () => this.back(), 'half');
+      const deck = el('div', 'deck'), list = el('div', 'card tall choices');
+      const slide = (row, name, v, a, b, fn) => { const i = el('input'), l = el('label', 'flag', name, Ink.loop(row + 5)); i.type = 'range'; i.min = a; i.max = b; i.step = .05; i.value = v; i.id = 's' + row; l.htmlFor = i.id; i.style.top = l.style.top = [30.7, 52, 73.3][row] + '%'; i.oninput = () => { fn(+i.value); Game.keep(false); }; pointed(i); deck.append(i, l); };
+      const choose = (name, small, L, now, fn) => { const p = el('div', 'pick'); p.setAttribute('role', 'group'); p.setAttribute('aria-label', name); for (const [k, t] of L) { const b = strip({ text: t, sound: 'mark', fn: () => { fn(k); Game.keep(false); for (const q of p.children) q.setAttribute('aria-pressed', q === b); } }); b.setAttribute('aria-pressed', k === now); p.append(b); } list.append(el('div', '', el('h3', '', name, small ? el('small', '', ' ' + small) : ''), p)); };
+      slide(0, 'Sound', O.sound, 0, 1, v => { O.sound = v; Sound.setLevel(v); }); slide(1, 'Music', O.song, 0, 1, v => { O.song = v; Sound.setSong(v); }); slide(2, 'Look speed', O.look, .3, 2.5, v => { O.look = Cam.look = v; });
+      if (document.fullscreenEnabled) choose('Window', '', [[false, 'Normal'], [true, 'Full screen']], !!document.fullscreenElement, k => { (k ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => this.settings()); });
+      choose('Looking up and down', '', [[false, 'Normal'], [true, 'Flipped']], O.flip, k => { O.flip = Cam.flip = k; }); choose('Picture', '(pick Fast if the game is slow)', [['', 'You decide'], ['low', 'Fast'], ['medium', 'Better'], ['high', 'Best']], O.detail, k => { O.detail = k; Game.auto = !k; if (k) Game.setDetail(k); });
+      choose('Names of the keys', '', [['', 'Hide ones I know'], ['all', 'Always show']], O.hints || '', k => { O.hints = k; }); choose('Wolves at night', '', [[true, 'Yes'], [false, 'No thanks']], O.wolves, k => { O.wolves = k; if (!k) Wolves.clear(); });
+      s.append(el('div', 'dials', deck, list));
+    }, () => this.back());
   },
 
-  /* ---- pause ---- */
+  /* ---- pause: the moment you stopped, as a picture on the hood ---- */
   paused: false, backTo: null,
   pause(stay) {
-    if (Camp.up) return Camp.close(); if (!$('over').hidden && this.backTo && !stay) return this.backTo(); if (this.paused && !stay) return this.resume(); if (Game.state !== 'play' && !this.paused) return; if (Maker.open_ || Hud.asking) return; this.paused = true; Game.state = 'pause'; Input.on = false; Input.clear(); Input.unlock(); document.body.classList.remove('playing'); $('pause').hidden = true; if (Sound.ctx) Sound.main.gain.setTargetAtTime(Sound.level * .25, Sound.ctx.currentTime, .1);
-    const L = [{ text: 'Keep playing', icon: 'play', main: true, fn: () => this.resume() }], C = CHAPTERS[Story.ch], goal = !Story.free && Hud.said && Hud.said[0];
-    if (!Story.free) L.push({ text: 'Start this part over', icon: 'again', fn: () => { this.resume(); Story.fail('From the top.'); } }, { text: 'Chapters', icon: 'list', fn: () => this.chapters() });
+    if (Hud.reading) return Hud.reading.shut(); if (Camp.up) return Camp.close(); if (!$('over').hidden && this.backTo && !stay) return this.backTo(); if (this.paused && !stay) return this.resume(); if (Game.state !== 'play' && !this.paused) return; if (Maker.open_ || Hud.asking) return;
+    if (!stay || !this.shot) { this.shot = Booth.now(); Sound.snapshot(); } this.paused = true; Game.state = 'pause'; Input.on = false; Input.clear(); Input.unlock(); document.body.classList.remove('playing'); $('pause').hidden = true; if (Sound.ctx) Sound.main.gain.setTargetAtTime(Sound.level * .25, Sound.ctx.currentTime + .35, .1);
+    const C = CHAPTERS[Story.ch], goal = !Story.free && Hud.said && Hud.said[0], L = [{ text: 'Keep going', icon: 'play', main: true, fn: () => this.resume() }];
+    if (!Story.free) L.push({ text: 'Start this part over', icon: 'again', fn: () => { this.resume(); Story.fail('From the top.'); } }, { text: 'The tapes', icon: 'list', fn: () => this.chapters() });
     L.push({ text: 'How to play', icon: 'help', fn: () => this.help() }, { text: 'Settings', icon: 'gear', fn: () => this.settings() }, { text: 'Leave', small: Story.free ? 'You can come back to the last morning' : 'Your place is saved', icon: 'leave', fn: () => { this.paused = false; this.loud(); Game.title(); } });
-    this.open('Paused', (s, h) => { h.querySelector('h2').append(el('p', '', Story.free ? `Day ${Clock.day}, with ${Game.dogInfo.name}` : C.title)); if (goal) s.append(el('div', 'aim', sign('pin'), el('span', '', Hud.names(goal)))); const r = el('div', 'rows'); for (const o of L) r.append(this.row(o)); s.append(r); }, null);
+    this.open('Rest area', s => { const right = el('div', 'right'), r = el('div', 'strips'); if (goal) right.append(el('div', 'card todo', sign('square'), el('span', '', Hud.names(goal)))); for (const o of L) r.append(strip(o)); right.append(r); s.append(el('div', 'stop', pola(this.shot, Story.free ? `Day ${Clock.day}, me and ${Game.dogInfo.name}` : C.title, 'held'), right)); }, null, { cls: 'paused' });
   },
   loud() { if (Sound.ctx) Sound.main.gain.setTargetAtTime(Sound.level, Sound.ctx.currentTime, .1); },
-  resume() { this.paused = false; $('over').hidden = true; Game.state = 'play'; document.body.classList.add('playing'); $('pause').hidden = false; this.backTo = null; this.loud(); Input.on = true; Input.clear(); Input.lock(); $('view').focus({ preventScroll: true }); },
+  resume() { this.paused = false; this.shot = null; $('over').hidden = true; Game.state = 'play'; document.body.classList.add('playing'); $('pause').hidden = false; this.backTo = null; this.loud(); Input.on = true; Input.clear(); Input.lock(); $('view').focus({ preventScroll: true }); },
 
   /* ---- arrow keys and game controllers work every page: move to whatever is closest in that direction ---- */
-  page() { return !$('over').hidden ? $('over') : !$('choice').hidden ? $('choice') : !$('maker').hidden ? $('maker') : !$('menu').hidden ? $('menu') : null; },
+  page() { return ['over', 'found', 'choice', 'maker', 'menu'].map($).find(e => !e.hidden) || null; },
   go(dx, dy) {
     const p = this.page(); if (!p) return false; const L = [...p.querySelectorAll('button:not(:disabled), input')].filter(e => e.getClientRects().length), now = document.activeElement; if (!L.length) return true; const to = e => { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); return true; }; if (!L.includes(now)) return to(L[0]);
     const a = now.getBoundingClientRect(); let best = null, least = 1e9;
-    for (const e of L) { if (e === now) continue; const b = e.getBoundingClientRect(), cx = (b.left + b.right - a.left - a.right) / 2, cy = (b.top + b.bottom - a.top - a.bottom) / 2, ahead = dx ? cx * dx : cy * dy, gap_ = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : dy > 0 ? b.top - a.bottom : a.top - b.bottom, aside = dx ? Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom) : Math.max(a.left, b.left) - Math.min(a.right, b.right); if (ahead < 5 || gap_ < -12) continue; const v = Math.max(0, gap_) + Math.max(0, aside) * 3 + Math.abs(dx ? cy : cx) * .3; if (v < least) { least = v; best = e; } }
+    for (const e of L) { if (e === now) continue; const b = e.getBoundingClientRect(), cx = (b.left + b.right - a.left - a.right) / 2, cy = (b.top + b.bottom - a.top - a.bottom) / 2, ahead = dx ? cx * dx : cy * dy, gap_ = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : dy > 0 ? b.top - a.bottom : a.top - b.bottom, aside = dx ? Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom) : Math.max(a.left, b.left) - Math.min(a.right, b.right); if (ahead < 5 || gap_ < -16) continue; const v = Math.max(0, gap_) + Math.max(0, aside) * 3 + Math.abs(dx ? cy : cx) * .3; if (v < least) { least = v; best = e; } }
     return best ? to(best) : dy ? to(dy > 0 ? L[0] : L[L.length - 1]) : true;
   },
   padKey(i) {
     const e = document.activeElement; if (i === 14 || i === 15) { if (e && e.type === 'range') { e.value = +e.value + (i === 15 ? .1 : -.1); e.dispatchEvent(new Event('input')); } else this.go(i === 15 ? 1 : -1, 0); } else if (i === 12) this.go(0, -1); else if (i === 13) this.go(0, 1);
-    else if (i === 0 && e && e.tagName === 'BUTTON') e.click(); else if (i === 1 && (!$('over').hidden || Camp.up)) this.pause();
+    else if (i === 0 && e && e.tagName === 'BUTTON') e.click(); else if (i === 1 && (!$('over').hidden || Camp.up || Hud.reading)) this.pause();
   },
 
-  /* ---- endings ---- */
+  /* ---- endings, on the wall of the bus ---- */
+  end(big, count, words, list, snaps, buttons) {
+    const left = el('div', '', el('h2', big.length > 9 ? 'long' : '', big)), L = el('ul'); if (count) left.append(Ink.tally(Math.min(count, 100))); for (const w of words) left.append(el('p', '', w)); for (const [icon, n, t] of list) L.append(el('li', '', sign(icon), `${n} ${t}`)); if (list.length) left.append(L); left.append(el('div', 'btns', ...buttons.map(strip)));
+    const wall = el('div', 'end', left); if (snaps.length) wall.append(el('div', 'snaps', ...snaps.map(([src, t]) => { const im = el('img'); im.src = src; im.alt = ''; return pola(im, t, 'held'); }))); const p = el('section', 'page', el('div', 'body', wall)); this.put(p, () => this.back(), { on: 'wall' });
+  },
   /* The end of a survival run: how long you lasted, and what you did out there. */
   over(r) {
-    Game.title(); const n = r.day, S = r.stats, out = () => this.back(), L = [['rabbit', S.hunted, 'Rabbits'], ['fish', S.fish, 'Fish'], ['box', S.boxes, 'Boxes'], ['storm', S.storms, 'Storms'], ['wolf', S.wolves, 'Wolf packs'], ['tent', S.raids, 'Raids']].filter(q => q[1] > 0), s = this.board('end', out, true), tiles = el('div', 'tiles');
-    for (const [icon, v, t] of L) tiles.append(el('div', '', sign(icon), el('b', '', String(v)), el('span', '', t))); const words = `${n} ${n === 1 ? 'day' : 'days'}`;
-    s.append(el('h2', 'sr', `You lasted ${words}`), Snowy.letters(words, { size: Math.min(96, innerWidth * .17), color: ['#f3f7f9', '#a9bdca'], seed: 9 }), el('p', '', `${r.record ? 'That is your best run yet.' : `Your best is ${r.best} days.`} ${Hud.names('{n} carried the last part of it.')}`)); if (L.length) s.append(tiles); s.append(el('div', 'btns', this.btn('Go again', 'again', () => Survive.begin(), true), this.btn('Back to the title', '', out))); this.fit(s);
+    Game.title(); const n = r.day, S = r.stats, L = [['rabbit', S.hunted, 'rabbit', 'rabbits'], ['fish', S.fish, 'fish', 'fish'], ['box', S.boxes, 'place searched', 'places searched'], ['fix', S.fixed, 'thing fixed', 'things fixed'], ['storm', S.storms, 'storm', 'storms'], ['wolf', S.wolves, 'wolf pack', 'wolf packs'], ['key', S.raids, 'raid on the Toll', 'raids on the Toll']].filter(q => q[1] > 0).map(([icon, v, one, more]) => [icon, v, v === 1 ? one : more]);
+    this.end(`${n} ${n === 1 ? 'day' : 'days'}`, n, [r.record ? 'That is the longest we ever went.' : `The most we ever did was ${r.best}.`, Hud.names('{n} carried the last part of it.')], L, r.snaps || [], [{ text: 'Go again', icon: 'again', main: true, fn: () => Survive.begin() }, { text: 'Back to the title', fn: () => this.back() }]);
   },
   credits() {
-    Game.title(); const out = () => this.back(), s = this.board('end', out, true); s.append(el('h2', 'sr', 'The end'), Snowy.letters('The end', { size: Math.min(96, innerWidth * .17), color: ['#f3f7f9', '#a9bdca'], seed: 9 }), el('p', '', Hud.names('{n} was up again before I was, wanting supper.')), el('p', '', 'Thank you for playing. If you want to stay out there longer, try Survive.'), el('div', 'btns', this.btn('Survive', 'days', () => this.newRun(), true), this.btn('Back to the title', '', out))); this.fit(s);
+    Game.title(); this.end('That is all of it', 0, [Hud.names('{n} was up again before I was, wanting supper.'), 'Thank you for playing. If you want to stay out there longer, try Survive.'], [], CHAPTERS.slice(-6).map((c, i) => [`pictures/${CHAPTERS.length - 5 + i}.webp`, c.title]), [{ text: 'Survive', icon: 'days', main: true, fn: () => this.newRun() }, { text: 'Back to the title', fn: () => this.back() }]);
   },
-  /* The snow on top was made before the page was filled in: put it back on top and light the first button. */
-  fit(s) { const l = s.querySelector('.ledge'); if (l) s.append(l); const b = s.querySelector('.btn'); if (b) b.focus({ preventScroll: true }); },
 };
 
-/* Make your dog: name, boy or girl, coat and eyes. The pup on the porch changes as you pick. */
+/* Make your dog: name, boy or girl, coat and eyes. The pup in front of you changes as you pick. */
 const Maker = {
   open_: false, NAMES: ['Boone', 'Juniper', 'Huck', 'Birdie', 'Scout', 'Moose', 'Tilly', 'Banjo', 'Willa', 'Rooster', 'Hazel', 'Otis', 'Pepper', 'Gus', 'Clover', 'Waylon'],
-  COATS: { blackTri: ['Black tri', '#202127', '#202127', '#b8683a'], blueMerle: ['Blue merle', '#97a3b2', '#25272e', '#b26a38'], redMerle: ['Red merle', '#d5ad8f', '#7d3c24', '#c98a55'], redTri: ['Red tri', '#7d3a22', '#7d3a22', '#cf9560'] },
-  IRIS: { brown: ['Brown', '#6f4423', '#6f4423'], blue: ['Blue', '#8cc8f0', '#8cc8f0'], odd: ['One of each', '#8cc8f0', '#6f4423'], amber: ['Amber', '#d0963a', '#d0963a'] },
-  /* A small drawing of a head in one coat. */
-  head(k) {
-    const [, base, dark, tan] = this.COATS[k], merle = base !== dark, ear = 'M17 10.500C11 7 4.500 9.500 4 15.500c-.4 5.500 1.500 12.500 5 15.500 3.500-1.500 7.500-7 9-12z';
-    return drawn('0 0 62 52', `<path d="${ear}" fill="${dark}"/><path d="${ear}" transform="matrix(-1 0 0 1 62 0)" fill="${merle ? base : dark}"/><path d="M31 6c9.500 0 16 5.500 16.500 14.500.4 6.500-2 11.500-6 15.500-2.500 7-5.500 12-10.500 12s-8-5-10.500-12c-4-4-6.400-9-6-15.500C15 11.500 21.500 6 31 6z" fill="${base}"/>${merle ? `<path d="M17 15c3-6 8.500-8.500 12-8.500-.5 7-3 13-8 16.500-3-1-4.800-4-4-8zM40 24c3-1.500 5.500-1 7 .5-.5 4.500-2.500 8-5 10.500-2.500-3-3.500-8-2-11z" fill="${dark}"/>` : ''}<path d="M20.500 30c2.500-1.800 4.500-1 6 1l-3.500 8.500c-1.500-3-2.500-6-2.500-9.500zM41.500 30c-2.500-1.800-4.500-1-6 1l3.500 8.500c1.500-3 2.500-6 2.500-9.500z" fill="${tan}"/><path d="M29.500 6.300h3c.3 8 .8 13.700 3.500 18.700 2.300 4.500 3 9 1.700 14.500C36 45 33.900 48 31 48s-5-3-6.700-8.500C23 34 23.700 29.500 26 25c2.700-5 3.200-10.700 3.500-18.700z" fill="#f4f1ea"/><path d="M27.200 36.500c0-2 1.700-2.900 3.800-2.900s3.800.9 3.800 2.900-2 3.900-3.800 3.900-3.800-1.900-3.800-3.900z" fill="#15171a"/><path d="M31 40.400v3M27.500 44.200c1.300 1 2.800.6 3.500-.8.7 1.400 2.200 1.800 3.500.8" fill="none" stroke="#15171a" stroke-width="1.300" stroke-linecap="round"/><g fill="#15171a"><ellipse cx="22.500" cy="23.500" rx="3" ry="2.700"/><ellipse cx="39.500" cy="23.500" rx="3" ry="2.700"/></g><g fill="#fff"><circle cx="21.600" cy="22.600" r=".9"/><circle cx="38.600" cy="22.600" r=".9"/></g>`);
+  /* The coat's real name, what it says on the paint chip, and its colors from most to least. */
+  COATS: { blackTri: ['Black tri', 'Night Shift', '#1b1b1f', '#8d5128', '#efeae0'], blueMerle: ['Blue merle', 'Road Salt', '#8b96a3', '#24262c', '#efeae0'], redMerle: ['Red merle', 'Rust Bucket', '#c79a7a', '#7a3a22', '#efeae0'], redTri: ['Red tri', 'Old Brick', '#6f3219', '#c08a52', '#efeae0'] },
+  IRIS: { brown: ['Brown', 1], blue: ['Blue', 2], odd: ['One of each', 3], amber: ['Amber', 4] },
+  /* The color on a paint chip. Merle coats are blotchy, so their chips are too. */
+  paint(k) {
+    const [, , a, b, c] = this.COATS[k], q = el('canvas'), W = q.width = 120, H = q.height = 118, x = q.getContext('2d'), r = makeRandom(k.length * 31 + 5); x.fillStyle = a; x.fillRect(0, 0, W, H);
+    if (/Merle/.test(k)) { x.fillStyle = b; for (let i = 0; i < 9; i++) { const X = r() * W, Y = r() * H * .78, R = 5 + r() * 15; for (let j = 0; j < 16; j++) { const t = r() * TAU, d = r() * R; x.beginPath(); x.ellipse(X + Math.cos(t) * d * 1.3, Y + Math.sin(t) * d, 2 + r() * R * .5, 1.5 + r() * R * .36, r() * 3, 0, TAU); x.fill(); } } } else { x.fillStyle = b; x.fillRect(0, H * .64, W, H * .2); }
+    x.fillStyle = c; x.fillRect(0, H * .82, W, H * .18); x.globalAlpha = .10; for (let i = 0; i < 60; i++) { x.fillStyle = i % 2 ? '#fff' : '#000'; x.fillRect(0, r() * H, W, .6 + r()); } return q;
   },
-  eyes(k) { const [, a, b] = this.IRIS[k], one = (x, c) => `<g transform="translate(${x} 13.500)"><path d="M-12 1.500C-8-6-3.500-8.500 1-8.500S9-5.500 12-.5C8.500 5.500 4.500 8.500 0 8.500S-8 6-12 1.500z" fill="#15171a"/><circle r="6.700" fill="${c}"/><circle r="3.200" fill="#0b0c0e"/><circle cx="-2.300" cy="-2.500" r="1.500" fill="#fff"/></g>`; return drawn('0 0 54 27', one(13, a) + one(41, b)); },
-
   open(change, done, title = 'Who is in the box?', back = null) {
-    const m = $('maker'), D = Game.dogInfo, s = el('div', 'scroll'); this.open_ = true; m.textContent = ''; m.hidden = false; Game.free(true); if (D.name === 'the pup') D.name = ''; m.append(el('h2', '', title), s);
-    const lab = el('label', '', 'Name'), i = el('input'), any = el('button', 'btn', sign('shuffle')); lab.htmlFor = i.id = 'dogname'; i.maxLength = 14; i.autocomplete = 'off'; i.spellcheck = false; i.value = D.name; any.setAttribute('aria-label', 'Pick a name for me'); any.title = 'Pick a name for me'; any.onclick = () => { let n; do n = pick(this.NAMES); while (n === i.value); i.value = n; Sound.tick(); }; s.append(lab, el('div', 'name', i, any));
-    const group = (key, cls, list) => { const p = el('div', cls); for (const [k, ...inside] of list) { const b = el('button', '', ...inside); b.setAttribute('aria-pressed', D[key] === k); b.onclick = () => { D[key] = k; Sound.tick(); for (const q of p.children) q.setAttribute('aria-pressed', q === b); change(key); }; p.append(b); } s.append(p); };
-    group('sex', 'pick', [['boy', 'Boy'], ['girl', 'Girl']]); s.append(el('span', 'lab', 'Coat')); group('coat', 'coats', Object.keys(this.COATS).map(k => [k, this.head(k), el('span', '', this.COATS[k][0])])); const spots = el('button', 'btn spots', sign('shuffle'), 'Different markings'); spots.onclick = () => { D.spot = [rand(-3, 3), rand(-3, 3), rand(-3, 3)]; Sound.tick(); change('spot'); }; s.append(spots);
-    s.append(el('span', 'lab', 'Eyes')); group('eyes', 'coats irises', Object.keys(this.IRIS).map(k => [k, this.eyes(k), el('span', '', this.IRIS[k][0])]));
-    const yes = this.yes = el('button', 'btn yes', "That's the one"); yes.onclick = () => { D.name = i.value.replace(/\s+/g, ' ').trim() || pick(this.NAMES); this.close(); Game.free(false); done(); }; const end = el('div', 'btns', yes); if (back) { const b = el('button', 'btn', 'Back'); b.onclick = () => { this.close(); back(); }; end.append(b); } m.append(end);
-    i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); Menu.go(0, e.key === 'ArrowDown' ? 1 : -1); } }; if (U.uSnow.value > .4) m.append(Snowy.ledge(m.offsetWidth - 4, 6));
+    const m = $('maker'), D = Game.dogInfo, s = el('div', 'scroll'), card = el('div', 'card tall', el('h2', '', title), s); this.open_ = true; m.textContent = ''; m.hidden = false; m.append(card); Game.free(true); if (D.name === 'the pup') D.name = '';
+    const i = el('input'), lab = el('label', '', i); i.setAttribute('aria-label', 'Name'); i.id = 'dogname'; i.maxLength = 14; i.autocomplete = 'off'; i.spellcheck = false; i.value = D.name; i.placeholder = 'Name'; const any = strip({ text: 'Surprise me', sound: 'mark', fn: () => { let n; do n = pick(this.NAMES); while (n === i.value); i.value = n; } }); s.append(el('div', 'name', lab, any));
+    const group = (key, cls, list, sound = 'mark') => { const p = el('div', cls); for (const [k, make] of list) { const b = make(() => { D[key] = k; for (const q of p.children) q.setAttribute('aria-pressed', q === b); change(key); }, sound); b.setAttribute('aria-pressed', D[key] === k); p.append(b); } s.append(p); }, press = (cls, ...inside) => (fn, sound) => { const b = pointed(el('button', cls, ...inside, Ink.loop(strips++))); b.onclick = () => { Sound.start(); Sound[sound](); fn(); }; return b; };
+    s.append(el('div', 'line')); s.lastChild.style.margin = '1.1rem 0 0'; group('sex', 'pick', [['boy', 'Boy'], ['girl', 'Girl']].map(([k, t]) => [k, (fn, sound) => strip({ text: t, sound, fn })]));
+    s.append(el('div', 'line', el('span', 'lab', 'Coat'), strip({ text: 'Other markings', icon: 'shuffle', sound: 'mark', fn: () => { D.spot = [rand(-3, 3), rand(-3, 3), rand(-3, 3)]; change('spot'); } }))); group('coat', 'chips', Object.keys(this.COATS).map(k => { const [name, chip] = this.COATS[k], paint = this.paint(k); const q = press('chipp', paint, el('span', '', chip)); return [k, (fn, sound) => { const e = q(fn, sound); e.setAttribute('aria-label', `${name}, ${chip}`); e.title = name; return e; }]; }));
+    s.append(el('span', 'lab', 'Eyes')); group('eyes', 'marbles', Object.keys(this.IRIS).map(k => { const [name, n] = this.IRIS[k], ball = el('i'); ball.style.backgroundImage = `url("pictures/box/marble${n}.webp")`; return [k, press('marb', ball, name)]; }), 'clink');
+    const yes = this.yes = strip({ text: 'That is him', main: true, fn: () => { D.name = i.value.replace(/\s+/g, ' ').trim() || pick(this.NAMES); this.close(); Game.free(false); done(); } }), end = el('div', 'btns', yes); if (back) end.append(strip({ text: 'Back', icon: 'back', fn: () => { this.close(); back(); } })); card.append(end); const who = () => { yes.querySelector('.t').textContent = D.sex === 'girl' ? 'That is her' : 'That is him'; }; who(); const was = change; change = k => { who(); was(k); };
+    i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); Menu.go(0, e.key === 'ArrowDown' ? 1 : -1); } };
   },
   close() { this.open_ = false; $('maker').hidden = true; },
 };

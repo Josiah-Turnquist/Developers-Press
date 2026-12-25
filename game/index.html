@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hard Winter</title>
-<meta name="claude:search" content="A 3D survival game that runs in the browser. You and your Australian shepherd have to live through a winter in the wild: keep warm, hunt, fish, build fires and shelter, and get away from armed men who want the dog. Play the story as the man or as the dog, or just see how many days the two of you can last.">
+<title>Scraps</title>
+<meta name="claude:search" content="A 3D survival game that runs in the browser. Eleven years after the power went out, a man and his Australian shepherd live on what everybody left behind: find food and clean water, search old cars, build fires and shelter, fix up a dead school bus, and get away from the armed men on the bridge. Play the story as the man or as the dog, or just see how many days the two of you can last.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="game.css">
 </head>
@@ -19,20 +19,20 @@
   <div id="dot" hidden></div>
   <div id="goal" role="status"></div>
   <div id="done" aria-hidden="true"></div>
-  <div id="clock" role="img" hidden><div><b></b><span></span></div></div>
+  <div id="clock" role="img" hidden><div class="tag"><b></b><span></span></div><div class="dial"><i></i><i></i></div></div>
   <div id="needs" hidden>
-    <div class="two"><div class="who" id="n-man"></div><div class="who" id="n-dog"></div></div>
     <div id="pack"></div>
+    <div class="two"><div class="who" id="n-man"></div><div class="who" id="n-dog"></div></div>
   </div>
   <div id="cmds"></div>
   <div id="pops" aria-live="polite"></div>
-  <div id="act" hidden><span class="ring"><span class="k"></span></span><span class="w"></span></div>
+  <div id="act" hidden><span class="ring"><span class="k"></span></span><span class="w flag"></span></div>
 </div>
 
 <div id="film" class="layer"><div id="bar1" class="bar"></div><div id="bar2" class="bar"></div></div>
 <div id="fade" class="layer"></div>
 <div id="talk" aria-live="polite"></div>
-<div id="card" class="layer"><h2></h2><p></p></div>
+<div id="card" class="layer"></div>
 
 <div id="touch" class="layer">
   <div id="stick"><i></i></div>
@@ -40,17 +40,18 @@
 </div>
 <button id="pause" aria-label="Pause" hidden></button>
 
-<div id="choice" class="sheet" hidden></div>
-<div id="maker" class="sheet board" hidden></div>
+<div id="choice" hidden></div>
+<div id="maker" hidden></div>
+<div id="found" hidden></div>
 <div id="menu" class="layer" hidden></div>
 <div id="over" class="layer" hidden></div>
 
-<div id="load" class="layer"><h1><span class="big">Hard Winter</span></h1><p>Building the valley</p><div class="way"><i></i></div></div>
+<div id="load" class="layer"><h1 class="sr">Scraps</h1><div class="cass wind"><i></i><i></i><b>Scraps</b><u class="pencil"></u></div><p class="rib">Hang on. It has to rewind.</p></div>
 
 <script src="vendor/three.js"></script>
 <script src="js/util.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/snowy.js"></script>
+<script src="js/ink.js"></script>
+<script src="js/frost.js"></script>
 <script src="js/shade.js"></script>
 <script src="js/lens.js"></script>
 <script src="js/land.js"></script>

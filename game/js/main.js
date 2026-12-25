@@ -65,7 +65,7 @@ const Game = {
     this.titleT += dt; const L = this.LOOP, m = Man.b, d = Dog.b, wide = clamp(G.camera.aspect / 1.5), a = Math.atan2(m.x - L.x, m.z - L.z) + .13, r = L.r; Sky.storm = .30 + .10 * Math.sin(this.titleT * .23);
     Man.walkTo(dt, L.x + Math.sin(a) * r, L.z + Math.cos(a) * r, 1.28, 0); Man.pose('', 'shield'); const b = Math.atan2(d.x - L.x, d.z - L.z) + .12, ahead = turnGap(Math.atan2(m.x - L.x, m.z - L.z), Math.atan2(d.x - L.x, d.z - L.z)) * r; const e = r + this.apart(); Dog.go(dt, L.x + Math.sin(b) * e, L.z + Math.cos(b) * e, clamp(1.36 - (ahead - .75) * .7, .5, 2.6), 0); d.earsGoal = -.5; d.lookAt = null;
     const s = Math.sin(m.yaw), c = Math.cos(m.yaw), upright = G.camera.aspect < 1, f = upright ? 5.2 : lerp(4.6, 4.3, wide), o = lerp(.2, 1.7, wide), x = upright ? (m.x + d.x) / 2 + s * f : m.x + s * f - c * o, z = upright ? (m.z + d.z) / 2 + c * f : m.z + c * f + s * o, y = Math.max(groundY(x, z) + .3, m.y + .98 + .05 * Math.sin(this.titleT * .7)), C = G.camera; if (this.titleT <= dt * 2) C.position.set(x, y, z); else { C.position.x += (x - C.position.x) * ease(5, dt); C.position.z += (z - C.position.z) * ease(5, dt); C.position.y += (y - C.position.y) * ease(3, dt); }
-    const w = lerp(0, 1.75, wide) + (1.15 - this.apart()) * .5; if (upright) C.lookAt((m.x + d.x) / 2, m.y + .76, (m.z + d.z) / 2); else C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(upright ? 50 : lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z); Sky.now.sun = [Booth.sunFor(Cam.yaw, lerp(-.10, -.34, wide)), this.LOW_SUN.sun[1]]; Sky.apply(Sky.now);
+    const w = lerp(0, 1.75, wide) + (1.15 - this.apart()) * .5; if (upright) C.lookAt((m.x + d.x) / 2 - c * .34, m.y + .30, (m.z + d.z) / 2 + s * .34); else C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(upright ? 50 : lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z); Sky.now.sun = [Booth.sunFor(Cam.yaw, lerp(-.10, -.34, wide)), this.LOW_SUN.sun[1]]; Sky.apply(Sky.now);
   },
 
   /* How far apart the two of them walk on the title. In a window that is almost square there is less room beside the menu. */
@@ -108,8 +108,8 @@ const Game = {
     if (this.state === 'play') { Build.peekInside(this.as === 'dog' ? Dog.b : Man.b, G.camera.position); Cam.update(dt, Story.who, this.as === 'dog' ? (Dog.pup ? 'pup' : 'dog') : Man.low ? 'low' : 'man'); } else Build.peekInside({ x: 0, z: 0 }, G.camera.position);
   },
   /* Everything that only matters for the picture and the sound. */
-  paint(dt) {
-    const c = G.camera, w = Cam.shotNow || this.state === 'title' ? c.position : Story.who; tmpV.set(w.x, groundY(w.x, w.z), w.z); if (Cam.shotNow || this.state === 'title') { const d = new V3(); c.getWorldDirection(d); tmpV.x += d.x * 9; tmpV.z += d.z * 9; }
+  paint(dt, always) {
+    const covered = !always && !$('over').hidden, c = G.camera, w = Cam.shotNow || this.state === 'title' ? c.position : Story.who; tmpV.set(w.x, groundY(w.x, w.z), w.z); if (Cam.shotNow || this.state === 'title') { const d = new V3(); c.getWorldDirection(d); tmpV.x += d.x * 9; tmpV.z += d.z * 9; }
     const f = tmpV.clone(); G.grassAt.value.set(f.x + Math.sin(Cam.yaw) * 5, f.z + Math.cos(Cam.yaw) * 5); if (Cam.shotNow || this.state === 'title') G.grassAt.value.set(f.x, f.z);
     const p = U.uPush.value; p[0].set(Man.b.x, Man.b.root.visible ? Man.b.y : -99, Man.b.z); p[1].set(Dog.b.x, Dog.b.root.visible ? Dog.b.y : -99, Dog.b.z); p[2].set(Little.b ? Little.b.x : 0, Little.b ? Little.b.y : -99, Little.b ? Little.b.z : 0);
     // what the sharp shadows and the focus follow: the face in a story shot, otherwise whoever you are playing
@@ -118,9 +118,9 @@ const Game = {
     Sky.update(dt, c, f, near); showPlants(c); FX.update(dt, c); Scent.pix = G.renderer.domElement.height / (2 * Math.tan(c.fov * Math.PI / 360)); Scent.update(dt, this.as === 'dog' && this.state === 'play', Dog.sniffing, Dog.b);
     const dir = tmpV; c.getWorldDirection(dir); Sound.update(dt, c.position, Math.atan2(dir.x, dir.z), Build.den.inside);
     if (this.state === 'play') { Hud.commands(this.commands()); Hud.update(dt, c, Story.who); Hud.touchUse(); $('dot').hidden = !(this.as === 'man' && Story.cmds.has('go') && !Cam.shotNow); $('dot').className = this.prey ? 'on' : ''; Hud.clock(Clock.on ? Clock.day : 0, Clock.on ? Clock.words() : '', Needs.on && !Cam.shotNow ? Needs.word() : ''); $('hurt').style.opacity = clamp(Man.hurt * .8 + (Man.hits >= 2 ? .16 : 0)).toFixed(2); }
-    if (!this.dark) Lens.draw(dt);
+    if (!this.dark && !covered) Lens.draw(dt);
   },
-  dark: false,      // the screen is black for a while: no need to draw what is behind it
+  dark: false,      // the screen is black for a while: no need to draw what is behind it. The same goes for a page that covers everything
   last: 0,
   frame(now) {
     const raw = Math.min(.25, (now - this.last) / 1000 || .016); this.last = now; Input.poll(raw);
@@ -130,13 +130,15 @@ const Game = {
 };
 
 (function start() {
-  Game.load(); Account.start(); const bar = document.querySelector('#load i'), box = $('load'), boot = Game.boot($('view')); let logo = null; Snowy.ready();
+  Game.load(); Account.start(); const box = $('load'), [one, two] = box.firstElementChild.nextElementSibling.children, boot = Game.boot($('view'));
+  // it is a cassette being wound back: the tape moves from the right reel to the left one while the valley is being built
+  const wound = v => { one.style.setProperty('--r', lerp(27, 45, v).toFixed(1) + '%'); two.style.setProperty('--r', lerp(45, 27, v).toFixed(1) + '%'); }; wound(0);
   const next = () => {
-    let r; try { r = boot.next(); } catch (e) { console.error(e); box.querySelector('p').textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; box.querySelector('.way').hidden = true; return; }
-    if (!r.done) { bar.style.transform = `scaleX(${r.value})`; if (logo) logo.draw(r.value); setTimeout(next, 0); return; }
+    let r; try { r = boot.next(); } catch (e) { console.error(e); box.querySelector('.rib').textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; box.querySelector('.pencil').hidden = true; box.querySelector('.cass').classList.remove('wind'); return; }
+    if (!r.done) { wound(r.value); setTimeout(next, 0); return; }
     Game.title(); Game.step(.016); Game.paint(.016); box.style.opacity = 0; setTimeout(() => { box.hidden = true; }, 1000);
     if (!window.__still) { const loop = t => { Game.frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.__ready = true;
   };
-  // the letters come first, then the snow piles up on them while the valley is being built
-  const letters = () => { try { logo = Menu.logo(0); box.firstElementChild.firstElementChild.replaceWith(logo); } catch (_) {} setTimeout(next, 30); }; let gone = false; const once = () => { if (!gone) { gone = true; letters(); } }; try { document.fonts.load('800 100px "National Park"').then(once, once); } catch (_) { once(); } setTimeout(once, 2500);
+  // his handwriting has to be here before the first word is written
+  let gone = false; const once = () => { if (!gone) { gone = true; setTimeout(next, 30); } }; try { Promise.all(['Marker', 'Pen', 'Road'].map(f => document.fonts.load(`800 40px ${f}`))).then(once, once); } catch (_) { once(); } setTimeout(once, 2500);
 })();

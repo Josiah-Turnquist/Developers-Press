@@ -78,6 +78,9 @@ const Sound = {
   },
   pant(x, z, size = 1) { if (!this.ctx) return; const o = this.spot(x, z, .13, 0, 7), t = this.t; this.hiss(o, t, { f: 1700 / Math.sqrt(size), len: .1, v: .8, q: 1.4, in: .03 }); this.hiss(o, t + .15, { f: 1150 / Math.sqrt(size), len: .12, v: .6, q: 1.2, in: .03 }); },
   sniff(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .22, 0, 8), t = this.t; for (let i = 0; i < 3; i++) this.hiss(o, t + i * .13 + rand(.02), { type: 'highpass', f: 2600, f2: 4200, len: .08, v: .7, in: .025 }); },
+  lap(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .34, 0, 8), t = this.t; for (let i = 0; i < 7; i++) { this.hiss(o, t + i * .16, { f: 1300, f2: 2100, len: .05, v: .5, q: 2.4 }); this.tone(o, t + i * .16 + .02, { pitch: [[0, 420], [.05, 720]], loud: [[.01, .22], [.06, 0]] }); } },
+  /* tin cans on a string */
+  cans(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .9, .2, 40), t = this.t; for (let i = 0; i < 11; i++) { const d = i * .09 + Math.random() * .06, f = 1500 + Math.random() * 2400; this.tone(o, t + d, { pitch: [[0, f], [.06, f * .985]], loud: [[.001, .34 * (1 - i / 14)], [.09, 0]] }); this.tone(o, t + d, { pitch: [[0, f * 1.51], [.06, f * 1.49]], loud: [[.001, .16 * (1 - i / 14)], [.06, 0]] }); } },
   chew(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .2, 0, 6), t = this.t; this.hiss(o, t, { f: 900, len: .07, v: .8, q: 2 }); this.hiss(o, t + .07, { f: 2300, len: .04, v: .4, q: 2 }); },
   shake(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .22, 0, 9), t = this.t; for (let i = 0; i < 9; i++) this.hiss(o, t + i * .062, { f: 700 + (i % 2) * 260, len: .06, v: .7, q: .8, in: .015 }); },
 
@@ -131,6 +134,15 @@ const Sound = {
   swish(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .2, 0, 10); this.hiss(o, this.t, { f: 900, f2: 2400, len: .2, v: .6, q: 1, in: .07 }); },
   /* ---- menus and little rewards ---- */
   tick() { if (!this.ctx) return; const o = this.spot(null, 0, .14, 0), t = this.t; this.tone(o, t, { pitch: [[0, 760], [.05, 520]], loud: [[.003, .7], [.06, 0]] }); },
+  /* ---- the things on the pages ---- */
+  peel() { if (!this.ctx) return; const o = this.spot(null, 0, .30, .02), t = this.t; for (let i = 0; i < 5; i++) this.hiss(o, t + i * .022 + Math.random() * .008, { f: 1500 + i * 420, f2: 2300 + i * 500, len: .035, v: .5 + Math.random() * .4, q: .9 }); this.hiss(o, t + .115, { f: 420, len: .05, v: .7, q: .8 }); },
+  mark() { if (!this.ctx) return; const o = this.spot(null, 0, .16, .02), t = this.t; this.hiss(o, t, { f: 2700, f2: 3900, len: .13, v: .5, q: 3, in: .02 }); this.tone(o, t + .02, { pitch: [[0, 1750], [.05, 2350], [.12, 1900]], loud: [[.02, .10], [.12, 0]] }); },
+  clunk() { if (!this.ctx) return; const o = this.spot(null, 0, .5, .03), t = this.t; this.tone(o, t, { pitch: [[0, 190], [.05, 88]], loud: [[.002, .8], [.07, 0]] }); this.hiss(o, t, { f: 2100, len: .03, v: .8, q: .8 }); this.hiss(o, t + .07, { f: 900, len: .045, v: .6, q: .9 }); },
+  clink() { if (!this.ctx) return; const o = this.spot(null, 0, .22, .05), t = this.t; for (const [d, f, v] of [[0, 3150, .5], [0, 5230, .3], [.05, 3420, .28], [.05, 5800, .16]]) this.tone(o, t + d, { pitch: [[0, f], [.1, f * .995]], loud: [[.002, v], [.13, 0]] }); },
+  wind() { if (!this.ctx) return; const o = this.spot(null, 0, .20, .02), t = this.t; this.tone(o, t, { wave: 'sawtooth', pitch: [[0, 210], [.5, 640], [1.5, 760], [1.75, 240]], loud: [[.1, .22], [1.5, .18], [1.75, 0]], low: 1500, shake: [31, 40] }); this.hiss(o, t, { f: 1800, f2: 3200, len: 1.7, v: .3, q: 1.4, in: .2 }); },
+  snapshot() { if (!this.ctx) return; const o = this.spot(null, 0, .5, .03), t = this.t; this.hiss(o, t, { f: 3300, len: .025, v: .9, q: .7 }); this.hiss(o, t + .055, { f: 1700, len: .04, v: .8, q: .7 }); this.tone(o, t + .10, { wave: 'sawtooth', pitch: [[0, 96], [.1, 128], [.55, 122]], loud: [[.04, .16], [.5, .14], [.6, 0]], low: 700, shake: [47, 12] }); },
+  paper() { if (!this.ctx) return; const o = this.spot(null, 0, .3, .02), t = this.t; for (let i = 0; i < 4; i++) this.hiss(o, t + i * .05 + Math.random() * .02, { f: 2600 + Math.random() * 1500, len: .06 + Math.random() * .05, v: .4, q: .6, in: .01 }); },
+  gulp() { if (!this.ctx) return; const o = this.spot(null, 0, .4, .03), t = this.t; for (let i = 0; i < 3; i++) this.tone(o, t + i * .24, { pitch: [[0, 230], [.05, 150], [.12, 330]], loud: [[.02, .4], [.08, .3], [.14, 0]] }); },
   good() { if (!this.ctx) return; const t = this.t; [67, 74, 79].forEach((m, i) => Music.pluck(m, t + i * .09, .32, this.main)); },
 
   /* ---- sounds that never stop: wind, river, crickets ---- */

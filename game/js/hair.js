@@ -52,11 +52,11 @@ function growHair(skin, rule, seed, buried) {
   return o;
 }
 /* The strip every tuft is drawn on: 4 rows from root to tip. */
-const strip = () => shapeOnce('strip', () => { const rows = [0, .34, .68, 1], p = [], i = []; rows.forEach((t, j) => { p.push(-1, t, 0, 1, t, 0); if (j) { const a = j * 2 - 2; i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }); return { p: new THREE.Float32BufferAttribute(p, 3), n: new THREE.Float32BufferAttribute(p.map((_, k) => (k % 3 === 2 ? 1 : 0)), 3), i: new THREE.Uint16BufferAttribute(i, 1) }; });
+const tuftShape = () => shapeOnce('strip', () => { const rows = [0, .34, .68, 1], p = [], i = []; rows.forEach((t, j) => { p.push(-1, t, 0, 1, t, 0); if (j) { const a = j * 2 - 2; i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }); return { p: new THREE.Float32BufferAttribute(p, 3), n: new THREE.Float32BufferAttribute(p.map((_, k) => (k % 3 === 2 ? 1 : 0)), 3), i: new THREE.Uint16BufferAttribute(i, 1) }; });
 
 /* tone: three numbers per tuft (its color). more: age, under cloth, under coat, shine. */
 function hairGeo(h, tone, more) {
-  const g = new THREE.InstancedBufferGeometry(), s = strip(); g.setAttribute('position', s.p); g.setAttribute('normal', s.n); g.setIndex(s.i);
+  const g = new THREE.InstancedBufferGeometry(), s = tuftShape(); g.setAttribute('position', s.p); g.setAttribute('normal', s.n); g.setIndex(s.i);
   g.setAttribute('aRoot', h.root); g.setAttribute('aUp', h.up); g.setAttribute('aComb', h.comb); g.setAttribute('aHair', h.hair); g.setAttribute('skinIndex', h.si); g.setAttribute('skinWeight', h.sw); g.setAttribute('aTone', tone); g.setAttribute('aMore', more); g.instanceCount = h.n; g.full = h.n; return g;
 }
 const hairTone = (o = {}) => ({ uStrands: { value: strandPicture() }, uWide: { value: 1 }, uFlow: { value: new V3() }, uDroop: { value: .22 }, uOld: { value: 0 }, uWetDog: { value: 0 }, uSnowy: WEAR.uDust, uBand: { value: 0 }, uCoat: { value: 0 }, uRootDark: { value: .4 }, uCurl: { value: 0 }, ...o });

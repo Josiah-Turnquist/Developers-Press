@@ -17,7 +17,7 @@ const Survive = {
   make(done) {
     const S = Story, x = 2, z = 226, y = () => groundY(x, z); S.clear(); S.free = true; Game.state = 'play'; Game.enter(); S.scene({ season: 'firstSnow', hour: 'golden', burnt: true, dog: [x, z, 0] }); Hud.show(false); S.fadeNow = S.fadeGoal = 0; Hud.fade(0); Dog.frozen = true;
     const wide = innerWidth > 700, eye = () => [x + .25, y() + .86, z + 1.95], show = () => { Dog.make('grown'); Dog.madeFor = JSON.stringify(Game.dogInfo); Dog.put(x, z, .12); Dog.b.tie(true); Dog.set('task', { pose: 'sit', ears: 1, look: () => new V3(...eye()) }); Dog.b.setPose('sit'); }; show();
-    Cam.shot({ pos: eye(), look: () => [x + (wide ? .5 : 0), y() + (wide ? .6 : .28), z], fov: 40 }); if (Game.dogInfo.name === 'the pup') Game.dogInfo.name = '';
+    Cam.shot({ pos: eye(), look: () => [x + (wide ? .5 : 0), y() + (wide ? .6 : .28), z], fov: 40, bars: false }); if (Game.dogInfo.name === 'the pup') Game.dogInfo.name = '';
     Maker.open(() => { show(); Dog.b.tiltGoal = pick([-.3, .3]); if (Math.random() < .4) Dog.bark(.5); }, done, 'Who is coming with you?', () => Game.title());
   },
 
@@ -34,7 +34,7 @@ const Survive = {
   season: d => (d < 3 ? 'firstSnow' : 'winter'),
   /* Put everything in place, for a new run or for a morning you come back to. */
   set(r) {
-    const S = Story, day = r ? r.day : 1, at = r ? r.at : [13.4, -46, Math.PI], H = Build.den.hearth; this.on = true; this.saves = r ? r.saves : 1; this.stats = r ? { ...r.stats } : { hunted: 0, fish: 0, boxes: 0, storms: 0, wolves: 0, raids: 0 }; this.loot = r ? r.loot.slice() : [0, 0, 0]; this.lastDay = day; this.camp = null; this.menAt = 99; this.told = r ? { ...r.told } : {}; this.count = {};
+    const S = Story, day = r ? r.day : 1, at = r ? r.at : [13.4, -46, Math.PI], H = Build.den.hearth; this.on = true; this.saves = r ? r.saves : 1; this.stats = { hunted: 0, fish: 0, boxes: 0, fixed: 0, storms: 0, wolves: 0, raids: 0, ...(r && r.stats) }; this.snaps = r && r.snaps ? r.snaps.slice() : []; this.loot = r ? r.loot.slice() : [0, 0, 0]; this.lastDay = day; this.camp = null; this.menAt = 99; this.told = r ? { ...r.told } : {}; this.count = {};
     S.scene({ season: this.season(day), hour: 'morning', man: at, dog: [at[0] + 1.3, at[1] + .8, at[2]], bandana: true, burnt: true, cmds: ['go', 'stay', 'call', 'low', 'swap', 'home'], yaw: at[2] }); Dog.trust = r ? r.trust : 50;
     S.live({ exact: true, air: this.air(day), hunger: .072, man: r ? r.man : { health: 100, warm: 84, food: 72 }, dog: r ? r.dogNeeds : { health: 100, warm: 92, food: 72 }, pack: r ? r.pack : { wood: 2, food: 3, cord: 1 } });
     Clock.start({ day, h: r ? 6.4 : 7.6, season: this.season(day) }); Wild.start({ regrow: true, storms: { from: 2, chance: .3, long: 4, power: .8 }, onWake: early => this.woke(early), onBlack: () => (this.saves > 0 && !Dog.weak ? null : this.end()), onSaved: () => { this.saves--; S.note('{He} can not do that every week. I had to be smarter than that.', 1); }, onQuiet: what => { if (what !== 'men') { this.stats.wolves++; S.note('The wolves gave up on us.', .5); } }, home: r ? r.home : null });
@@ -58,9 +58,12 @@ const Survive = {
   /* Save, so you can come back to this morning. */
   keep() {
     const m = Man.b, taken = {}; Spots.list.forEach((s, i) => { if (s.back > Clock.day && !s.extra) taken[i] = s.back; }); Game.best = Math.max(Game.best, Clock.day - 1);
-    Game.run = { day: Clock.day, dog: { ...Game.dogInfo }, trust: Math.round(Dog.trust), at: [m.x, m.z, m.yaw], man: { ...Needs.man }, dogNeeds: { ...Needs.dog }, pack: Pack.copy(), den: this.den.fuel, fires: Wild.fires.filter(f => f.own && !f.den && f.fuel > .1).map(f => [f.x, f.z, f.fuel]), shelters: Wild.shelters.map(s => [s.x, s.z, s.yaw]), snares: Wild.snares.map(s => [s.x, s.z, s.full ? 1 : 0]), taken, home: Wild.home, saves: this.saves, stats: { ...this.stats }, loot: this.loot.slice(), told: { ...this.told } }; Game.keep();
+    Game.run = { day: Clock.day, dog: { ...Game.dogInfo }, trust: Math.round(Dog.trust), at: [m.x, m.z, m.yaw], man: { ...Needs.man }, dogNeeds: { ...Needs.dog }, pack: Pack.copy(), den: this.den.fuel, fires: Wild.fires.filter(f => f.own && !f.den && f.fuel > .1).map(f => [f.x, f.z, f.fuel]), shelters: Wild.shelters.map(s => [s.x, s.z, s.yaw]), snares: Wild.snares.map(s => [s.x, s.z, s.full ? 1 : 0]), taken, home: Wild.home, saves: this.saves, stats: { ...this.stats }, loot: this.loot.slice(), told: { ...this.told }, snaps: this.snaps }; Game.keep();
   },
   once(key, text, gap_ = .3) { if (this.told[key]) return; this.told[key] = 1; Story.note(text, gap_); },
+
+  /* Take a picture of a moment worth keeping. The wall of the bus shows the last six at the end. */
+  snap(words) { const src = Booth.small(); if (!src) return; this.snaps.push([src, words]); if (this.snaps.length > 6) this.snaps.splice(1, 1); Sound.snapshot(); },
 
   /* The first day shows you how it goes. After that you are on your own. */
   *first() {
@@ -88,6 +91,6 @@ const Survive = {
   /* The second time he goes down, it is over. Both of them are fine, but the run is done. */
   *end() {
     const d = Clock.day, was = Game.best; this.on = false; Game.best = Math.max(was, d); Game.run = null; Game.keep(); Story.onTick = null; Hud.show(false); Hud.goal(''); Music.play('sad'); yield .5; Hud.say('{n} lay down on me and barked until somebody came.', 4.2); yield 4.4; Hud.say('We were both on our feet again by spring.', 3.2); yield 3.4;
-    this.camp = null; Menu.over({ day: d, best: Game.best, record: d > was, stats: this.stats });
+    this.camp = null; Menu.over({ day: d, best: Game.best, record: d > was, stats: this.stats, snaps: this.snaps });
   },
 };

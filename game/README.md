@@ -93,4 +93,4 @@ Every file starts with a line or two saying what it does.
 The valley, the people, the animals, the sounds and the music are all made by the code in this folder. Two things come from other people, and both are free to use:
 
 - [three.js](https://threejs.org), which draws the 3D picture. License in `vendor/three-LICENSE.txt`.
-- The National Park typeface. License in `fonts/national-park-LICENSE.txt`.
+- The handwriting (Sedgwick Ave) and the road sign letters (Overpass). Licenses in `fonts/`.

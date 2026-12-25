@@ -24,13 +24,16 @@ const Account = {
     if (Game.state !== 'title' || !$('over').hidden) return; if (look() === was) Menu.title(); else Game.title();
   },
 
+  /* The save without the photos of a run, which are only kept on this device. */
+  light() { const a = Game.all(); return a.run && a.run.snaps ? { ...a, run: { ...a.run, snaps: undefined } } : a; },
+
   /* Called after every save in the browser. It waits a moment first, so dragging a slider is one save and not fifty. */
   save() { this.due = true; if (this.doc && !this.busy) this.send(); },
   async send() {
     const wait = s => new Promise(r => setTimeout(r, s * 1000)); let tries = 0; this.busy = true;
     while (this.due && this.doc) {
       await wait(1.5); this.due = false;
-      try { await this.doc.set({ when: Game.when, text: JSON.stringify(Game.all()) }); tries = 0; } catch (e) { if (e && (e.code === 'unavailable' || e.code === 'resource_exhausted') && ++tries < 4) { this.due = true; await wait(5 * tries); } else this.doc = null; }
+      try { await this.doc.set({ when: Game.when, text: JSON.stringify(this.light()) }); tries = 0; } catch (e) { if (e && (e.code === 'unavailable' || e.code === 'resource_exhausted') && ++tries < 4) { this.due = true; await wait(5 * tries); } else this.doc = null; }
     }
     this.busy = false;
   },

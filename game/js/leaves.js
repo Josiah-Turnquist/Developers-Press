@@ -2,7 +2,7 @@
 /* Pictures of needles, twigs, leaves and grass, drawn by code once and then cut out and used all over the valley.
    Red = how light, green = leaves (or wood, on a pine), blue = where snow sits, alpha = needles, twigs or blades. */
 
-class Ink {
+class Brush {
   constructor(w, h, seed) { this.w = w; this.h = h; this.r = makeRandom(seed); this.on = {}; for (const k of ['light', 'green', 'snow', 'cover']) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = k === 'light' ? '#6a6a6a' : '#000'; x.fillRect(0, 0, w, h); x.lineCap = x.lineJoin = 'round'; this.on[k] = x; } }
   /* A curved stroke that gets thinner. light: 0..1 at the start and the end. into: which layers it covers. */
   stroke(pts, w0, w1, l0, l1, into) {
@@ -32,7 +32,7 @@ function bendLine(x, y, a, len, turn, n = 6) { const p = [[x, y]]; for (let i = 
 const PICS = {
   /* Two halves of a pine branch, one above the other. The stem runs along the lower edge of each half, from the trunk (left) to the tip (right). */
   needles: () => shapeOnce('pic-needles', () => {
-    const W = 512, H = 512, k = new Ink(W, H, 77), r = k.r;
+    const W = 512, H = 512, k = new Brush(W, H, 77), r = k.r;
     for (let half = 0; half < 2; half++) {
       const y0 = half * 256 + 3, prickly = (pts, long, dark) => {
         const n = pts.length - 1; for (let i = 0; i < n; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], a = Math.atan2(by - ay, bx - ax), l = Math.hypot(bx - ax, by - ay), m = Math.max(2, Math.round(l / 2.5)); for (let j = 0; j < m; j++) for (const s of [-1, 1]) { const t = (j + r()) / m, x = lerp(ax, bx, t), y = lerp(ay, by, t), u = (i + t) / n, q = a + s * lerp(1.0, .42, u) * (.75 + r() * .5), L = long * (.65 + r() * .5) * lerp(1, .8, u); if (y < y0 - 2) continue; k.stroke(bendLine(x, y, q, L, -s * .25, 2), 2.7, 1.3, dark + u * .2 + r() * .14, dark + .2 + u * .3 + r() * .2, { cover: 1, green: 0 }); } }
@@ -50,7 +50,7 @@ const PICS = {
   }),
   /* Bare twigs with leaves that can be switched on. Two for trees on the left, two for bushes on the right. */
   twigs: () => shapeOnce('pic-twigs', () => {
-    const W = 512, H = 512, k = new Ink(W, H, 41), r = k.r;
+    const W = 512, H = 512, k = new Brush(W, H, 41), r = k.r;
     for (let q = 0; q < 4; q++) {
       const cx = q % 2 * 256 + 128, cy = (q >> 1) * 256, bush = q % 2, x0 = cx - 122, x1 = cx + 122, y1 = cy + 250;
       const grow = (x, y, a, len, w, deep) => {
@@ -65,7 +65,7 @@ const PICS = {
   }),
   /* Grass, four kinds side by side: two for a green meadow, a dry one with seed heads, and a few stalks that stick out of the snow. */
   grass: () => shapeOnce('pic-grass', () => {
-    const W = 1024, H = 256, k = new Ink(W, H, 19), r = k.r;
+    const W = 1024, H = 256, k = new Brush(W, H, 19), r = k.r;
     for (let q = 0; q < 4; q++) {
       const x0 = q * 256, many = [84, 74, 46, 13][q];
       for (let i = 0; i < many; i++) {
