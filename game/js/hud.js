@@ -6,6 +6,7 @@ const Hud = {
   /* Put the dog's own name and he or she into a line of text. */
   fill(s) {
     const d = Game.dogInfo, girl = d.sex === 'girl', w = { n: d.name, he: girl ? 'she' : 'he', him: girl ? 'her' : 'him', his: girl ? 'her' : 'his', self: girl ? 'herself' : 'himself', boy: girl ? 'girl' : 'boy' };
+    if (Input.fingers) s = s.replace(/\b(Press|press|Hold|hold) (Space|Shift|[A-Z1-3])\b/g, (m, how, key) => { if (key === 'E') return how === 'Press' ? 'Tap the big button' : how === 'press' ? 'tap the big button' : `${how} the big button`; if (key === 'Shift') return how[0] === how[0].toUpperCase() ? 'Push the circle all the way' : 'push the circle all the way'; const q = this.list.find(l => l[1] === key); return `${how === 'Press' ? 'Tap' : how === 'press' ? 'tap' : how} ${q ? q[2] : 'the button'}`; });
     return s.replace(/\{(\w+)\}/g, (m, k) => { const low = k.toLowerCase(), v = w[low]; return v === undefined ? m : k !== low ? v[0].toUpperCase() + v.slice(1) : v; });
   },
   put(id, v) { const e = $(id); if (e.dataset.v !== v) { e.dataset.v = v; e.textContent = v; } },

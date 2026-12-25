@@ -1,5 +1,5 @@
 'use strict';
-/* Every sound in the game is made here from scratch: the dog, the sheep, the wind, the river, the guitar.
+/* Every sound in the game is made here from scratch: the dog, the sheep, the wind, the river, the music.
    There are no sound files. Nothing plays until the player clicks something, because browsers require that. */
 
 const Sound = {
@@ -154,7 +154,7 @@ const Sound = {
   },
 };
 
-/* The guitar. Plucked strings are worked out one by one, then played in little patterns that fit the mood. */
+/* The music: a soft piano, low bowed strings, and plucked strings for when there is trouble. It leaves a lot of quiet. */
 const Music = {
   mood: '', want: '', strings: {}, next: 0, bar: 0, rest: 0,
   build(c) {
@@ -183,6 +183,19 @@ const Music = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * .35); g.gain.linearRampToValueAtTime(0, t + len * 1.15); b.connect(g); g.connect(out);
     for (const d of [-4, 4]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = d; o.connect(b); o.start(t); o.stop(t + len * 1.2); }
   },
+  /* One soft piano note, felt on the hammer, left to ring. */
+  key(m, t, v, out) {
+    const c = this.c, f = 440 * Math.pow(2, (m - 69) / 12), ring = lerp(4.6, 2.2, part(36, 88, m)), g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.Q.value = .3; b.frequency.setValueAtTime(Math.min(4200, f * 6), t); b.frequency.exponentialRampToValueAtTime(Math.max(260, f * 1.5), t + ring * .5);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .014); g.gain.exponentialRampToValueAtTime(v * .38, t + ring * .16); g.gain.exponentialRampToValueAtTime(.0005, t + ring); b.connect(g); g.connect(out);
+    for (const [k, w, off] of [[1, .8, -2], [1, .45, 3], [2, .3, 1], [3, .11, -3], [4.02, .05, 0]]) { const o = c.createOscillator(), q = c.createGain(); o.frequency.value = f * k; o.detune.value = off; q.gain.value = w; o.connect(q); q.connect(b); o.start(t); o.stop(t + ring + .05); }
+    const s = c.createBufferSource(), n = c.createGain(), l = c.createBiquadFilter(); s.buffer = Sound.noise; l.type = 'lowpass'; l.frequency.value = 520; n.gain.setValueAtTime(v * .35, t); n.gain.exponentialRampToValueAtTime(.0006, t + .06); s.connect(l); l.connect(n); n.connect(out); s.start(t, .3); s.stop(t + .08);
+  },
+  /* Low strings, bowed slowly. */
+  bow(m, t, len, v, out) {
+    const c = this.c, f = 440 * Math.pow(2, (m - 69) / 12), g = c.createGain(), b = c.createBiquadFilter(), w = c.createOscillator(), a = c.createGain(); b.type = 'lowpass'; b.Q.value = .6; b.frequency.setValueAtTime(f * 1.6, t); b.frequency.linearRampToValueAtTime(Math.min(1300, f * 4.2), t + len * .5); b.frequency.linearRampToValueAtTime(f * 1.5, t + len * 1.25);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + len * .42); g.gain.linearRampToValueAtTime(v * .8, t + len * .8); g.gain.linearRampToValueAtTime(0, t + len * 1.3); b.connect(g); g.connect(out); w.frequency.value = 4.6; a.gain.value = f * .0035; w.connect(a); w.start(t); w.stop(t + len * 1.35);
+    for (const d of [-7, 0, 6]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; q.gain.value = .33; a.connect(o.frequency); o.connect(q); q.connect(b); o.start(t); o.stop(t + len * 1.35); }
+  },
   thump(t, v, out) { const c = this.c, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(44, t + .13); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(out); o.start(t); o.stop(t + .25); },
 
   play(mood) {
@@ -193,20 +206,30 @@ const Music = {
   tick() { if (!this.c || !this.mood || !SONGS[this.mood]) return; const now = this.c.currentTime; if (this.next < now - 1) this.next = now + .1; let guard = 0; while (this.next < now + .5 && guard++ < 6) this.next += SONGS[this.mood](this.bar++, this.next, this); },
 };
 
-const CHORD = { G: [43, 55, 59, 62], Em: [40, 52, 55, 59], C: [48, 55, 60, 64], D: [50, 57, 62, 66], Bm: [47, 54, 59, 62], Am: [45, 52, 57, 60] };
-/* The tune. The first four notes are the whistle that calls the dog. [beat, note, loudness] for each bar. */
-const TUNE = [
-  [[0, 74], [1, 79], [2.5, 76]], [[0, 74], [2, 71]], [[0, 72], [1, 76], [2.5, 74]], [[0, 71]], [[0, 74], [1, 79], [2.5, 76]], [[0, 74], [1, 71], [2, 69]], [[0, 67], [1, 69], [2, 66]], [[0, 67]],
-  [[0, 76], [1, 79], [2, 81]], [[0, 83], [2, 81]], [[0, 79], [1, 76], [2, 74]], [[0, 71]], [[0, 72], [1, 76], [2, 79]], [[0, 74], [2, 71]], [[0, 69], [2, 71], [2.5, 69]], [[0, 67]],
-];
-const TUNE_CHORDS = ['G', 'Em', 'C', 'G', 'G', 'Em', 'D', 'G', 'C', 'G', 'Em', 'Bm', 'C', 'G', 'D', 'G'];
-const picking = (m, t, e, ch, v, order = [0, 1, 2, 3, 2, 1]) => order.forEach((n, i) => m.pluck(CHORD[ch][n], t + i * e + rand(.008), v * (i ? .8 : 1.15) * rand(.85, 1.05), m.bus));
+/* The whistle that calls the dog, slowed down, turns up in most of these. */
+const CALL = [[0, 74], [.55, 79], [1.5, 76]];
+const few = (m, t, list, v, by = 1) => { for (const [q, n, k] of list) m.key(n, t + q * by + rand(.03), v * (k || 1) * rand(.88, 1.06), m.bus); };
+/* One bar of each song. It gets the bar number and the time, plays its notes, and says how many seconds it took. */
 const SONGS = {
-  home(b, t, m) { const e = .31, i = b % 24; if (i >= 20) return e * 6; const k = i % 16, ch = i < 16 ? TUNE_CHORDS[k] : ['G', 'C', 'G', 'G'][i - 16]; picking(m, t, e, ch, .2); if (i < 16) for (const [q, n] of TUNE[k]) m.pluck(n, t + q * e * 2, .4 * rand(.9, 1.05), m.bus); return e * 6; },
-  joy(b, t, m) { const e = .29, k = b % 16; picking(m, t, e, TUNE_CHORDS[k], .22); for (const [q, n] of TUNE[k]) { m.pluck(n, t + q * e * 2, .42, m.bus); if (k > 7) m.pluck(n - 12, t + q * e * 2, .2, m.bus); } m.hum(CHORD[TUNE_CHORDS[k]][1], t, e * 6, .05, m.bus); m.hum(CHORD[TUNE_CHORDS[k]][3], t, e * 6, .04, m.bus); return e * 6; },
-  work(b, t, m) { const e = .2, k = b % 16, ch = ['G', 'G', 'C', 'G', 'Em', 'C', 'D', 'D', 'G', 'G', 'C', 'G', 'Em', 'D', 'G', 'G'][k]; picking(m, t, e, ch, .24, [0, 2, 1, 3, 1, 2]); if (k > 7) for (const [q, n] of TUNE[(k - 8)]) m.pluck(n, t + q * e * 2, .32, m.bus); return e * 6; },
-  sad(b, t, m) { const e = .5, k = b % 8, ch = ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'Bm'][k]; picking(m, t, e, ch, .19, [0, 2, 3, 2]); m.hum(CHORD[ch][1], t, e * 4, .05, m.bus); if (k === 0 || k === 4) [[0, 74], [1, 79], [2, 76], [3, 74]].forEach(([q, n]) => m.pluck(n - (k ? 12 : 0), t + q * e, .28, m.bus)); return e * 4; },
-  cold(b, t, m) { const L = 5.2, ch = ['Em', 'C', 'Em', 'Bm'][b % 4]; m.hum(CHORD[ch][1], t, L, .055, m.bus); m.hum(CHORD[ch][3], t, L, .035, m.bus); if (Math.random() < .75) m.pluck(pick([76, 79, 83, 74, 71]), t + rand(.3, 3), .22, m.bus); if (b % 4 === 3) [[0, 74], [.5, 79], [1.4, 76]].forEach(([q, n]) => m.pluck(n, t + 1 + q, .17, m.bus)); return L; },
+  /* Walking through open country: a long low note, a few far apart, then nothing for a while. */
+  open(b, t, m) {
+    const L = 5.4, k = b % 10, low = [40, 36, 43, 38, 40, 36, 45, 47, 40, 0][k]; if (!low) return L * 1.4; m.bow(low, t, L, .1, m.bus); if (k % 2) m.bow(low + 7, t + .5, L * .8, .04, m.bus);
+    const P = [[[.4, 64], [1.6, 71], [3, 67]], [[.8, 72], [3.4, 71, .7]], [[.4, 62], [1.5, 67], [2.6, 74]], [[1.2, 69]], [[.4, 64], [1.6, 71], [2.4, 76], [3.6, 74, .7]], [[.6, 67], [2.8, 64, .8]], [[.4, 60], [1.5, 64], [2.6, 69]], [[1, 66], [2.8, 62, .7]], []][k]; few(m, t, P, .2); if (k === 8) few(m, t + 1, CALL, .17, 1.3); return L;
+  },
+  /* The title. Snow, and somebody whistling a long way off. */
+  winter(b, t, m) { const L = 6.2, k = b % 6; m.bow([40, 43, 36, 40, 38, 35][k], t, L, .11, m.bus); m.bow([52, 55, 48, 52, 50, 47][k], t + 1, L * .8, .045, m.bus); if (k % 3 === 0) few(m, t + .6, CALL, .22, 1.5); else few(m, t, [[], [[1, 71], [3.4, 67, .7]], [[.8, 72], [2.6, 71, .8], [4.2, 64, .7]], [], [[1.2, 66], [2.4, 69], [4, 74, .8]], [[1.4, 66], [3.6, 59, .8]]][k], .19); return L; },
+  /* Night, by a fire. Hardly there. */
+  night(b, t, m) { const L = 7.5, k = b % 4; m.bow([33, 40, 36, 35][k], t, L, .075, m.bus); if (k !== 2) m.key(pick([76, 79, 71, 74, 83]), t + rand(1, 2.4), .12, m.bus); if (k === 1) m.key(64, t + 4.2, .13, m.bus); return L; },
+  /* A roof and a dog. The warmest it gets. */
+  home(b, t, m) {
+    const e = .74, k = b % 9, C = [[43, 59, 62, 67], [40, 59, 64, 67], [48, 60, 64, 67], [50, 57, 62, 66], [43, 59, 62, 71], [40, 59, 64, 67], [48, 60, 64, 72], [43, 59, 62, 67], null][k]; if (!C) return e * 4; few(m, t, [[0, C[0], .9], [1, C[1], .7], [2, C[2], .75], [3, C[3], .8], [4, C[2], .6]], .17, e); m.bow(C[0], t, e * 6, .05, m.bus);
+    const T = [[[1.5, 74]], [[1.5, 71]], [[1.5, 72], [4.5, 76]], [[1.5, 74]], [[0, 74], [1, 79], [3, 76]], [[1.5, 71]], [[1.5, 76], [4.5, 74]], [[1.5, 71]]][k]; few(m, t, T, .2, e); return e * 6;
+  },
+  /* Hands busy: a steady low pulse with a little tune over it. */
+  work(b, t, m) { const e = .27, k = b % 8, r = [40, 40, 36, 36, 43, 43, 38, 38][k]; [0, 3, 6].forEach((q, i) => m.pluck(r + (i === 1 ? 7 : 0), t + q * e, .24 * (i ? .7 : 1), m.bus)); m.thump(t, .13, m.bus); if (k % 2) m.bow(r + 12, t, e * 8, .035, m.bus); few(m, t, [[[2, 71], [5, 74]], [], [[2, 72], [4, 71], [6, 67]], [], [[1, 74], [3, 79], [6, 76]], [[4, 74]], [[2, 69], [5, 66]], []][k], .17, e); return e * 8; },
+  sad(b, t, m) { const e = 1.05, k = b % 7, C = [[40, 59, 64], [36, 60, 64], [43, 59, 62], [38, 57, 62], [36, 60, 67], [35, 59, 62], null][k]; if (!C) return e * 3; m.bow(C[0], t, e * 5, .09, m.bus); m.bow(C[0] + 12, t + .4, e * 4, .04, m.bus); few(m, t, [[0, C[1], .8], [1.02, C[2], .8]], .16, e); if (k === 0 || k === 4) few(m, t + e * 2, CALL, .2, 1.25); else m.key([0, 71, 74, 69, 0, 66][k], t + e * 2.1, .19, m.bus); return e * 5; },
+  /* Deep cold and storms: two low notes that do not quite sit together, and now and then a high one. */
+  cold(b, t, m) { const L = 5.6, k = b % 6; m.bow([40, 41, 40, 38, 40, 35][k], t, L, .1, m.bus); m.bow([47, 47, 52, 45, 46, 47][k], t + 1.2, L * .7, .035, m.bus); if (k % 2 === 0) m.key(pick([76, 79, 83, 71]), t + rand(.6, 3), .15, m.bus); if (k === 5) few(m, t + .8, CALL, .14, 1.7); return L; },
   tense(b, t, m) { const e = .34; [40, 47, 52, 47, 53, 47, 52, 47].forEach((n, i) => m.pluck(n, t + i * e, .2 * (i % 4 ? .75 : 1.1), m.bus)); m.hum(28 + 12, t, e * 8, .09, m.bus); if (b % 2) m.hum(53, t, e * 8, .025, m.bus); m.thump(t, .22, m.bus); m.thump(t + e * 4, .16, m.bus); return e * 8; },
   chase(b, t, m) { const e = .148, low = [40, 40, 43, 38][Math.floor(b / 2) % 4]; [0, 0, 12, 0, 10, 0, 12, 7].forEach((n, i) => m.pluck(low + n, t + i * e, .34 * (i % 4 ? .8 : 1.1), m.bus)); for (const i of [0, 3, 6]) m.thump(t + i * e, .5, m.bus); if (b % 4 === 3) [64, 67, 71, 74].forEach((n, i) => m.pluck(n, t + (4 + i) * e, .26, m.bus)); m.hum(low, t, e * 8, .08, m.bus); return e * 8; },
   sneak(b, t, m) { const e = .42; [[0, 40], [1.5, 47], [2.5, 46], [4, 45], [5.5, 47]].forEach(([q, n]) => m.pluck(n, t + q * e, .24, m.bus)); if (b % 2) m.hum(52, t, e * 8, .035, m.bus); if (b % 4 === 2) m.pluck(76, t + 6 * e, .13, m.bus); return e * 8; },

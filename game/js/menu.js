@@ -50,20 +50,25 @@ const Menu = {
   padKey(i) { if (i === 12) this.move(-1); else if (i === 13) this.move(1); else if (i === 0 && document.activeElement && document.activeElement.click) document.activeElement.click(); else if (i === 1 && !$('over').hidden) this.pause(); },
   loud() { if (Sound.ctx) Sound.main.gain.setTargetAtTime(Sound.level, Sound.ctx.currentTime, .1); },
   resume() { this.paused = false; $('over').hidden = true; Game.state = 'play'; document.body.classList.add('playing'); this.backTo = null; this.loud(); Input.on = true; Input.clear(); Input.lock(); $('view').focus({ preventScroll: true }); },
+  /* The end of a survival run: how long you lasted, and what you did out there. */
+  over(r) {
+    Game.title(); const n = r.day, S = r.stats, L = [['Rabbits', S.hunted], ['Fish', S.fish], ['Boxes dug up', S.boxes], ['Storms', S.storms], ['Wolf packs driven off', S.wolves], ['Times you robbed the camp', S.raids]].filter(q => q[1] > 0);
+    this.open(`You lasted ${n} ${n === 1 ? 'day' : 'days'}`, s => { s.append(el('p', '', r.record ? 'That is your best run yet.' : `Your best is ${r.best} days.`)); const k = el('div', 'keys tally'); for (const [a, b] of L) k.append(el('span', '', a), el('span', '', String(b))); if (L.length) s.append(k); this.rows(s, [['Go again', `With ${Game.dogInfo.name}`, () => Survive.begin()]]); }, () => this.back());
+  },
   credits() { Game.title(); const n = Game.dogInfo.name; this.open('The end', s => { s.append(el('p', '', `${n} was up again before I was, wanting supper.`), el('p', '', 'Thank you for playing. Every chapter is open now. If you want to stay out there longer, try Survive.')); }, () => this.back()); },
 };
 
 /* Make your dog: name, boy or girl, coat and eyes. The pup on the porch changes as you pick. */
 const Maker = {
   open_: false, NAMES: ['Boone', 'Juniper', 'Huck', 'Birdie', 'Scout', 'Moose', 'Tilly', 'Banjo', 'Willa', 'Rooster', 'Hazel', 'Otis', 'Pepper', 'Gus', 'Clover', 'Waylon'],
-  open(change, done, title = 'Who is in the box?') {
+  open(change, done, title = 'Who is in the box?', back = null) {
     const m = $('maker'), D = Game.dogInfo; this.open_ = true; m.textContent = ''; m.hidden = false; Game.free(true); if (D.name === 'the pup') D.name = '';
     m.append(el('h2', '', title)); const lab = el('label', '', 'Name'); lab.htmlFor = 'dogname'; const row = el('div', 'name'), i = el('input'), any = el('button', 'plain', 'Pick for me'); i.id = 'dogname'; i.maxLength = 14; i.autocomplete = 'off'; i.spellcheck = false; i.value = D.name; row.append(i, any); m.append(lab, row); any.onclick = () => { let n; do n = pick(this.NAMES); while (n === i.value); i.value = n; Sound.tick(); };
     const group = (title, key, list) => { m.append(el('span', 'lab', title)); const p = el('div', 'pick'); for (const [k, t, dab] of list) { const b = el('button'); if (dab) { const d = el('span', 'dab'); d.style.background = dab; b.append(d); } b.append(t); b.setAttribute('aria-pressed', D[key] === k); b.onclick = () => { D[key] = k; Sound.tick(); for (const q of p.children) q.setAttribute('aria-pressed', q === b); change(key); }; p.append(b); } m.append(p); };
     group('Boy or girl', 'sex', [['boy', 'Boy'], ['girl', 'Girl']]); group('Coat', 'coat', [['blueMerle', 'Blue merle', 'linear-gradient(120deg,#9aa5b4 50%,#26272d 50%)'], ['redMerle', 'Red merle', 'linear-gradient(120deg,#d8b094 50%,#7c3a22 50%)'], ['blackTri', 'Black tri', 'linear-gradient(120deg,#1b1b20 50%,#b8683a 50%)'], ['redTri', 'Red tri', 'linear-gradient(120deg,#7b3820 50%,#e6c8a6 50%)']]);
     group('Eyes', 'eyes', [['brown', 'Brown', '#6b3f1f'], ['blue', 'Blue', '#8fc7ee'], ['odd', 'One of each', 'linear-gradient(90deg,#8fc7ee 50%,#6b3f1f 50%)'], ['amber', 'Amber', '#c98f35']]);
     const spots = el('button', 'plain', 'Different markings'); spots.style.cssText = 'width:100%;margin-bottom:12px'; spots.onclick = () => { D.spot = [rand(-3, 3), rand(-3, 3), rand(-3, 3)]; Sound.tick(); change('spot'); }; m.append(spots);
-    const yes = el('button', 'yes', "That's the one"); yes.onclick = () => { D.name = i.value.replace(/\s+/g, ' ').trim() || pick(this.NAMES); this.close(); Game.free(false); done(); }; m.append(yes); this.yes = yes; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); };
+    const yes = el('button', 'yes', "That's the one"); yes.onclick = () => { D.name = i.value.replace(/\s+/g, ' ').trim() || pick(this.NAMES); this.close(); Game.free(false); done(); }; m.append(yes); if (back) { const b = el('button', 'plain', 'Back'); b.style.cssText = 'width:100%;margin-top:9px'; b.onclick = () => { this.close(); back(); }; m.append(b); } this.yes = yes; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') yes.click(); };
   },
   close() { this.open_ = false; $('maker').hidden = true; },
 };
