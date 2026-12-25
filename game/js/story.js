@@ -19,7 +19,7 @@ const Story = {
     Build.gates.pen.set(true, true); Build.gates.corral.set(false, true); Build.span.set(false); Build.logWay.on = true; this.allow(); U.uDogEyes.value = 0; Sky.storm = 0; Sky.white = Sky.whiteGoal = 0; this.stormGoal = 0; this.eyesGoal = 0; Man.carrying = null; Man.frozen = Dog.frozen = false; Man.hits = 0; Man.b.lieGoal = 0; Man.auto = null; Dog.pose_ = ''; Dog.drag = 1; Dog.low = false; Dog.ears = []; Dog.frozenWiggle = false; Dog.noHug = false; Dog.prize = false; Dog.weak = false; Man.fixed = null; Man.gone = false; this.noTrail = false; this.noSmell = false; if (Dog.b) { Dog.b.dangle = 0; Dog.b.shutEyes = 0; Dog.b.root.visible = true; Dog.bite(null); } Man.b.root.visible = true; if ($('choice')) $('choice').hidden = true; Hud.asking = null; Maker.close();
   },
   /* The first time, everything big is built while the screen is black. The title is up already, so there is something to look at. */
-  *warm(title, line) { if (Game.isReady) return; $('pause').hidden = true; yield; Hud.card(title, line, true); yield .4; Game.dark = true; yield* Game.ready(); Game.dark = false; $('pause').hidden = false; },
+  *warm(title, line) { if (Game.isReady) return; $('pause').hidden = true; Game.dark = true; yield; Hud.card(title, line, true); yield .4; yield* Game.ready(); Game.dark = false; $('pause').hidden = false; },
   *play(first) {
     const now = CHAPTERS[this.ch]; yield* this.warm(now.title, first ? now.line : ''); if (!first || !now.card) Hud.card('');
     for (;;) {
