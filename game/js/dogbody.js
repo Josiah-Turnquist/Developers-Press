@@ -5,7 +5,7 @@
 const both = (name, b) => { const o = {}; o[name + 'L'] = [b[0][0] === '*' ? b[0].slice(1) + 'L' : b[0], b[1], b[2], b[3]]; o[name + 'R'] = [b[0][0] === '*' ? b[0].slice(1) + 'R' : b[0], -b[1], b[2], b[3]]; return o; };
 
 /* Part numbers: 1 body, 2 neck, 3 head, 4 muzzle, 5 ear, 6 tail, 7 front leg, 8 front paw, 9 back leg, 10 back paw,
-   15 inside of the ear, 20 nails, 21 inside of the mouth, 22 teeth. */
+   15 inside of the ear, 16 eyelids, 17 the bare edge inside the ear, 20 nails, 21 inside of the mouth, 22 teeth. */
 const DOG = {
   grown: {
     q: 1, seed: 5, legX: { f: .0690, h: .0705 }, headSize: 1.13, headMove: [0, -.012, .007],
@@ -15,7 +15,7 @@ const DOG = {
       ...both('fU', ['chest', .0660, .40, .182]), ...both('fL', ['*fU', .0680, .280, .148]), ...both('fP', ['*fL', .0685, .10, .168]),
       ...both('hU', ['pelvis', .0620, .425, -.215]), ...both('hL', ['*hU', .0690, .28, -.145]), ...both('hP', ['*hL', .0700, .152, -.272]),
     },
-    toes: { f: .199, h: -.232 }, cells: { body: .0125, legs: .0064, head: .0052, jaw: .0046 }, soft: .035,
+    toes: { f: .199, h: -.232 }, cells: { body: .0125, legs: .0064, head: .0044, jaw: .0042 }, soft: .035,
     body: [
       { a: [0, .514, .100], b: [0, .507, -.060], r: [.0680, .0680], bone: 'chest', part: 1 },                   // shoulders and upper back
       { a: [0, .507, -.060], b: [0, .496, -.200], r: [.0680, .0660], bone: 'spine', part: 1 },                  // the small of his back
@@ -50,26 +50,29 @@ const DOG = {
     nails: [['fP', [[-.0188, .2255], [-.0066, .2335], [.0066, .2335], [.0188, .2255]]], ['hP', [[-.0174, -.208], [-.0061, -.200], [.0061, -.200], [.0174, -.208]]]],
     head: [
       { a: [0, .632, .284], b: [0, .686, .292], r: [.0540, .0440], bone: 'neck', part: 2, k: .024 },
-      { a: [0, .7005, .3600], b: [0, .7015, .3120], r: [.0465, .0480], thin: [0, 1, 0, 1.24], bone: 'head', part: 3, k: .018 },        // skull: long and nearly flat on top
-      { a: [0, .6720, .3560], b: [0, .6700, .3140], r: [.0390, .0410], bone: 'head', part: 3, k: .02 },                                 // under it, down to the throat
-      { a: [.0285, .6930, .3840], b: [.0385, .6920, .3400], r: [.0120, .0125], bone: 'head', part: 3, both: true, k: .02 },              // cheekbones
-      { a: [.0230, .6640, .3820], b: [.0305, .6700, .3380], r: [.0185, .0200], bone: 'head', part: 3, both: true, k: .02 },              // cheeks
-      { a: [.0135, .7185, .3890], b: [.0315, .7170, .3775], r: [.0092, .0082], bone: 'head', part: 3, both: true, k: .014 },             // brows
-      { a: [0, .6690, .3990], b: [0, .6670, .4730], r: [.0228, .0174], bone: 'head', part: 4, k: .018 },                                 // bridge of the nose
-      { a: [.0142, .6580, .3990], b: [.0094, .6550, .4680], r: [.0184, .0162], bone: 'head', part: 4, both: true, k: .010 },             // lips
-      { a: [0, .6580, .4720], r: .0158, bone: 'head', part: 4, k: .010 },
+      { a: [0, .7000, .3590], b: [0, .7015, .3120], r: [.0455, .0480], thin: [0, 1, 0, 1.26], bone: 'head', part: 3, k: .018 },        // skull: long and nearly flat on top
+      { a: [0, .6700, .3560], b: [0, .6690, .3140], r: [.0350, .0385], bone: 'head', part: 3, k: .02 },                                 // under it, down to the throat
+      { a: [.0285, .6930, .3820], b: [.0385, .6920, .3400], r: [.0130, .0125], bone: 'head', part: 3, both: true, k: .02 },              // cheekbones
+      { a: [.0090, .6500, .3760], b: [.0190, .6520, .3360], r: [.0165, .0205], bone: 'head', part: 3, both: true, k: .016 },             // the corner of his jaw
+      { a: [.0215, .6660, .3840], b: [.0275, .6710, .3380], r: [.0182, .0190], bone: 'head', part: 3, both: true, k: .02 },              // cheeks
+      { a: [.0120, .7190, .3900], b: [.0300, .7165, .3770], r: [.0088, .0080], bone: 'head', part: 3, both: true, k: .014 },             // brows
+      { a: [0, .6960, .3830], b: [0, .6800, .4060], r: [.0230, .0205], bone: 'head', part: 3, k: .020 },                                 // his forehead slopes down into his nose
+      { a: [0, .6755, .4020], b: [0, .6718, .4715], r: [.0215, .0162], bone: 'head', part: 4, k: .016 },                                 // bridge of the nose
+      { a: [.0150, .6620, .3980], b: [.0104, .6584, .4650], r: [.0186, .0152], bone: 'head', part: 4, both: true, k: .007 },             // lips
+      { a: [0, .6650, .4715], r: .0148, bone: 'head', part: 4, k: .008 },
     ],
     jaw: [
-      { a: [0, .6450, .3860], b: [0, .6422, .4550], r: [.0190, .0140], bone: 'jaw', part: 4 },
-      { a: [.0150, .6460, .3790], b: [.0074, .6432, .4470], r: [.0135, .0102], bone: 'jaw', part: 4, both: true, k: .012 },
-      { a: [0, .6420, .4600], r: .0126, bone: 'jaw', part: 4, k: .01 },
+      { a: [0, .6520, .3560], b: [0, .6490, .3880], r: [.0200, .0172], bone: 'jaw', part: 4 },
+      { a: [0, .6490, .3880], b: [0, .6480, .4540], r: [.0172, .0120], bone: 'jaw', part: 4, k: .012 },
+      { a: [.0100, .6505, .3820], b: [.0050, .6490, .4470], r: [.0128, .0098], bone: 'jaw', part: 4, both: true, k: .012 },
+      { a: [0, .6476, .4590], r: .0112, bone: 'jaw', part: 4, k: .01 },
     ],
     ear: { root: [.0375, .7280, .3060], line: [[-.0020, -.0110, .0020, .0240], [.0020, .0050, .0000, .0290], [.0055, .0145, .0040, .0310], [.0105, .0180, .0140, .0305], [.0165, .0130, .0275, .0280], [.0215, -.0010, .0395, .0225], [.0248, -.0190, .0480, .0145], [.0262, -.0385, .0530, .0015]], wide: [[.62, -.40, -.68], [.80, -.36, -.48]], cup: .30, thick: .0040, folds: true },
-    eye: { at: [.0322, .7030, .3930], r: .0144, ring: .0112, yaw: .50, pitch: .03, roll: .17, deep: .76, open: .74, lids: [.45, .33], iris: [.62, .36] },
-    nose: { at: [0, .6715, .4845], k: .76 },
+    eye: { at: [.0290, .7045, .3930], r: .0136, yaw: .42, pitch: .02, roll: .20, deep: .80, open: [.93, .50], lids: [.42, .36], iris: [.66, .31] },
+    nose: { at: [0, .6745, .4838], k: .68 },
     // landmarks the coat pattern is painted around
-    mark: { neckA: [0, .52, .205], neckB: [0, .660, .304], bib: [0, .450, .285, .120], stop: .398, cheek: [[.0250, .6540, .4380], [.0475, .6735, .3560], .0200], brow: [.0205, .7205, .3930, .0095], fSock: .150, hSock: .105, fTan: .250, hTan: .20, lip: [.6430, 0, .3780, .4610], blazeEnd: .345, front: .4470, chinY: .6405 },
-    fur: { back: .050, ruff: .078, bib: .074, rump: .066, belly: .052, legBack: .034, leg: .0105, paw: .0075, skull: .0150, cheek: .034, muzzle: .0068, ear: .0110, tail: .052, breech: .070, lift: 1, many: 1 },
+    mark: { neckA: [0, .52, .205], neckB: [0, .660, .304], bib: [0, .450, .285, .120], stop: .398, cheek: [[.0240, .6560, .4380, .0085], [.0370, .6700, .3960, .0185], [.0440, .6560, .3560, .0190]], brow: [.0190, .7215, .3930, .0082], fSock: .150, hSock: .105, fTan: .250, hTan: .20, lip: [.6480, 0, .3800, .4610], blazeEnd: .345, front: .4470, chinY: .6440 },
+    fur: { back: .050, ruff: .078, bib: .074, rump: .066, belly: .052, legBack: .034, leg: .0105, paw: .0075, skull: .0150, cheek: .046, muzzle: .0068, ear: .0145, tail: .052, breech: .070, lift: 1, many: 1 },
   },
   pup: {
     q: .46, seed: 6, legScale: .82, legX: { f: .0380, h: .0390 }, headSize: 1,
@@ -114,9 +117,9 @@ const DOG = {
       { a: [0, .3180, .1480], b: [0, .3170, .1260], r: [.0345, .0355], bone: 'head', part: 3, k: .014 },
       { a: [.0185, .3140, .1660], b: [.0245, .3180, .1420], r: [.0175, .0190], bone: 'head', part: 3, both: true, k: .013 },             // chubby cheeks
       { a: [.0115, .3500, .1790], b: [.0260, .3485, .1700], r: [.0082, .0076], bone: 'head', part: 3, both: true, k: .010 },
-      { a: [0, .3235, .1780], b: [0, .3230, .2080], r: [.0180, .0140], bone: 'head', part: 4, k: .012 },                                   // a short muzzle
-      { a: [.0110, .3160, .1780], b: [.0082, .3145, .2060], r: [.0150, .0130], bone: 'head', part: 4, both: true, k: .007 },
-      { a: [0, .3165, .2085], r: .0126, bone: 'head', part: 4, k: .007 },
+      { a: [0, .3235, .1780], b: [0, .3228, .2062], r: [.0180, .0134], bone: 'head', part: 4, k: .012 },                                   // a short muzzle
+      { a: [.0110, .3160, .1780], b: [.0080, .3142, .2052], r: [.0150, .0126], bone: 'head', part: 4, both: true, k: .006 },
+      { a: [0, .3160, .2070], r: .0118, bone: 'head', part: 4, k: .007 },
     ],
     jaw: [
       { a: [0, .3070, .1740], b: [0, .3058, .2000], r: [.0148, .0108], bone: 'jaw', part: 4 },
@@ -124,22 +127,22 @@ const DOG = {
       { a: [0, .3058, .2025], r: .0096, bone: 'jaw', part: 4, k: .006 },
     ],
     ear: { root: [.0330, .3620, .1260], line: [[-.0015, -.0080, .0014, .0165], [.0014, .0036, .0000, .0200], [.0040, .0104, .0029, .0214], [.0074, .0129, .0100, .0210], [.0112, .0093, .0197, .0193], [.0138, -.0010, .0283, .0155], [.0150, -.0140, .0345, .0100], [.0150, -.0280, .0378, .0010]], wide: [[.62, -.42, -.66], [.78, -.38, -.50]], cup: .28, thick: .0032, folds: true },
-    eye: { at: [.0245, .3365, .1850], r: .0112, ring: .0092, yaw: .44, pitch: .02, roll: .10, deep: .74, open: .76, lids: [.50, .38], iris: [.66, .44], dark: .55 },
-    nose: { at: [0, .3275, .2160], k: .55 },
-    mark: { neckA: [0, .232, .084], neckB: [0, .304, .126], bib: [0, .208, .116, .060], stop: .1860, cheek: [[.0200, .3110, .1960], [.0420, .3190, .1560], .0150], brow: [.0160, .3515, .1800, .0088], fSock: .074, hSock: .050, fTan: .112, hTan: .092, lip: [.3040, 0, .1690, .2040], blazeEnd: .144, front: .1960, chinY: .3020 },
+    eye: { at: [.0245, .3365, .1850], r: .0112, yaw: .44, pitch: .02, roll: .10, deep: .74, open: [.93, .56], lids: [.48, .40], iris: [.70, .44], dark: .55 },
+    nose: { at: [0, .3260, .2196], k: .515 },
+    mark: { neckA: [0, .232, .084], neckB: [0, .304, .126], bib: [0, .208, .116, .060], stop: .1860, cheek: [[.0190, .3110, .1980, .0060], [.0330, .3190, .1760, .0140], [.0410, .3120, .1540, .0140]], brow: [.0160, .3515, .1800, .0088], fSock: .074, hSock: .050, fTan: .112, hTan: .092, lip: [.3040, 0, .1690, .2040], blazeEnd: .144, front: .1960, chinY: .2990 },
     fur: { back: .025, ruff: .029, bib: .029, rump: .027, belly: .022, legBack: .014, leg: .0085, paw: .0058, skull: .0110, cheek: .0125, muzzle: .0046, ear: .0085, tail: .024, breech: .024, lift: 1.5, many: 2.6 },
   },
 };
 /* Wolves share the dog's bones and way of moving, with a longer nose, ears that stand up, and a leaner coat. */
 DOG.wolf = { ...DOG.grown, bones: { ...DOG.grown.bones }, seed: 9, headSize: 1.04, tailLong: true, ear: { root: [.0385, .7330, .3120], line: [[-.006, -.014, .004, .0300], [.000, .006, .001, .0330], [.005, .024, .000, .0275], [.009, .040, .001, .0185], [.012, .053, .003, .0090], [.013, .061, .004, .0012]], wide: [[.80, -.22, -.56], [.86, -.14, -.49]], cup: .40, thick: .0042 },
-  eye: { at: [.0322, .7030, .3930], r: .0136, ring: .0106, yaw: .52, pitch: .02, roll: .30, deep: .77, open: .74, lids: [.34, .30], iris: [.56, .20] }, fur: { ...DOG.grown.fur, back: .050, ruff: .072, bib: .058, rump: .056, breech: .052, legBack: .022, cheek: .040, many: .72 } };
+  eye: { at: [.0290, .7045, .3930], r: .0126, yaw: .46, pitch: .02, roll: .32, deep: .80, open: [.93, .46], lids: [.33, .31], iris: [.60, .20] }, fur: { ...DOG.grown.fur, back: .050, ruff: .072, bib: .058, rump: .056, breech: .052, legBack: .022, cheek: .040, many: .72 } };
 
 /* The head as it is drawn above, made bigger or smaller around the joint where it meets the neck, and moved a little. */
 function sizeHead(P) {
   const k = P.headSize || 1, O = P.bones.head.slice(1), W = P.headMove || [0, 0, 0], at = v => v.map((c, i) => O[i] + W[i] + (c - O[i]) * k), z = v => O[2] + W[2] + (v - O[2]) * k, y = v => O[1] + W[1] + (v - O[1]) * k, r = v => (Array.isArray(v) ? v.map(n => n * k) : v * k), B = P.bones, M = P.mark;
   const blob = b => (b.bone === 'neck' ? b : { ...b, a: at(b.a), ...(b.b ? { b: at(b.b) } : {}), r: r(b.r), ...(b.k ? { k: b.k * k } : {}) }), bone = b => [b[0], ...at(b.slice(1))]; P.head = P.head.map(blob); P.jaw = P.jaw.map(blob); for (const n of ['jaw', 'earL', 'earR', 'head']) B[n] = bone(B[n]);
-  P.ear = { ...P.ear, root: at(P.ear.root), line: P.ear.line.map(r), thick: P.ear.thick * k }; P.eye = { ...P.eye, at: at(P.eye.at), r: P.eye.r * k, ring: P.eye.ring * k }; P.nose = { at: at(P.nose.at), k: P.nose.k * k };
-  P.mark = { ...M, stop: z(M.stop), cheek: [at(M.cheek[0]), at(M.cheek[1]), M.cheek[2] * k], brow: [...at(M.brow.slice(0, 3)), M.brow[3] * k], lip: [y(M.lip[0]), 0, z(M.lip[2]), z(M.lip[3])], blazeEnd: z(M.blazeEnd), front: z(M.front), chinY: y(M.chinY) };
+  P.ear = { ...P.ear, root: at(P.ear.root), line: P.ear.line.map(r), thick: P.ear.thick * k }; P.eye = { ...P.eye, at: at(P.eye.at), r: P.eye.r * k}; P.nose = { at: at(P.nose.at), k: P.nose.k * k };
+  P.mark = { ...M, stop: z(M.stop), cheek: M.cheek.map(c => [...at(c.slice(0, 3)), c[3] * k]), brow: [...at(M.brow.slice(0, 3)), M.brow[3] * k], lip: [y(M.lip[0]), 0, z(M.lip[2]), z(M.lip[3])], blazeEnd: z(M.blazeEnd), front: z(M.front), chinY: y(M.chinY) };
 }
 for (const k of ['grown', 'pup', 'wolf']) sizeHead(DOG[k]);
 
@@ -151,7 +154,7 @@ const COATS = {
   wolf: { name: 'Wolf', base: 0x7d7a73, patch: 0x3b3834, merle: .5, tan: 0x8d8272, nose: 0x232328, plain: 1 },
 };
 /* Each eye: [light part of the iris, dark part]. */
-const IRIS = { brown: [0x63391b, 0x2b1409], blue: [0xbfe2f6, 0x4f8fbd], amber: [0xb9802e, 0x5c300d] };
+const IRIS = { brown: [0x63391b, 0x2b1409], blue: [0xa9d0e8, 0x4683ad], amber: [0xb9802e, 0x5c300d] };
 const EYES = { brown: { name: 'Brown', c: ['brown', 'brown'] }, blue: { name: 'Blue', c: ['blue', 'blue'] }, odd: { name: 'One of each', c: ['blue', 'brown'] }, amber: { name: 'Amber', c: ['amber', 'amber'] } };
 
 /* An ear is a sheet that rises from the skull and folds over. Points run from the root to the tip: [x, y, z, half width]. */
@@ -164,7 +167,7 @@ function earSkin(plan, ids) {
     const base = [];
     for (const skin of [-1, 1]) for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
       const u = i / nu, v = j / nv * 2 - 1, p = put(u, v, skin), e = .012, a = put(clamp(u + e), v, skin).sub(put(clamp(u - e), v, skin)), b = put(u, Math.min(1, v + .05), skin).sub(put(u, Math.max(-1, v - .05), skin)), n = b.cross(a).normalize().multiplyScalar(skin), w = way(u);
-      if (n.lengthSq() < .5) n.copy(face(u)).multiplyScalar(skin); P.push(p.x * side, p.y, p.z); N.push(n.x * side, n.y, n.z); F.push(w.x * side, w.y, w.z); const h = clamp(u / .16); SI.push(ids[side > 0 ? 'earL' : 'earR'], ids.head, 0, 0); SW.push(h, 1 - h, 0, 0); PT.push(skin < 0 ? 5 : 15);
+      if (n.lengthSq() < .5) n.copy(face(u)).multiplyScalar(skin); P.push(p.x * side, p.y, p.z); N.push(n.x * side, n.y, n.z); F.push(w.x * side, w.y, w.z); const h = clamp(u / .16); SI.push(ids[side > 0 ? 'earL' : 'earR'], ids.head, 0, 0); SW.push(h, 1 - h, 0, 0); PT.push(skin < 0 ? 5 : Math.abs(v) > .55 || u > .86 ? 17 : 15);
     }
     const one = (nu + 1) * (nv + 1), tri = (a, b, c) => (side > 0 ? I.push(a, b, c) : I.push(a, c, b));
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; tri(a, b, a + 1); tri(a + 1, b, b + 1); tri(one + a, one + a + 1, one + b); tri(one + a + 1, one + b + 1, one + b); }
@@ -174,37 +177,57 @@ function earSkin(plan, ids) {
   return out;
 }
 
+/* His eyelids: two thin shells over each eyeball. They are part of his skin, so fur and markings go right up to a narrow dark edge.
+   Each one turns on a small bone in the middle of the eyeball. */
+const ALMOND = 1.05;                                                   // how much the lids close toward the corners of the eye
+function lidSkins(plan, ids) {
+  const E = plan.eye, n = 24, rows = [[0, 1.012], [.035, 1.055], [.09, 1.075], [.16, 1.082], [.26, 1.085], [.40, 1.085], [.58, 1.08], [.82, 1.075], [1.12, 1.07], [1.5, 1.05], [2.0, .99]], out = [];
+  for (const side of [1, -1]) for (const way of [1, -1]) {
+    const P = [], N = [], F = [], I = [], id = ids[(way > 0 ? 'lidU' : 'lidD') + (side > 0 ? 'L' : 'R')], put = (x, y, z, to, r) => to.push((E.wide[0] * x + E.high[0] * y + E.out[0] * z) * r * side, (E.wide[1] * x + E.high[1] * y + E.out[1] * z) * r, (E.wide[2] * x + E.high[2] * y + E.out[2] * z) * r);
+    rows.forEach(([a, r], j) => { for (let i = 0; i <= n; i++) {
+      const b = lerp(-Math.PI / 2, Math.PI / 2, i / n) * .995, e = E.lids[way > 0 ? 0 : 1] + a - ALMOND * Math.pow(Math.abs(Math.sin(b)), 2.4) * Math.max(0, 1 - a / 2), y = way * Math.cos(b) * Math.sin(e), z = Math.cos(b) * Math.cos(e), x = Math.sin(b); put(x, y, z, P, E.r * r); put(x, y, z, N, 1); put(0, way * Math.cos(e), -Math.sin(e), F, 1);
+      if (j && i < n) { const q = (j - 1) * (n + 1) + i, w = q + n + 1; if (way * side > 0) I.push(q, q + 1, w, w, q + 1, w + 1); else I.push(q, w, q + 1, w, w + 1, q + 1); } } });
+    const count = P.length / 3, SI = new Uint16Array(count * 4), SW = new Float32Array(count * 4); for (let v = 0; v < count; v++) { P[v * 3] += E.at[0] * side; P[v * 3 + 1] += E.at[1]; P[v * 3 + 2] += E.at[2]; SI[v * 4] = id; SW[v * 4] = 1; }
+    out.push({ position: new Float32Array(P), normal: new Float32Array(N), flow: new Float32Array(F), index: I, skinIndex: SI, skinWeight: SW, part: new Float32Array(count).fill(16), count });
+  }
+  return out;
+}
+/* How far a spot on an eyelid is from the edge of that lid, as an angle around the eyeball. */
+const fromLash = (E, ax, y, z) => { const a = ax - E.at[0], b = y - E.at[1], c = z - E.at[2], on = V => a * V[0] + b * V[1] + c * V[2], u = on(E.wide), v = on(E.high), w = on(E.out), e = Math.atan2(v, w), corner = ALMOND * Math.pow(Math.min(1, Math.abs(u) / (Math.hypot(u, v, w) || 1)), 2.4); return e > 0 ? e - E.lids[0] + corner * Math.max(0, 1 - e / 2) : -e - E.lids[1] + corner * Math.max(0, 1 + e / 2); };
+
 /* Model a dog once: skin plus the roots of every tuft. Colors come later, they depend on the coat you pick. */
 function modelDog(plan) {
   if (plan.made) return plan.made;
-  { const E = plan.eye, face = gapTo(plan.head.filter(b => !b.cut), .03 * plan.q), d = [Math.sin(E.yaw), -Math.sin(E.pitch), Math.cos(E.yaw)], at = t => E.at.map((c, i) => c + d[i] * t); let t = -.03 * plan.q; while (t < .04 * plan.q && face(...at(t)) < 0) t += .0004; E.spot = at(t); E.at = at(t - E.r * E.deep); }      // find the skin in front of the eye, and set the eye that deep in it
+  { const E = plan.eye, face = gapTo(plan.head.filter(b => !b.cut), .03 * plan.q), d = [Math.sin(E.yaw), -Math.sin(E.pitch), Math.cos(E.yaw)], at = t => E.at.map((c, i) => c + d[i] * t); let t = -.03 * plan.q; while (t < .04 * plan.q && face(...at(t)) < 0) t += .0004; E.spot = at(t); E.at = at(t - E.r * E.deep);
+    const turn = new THREE.Euler(-E.pitch, E.yaw, E.roll, 'YXZ'); E.wide = new V3(1, 0, 0).applyEuler(turn).toArray(); E.high = new V3(0, 1, 0).applyEuler(turn).toArray(); E.out = new V3(0, 0, 1).applyEuler(turn).toArray(); for (const n of ['lidU', 'lidD']) { plan.bones[n + 'L'] = ['head', ...E.at]; plan.bones[n + 'R'] = ['head', -E.at[0], E.at[1], E.at[2]]; } }      // find the skin in front of the eye, and set the eye that deep in it
   const ids = {}; Object.keys(plan.bones).forEach((n, i) => ids[n] = i); const C = plan.cells, q = plan.q, M = plan.mark, E = plan.eye, f = plan.fur, H = plan.bones.head;
-  const clay = (blobs, cell, soft) => sculpt(blobs, { cell, soft, bones: ids, joints: plan.bones, blend: Math.max(cell * 1.5, .012 * q) }), socket = { a: [E.at[0] + Math.sin(E.yaw) * E.r * E.deep, E.at[1], E.at[2] + Math.cos(E.yaw) * E.r * E.deep], r: E.r * E.open, thin: [0, 1, 0, 1.3], cut: true, both: true, k: E.r * .25 };
-  const body = clay(plan.body, C.body, plan.soft), legs = clay(plan.legs, C.legs, .018 * q), head = clay([...plan.head, socket], C.head, .03 * q), jaw = clay(plan.jaw, C.jaw, .012 * q), ears = earSkin(plan, ids), hard = [];
+  const clay = (blobs, cell, soft) => sculpt(blobs, { cell, soft, bones: ids, joints: plan.bones, blend: Math.max(cell * 1.5, .012 * q) }), socket = { a: [E.at[0] + Math.sin(E.yaw) * E.r * E.deep, E.at[1], E.at[2] + Math.cos(E.yaw) * E.r * E.deep], r: E.r * E.open[0], thin: [...E.high, E.open[0] / E.open[1]], cut: true, both: true, k: E.r * .22 };
+  const body = clay(plan.body, C.body, plan.soft), legs = clay(plan.legs, C.legs, .018 * q), head = clay([...plan.head, socket], C.head, .03 * q), jaw = clay(plan.jaw, C.jaw, .012 * q), ears = earSkin(plan, ids), lids = lidSkins(plan, ids), hard = [];
   for (const [bone, toes] of plan.nails) for (const s of ['L', 'R']) { const k = new Kit(3), sx = s === 'L' ? 1 : -1; for (const [dx, z] of toes) { const x = sx * ((bone === 'fP' ? plan.legX.f : plan.legX.h) + dx), g = q === 1 ? 1 : .62; k.pole([x, .0150 * g, z - .006 * g], [x, .0085 * g, z + .0062 * g], .0042 * g, .0012 * g, 0x2a2624, 6); } hard.push(bitSkin(k, ids[bone + s], 20)); }
   const teeth = (list, bone) => { const k = new Kit(2); for (const [x, y, z, h, r] of list) for (const s of [1, -1]) k.pole([x * s, y, z], [x * s * 1.04, y + h, z + Math.abs(h) * .12], r, r * .25, 0xf2ead8, 6); hard.push(bitSkin(k, ids[bone], 22)); };
   // the mouth: where the lower jaw ends in front, and how high it is there. Teeth and tongue stand on it
   const chin = gapTo(plan.jaw, .012 * q), rise = (x, z) => { let y = M.lip[0] + .035 * q; while (y > M.lip[0] - .012 * q && chin(x, y, z) > 0) y -= .0004 * q; return y; }; let tip = M.front - .01 * q; while (chin(0, M.lip[0] + .003 * q, tip) < 0) tip += .0004 * q; plan.mouth = { tip, top: rise(0, tip - .026 * q), back: rise(0, tip - .052 * q) };
   teeth([[.0112, -.013, .0098, .0025], [.0072, -.0075, .0046, .0018], [.0025, -.0055, .0044, .0018]].map(([x, z, h, r]) => [x * q, rise(x * q, tip + z * q) - .0016 * q, tip + z * q, h * q, r * q]), 'jaw'); teeth([[.0128 * q, M.lip[0] + .011 * q, tip - .014 * q, -.0140 * q, .0027 * q]], 'head');
   // the inside of the mouth: skin that faces the gap between the jaws
-  for (const [s, way] of [[head, -1], [jaw, 1]]) for (let v = 0; v < s.count; v++) { const x = s.position[v * 3], y = s.position[v * 3 + 1], z = s.position[v * 3 + 2]; if (s.part[v] === 4 && (way > 0 ? y > lipAt(M, q, z) + .0012 * q || head.field(x, y, z) < -.002 * q : jaw.field(x, y, z) < -.0015 * q || (s.normal[v * 3 + 1] < -.72 && Math.abs(x) < .022 * q && z > H[3] + .05 * q && y < M.lip[0] + .012 * q))) s.part[v] = 21; }
-  const skins = [body, legs, head, jaw, ...ears, ...hard], skin = gather(skins);
+  for (const [s, way] of [[head, -1], [jaw, 1]]) for (let v = 0; v < s.count; v++) { const x = s.position[v * 3], y = s.position[v * 3 + 1], z = s.position[v * 3 + 2]; if (s.part[v] === 4 && (way > 0 ? y > lipAt(M, q, z, Math.abs(x)) + .0012 * q || head.field(x, y, z) < -.002 * q : jaw.field(x, y, z) < -.0015 * q || (s.normal[v * 3 + 1] < -.72 && Math.abs(x) < .022 * q && z > H[3] + .05 * q && z < M.lip[3] + .004 * q && y < M.lip[0] + .012 * q))) s.part[v] = 21; }
+  const skins = [body, legs, head, jaw, ...ears, ...lids, ...hard], skin = gather(skins);
 
   /* ---- which way fur grows, how long and how thick, for every spot ---- */
   const A = new V3(...M.neckA), dir = new V3(...M.neckB).sub(A), len = dir.length(); dir.normalize(); const nose = plan.nose.at, eye = E.spot, many = f.many, z0 = plan.bones.pelvis[3], zc = plan.bones.chest[3], up = f.lift;
   const along = (x, y, z) => ((x - A.x) * dir.x + (y - A.y) * dir.y + (z - A.z) * dir.z) / len;
   const rule = (p, x, y, z, n) => {
-    if (p >= 20) return null; const ax = Math.abs(x), sx = Math.sign(x) || 1, W = q < 1 ? .6 : 1;
-    if (p === 5) { const r = far(x, y, sx * plan.ear.root[0], plan.ear.root[1]), fold = smooth(.012 * q, .020 * q, y - plan.ear.root[1]); return { many: 16 * many, len: f.ear * (r < .020 * q ? 1.8 : 1) * (1 - .45 * fold), wide: .0036 * W, lift: .10 * up, messy: .1, swirl: .12, swirlSize: 60 / q, shine: .5 }; }
-    if (p === 15) return { many: 6 * many, len: f.ear * .9, wide: .0036 * W, lift: .16, messy: .2, shine: .2 };
+    if (p >= 20 || p === 17) return null; const ax = Math.abs(x), sx = Math.sign(x) || 1, W = q < 1 ? .6 : 1;
+    if (p === 5) { const r = far(x, y, sx * plan.ear.root[0], plan.ear.root[1]), fold = smooth(.012 * q, .020 * q, y - plan.ear.root[1]); return { many: 15 * many, len: f.ear * (r < .020 * q ? 1.6 : 1) * (1 - .58 * fold), wide: .0034 * W, lift: lerp(.07, .03, fold) * up, messy: .06, swirl: .08, swirlSize: 60 / q, shine: .5 }; }
+    if (p === 15) return { many: 7 * many, len: f.ear * .6, wide: .0034 * W, lift: .05, messy: .12, shine: .2 };
+    if (p === 16) { const a = fromLash(E, ax, y, z), v = Math.sign((ax - E.at[0]) * E.high[0] + (y - E.at[1]) * E.high[1] + (z - E.at[2]) * E.high[2]) || 1; if (a < .17 || a > 1.2) return null; return { many: 34 * many, len: f.muzzle * lerp(.45, .75, smooth(.17, .5, a)), wide: .0021 * W, lift: .06 * up, comb: [sx * (E.high[0] * v + E.wide[0] * .7), E.high[1] * v + E.wide[1] * .7, E.high[2] * v + E.wide[2] * .7], messy: .07, swirl: .05, swirlSize: 90 / q, shine: .4 }; }
     if (p === 3 || p === 4) {
-      const e = Math.hypot(ax - eye[0], y - eye[1], z - eye[2]) / E.ring; if (e < lerp(.80, .98, smooth(-.5, .4, (z - eye[2]) / E.ring))) return null; const nz = Math.hypot(x, y - nose[1], z - nose[2]) / plan.nose.k; if (nz < (y < nose[1] ? .0112 : .0150)) return null;
-      const close = smooth(1.0, 2.8, e), back = smooth(H[3] + .052 * q, H[3] - .018 * q, z), low = smooth(H[2] + .012 * q, H[2] - .024 * q, y), c = [x * .9, y - nose[1] + .012 * q, z - nose[2] - .02 * q];
-      if (p === 4) { const lip = Math.abs(y - lipAt(M, q, z)); return { many: lerp(27, 40, smooth(.1, -.6, n.y)) * many, len: lerp(f.muzzle * .7, f.muzzle * 1.45, smooth(nose[2] - .02 * q, H[3] + .07 * q, z)) * (lip < .004 * q ? .6 : 1) * lerp(.6, 1, smooth(.012, .022, nz)), wide: .0030 * W, lift: .10 * up, comb: c, messy: .09, swirl: .10, swirlSize: 90 / q, shine: .35 }; }
-      const side = clamp((ax - .030 * q) / (.02 * q)), long = back * clamp(low * .9 + side * .5), far_ = smooth(M.stop, H[3], z); return { many: lerp(22, 8, long) * many, len: lerp(f.muzzle * 1.1, lerp(lerp(f.muzzle * 1.25, f.skull, far_), f.cheek, long), close), wide: lerp(.0031, .0062, long * close) * (q < 1 ? .72 : 1), lift: lerp(.10, .30, long) * up, comb: [c[0] + sx * side * .03 * q, c[1] - long * .06 * q, c[2]], messy: lerp(.08, .16, long), swirl: .16, swirlSize: 55 / q, shine: .5 };
+      const e = fromEye(E, ax, y, z); if (e < .98) return null; const nz = Math.hypot(x * .74, y - nose[1], z - nose[2]) / plan.nose.k; if (nz < (y < nose[1] ? .0136 : .0148)) return null;
+      const close = smooth(1.0, 2.6, e), back = smooth(H[3] + .052 * q, H[3] - .018 * q, z), low = smooth(H[2] + .012 * q, H[2] - .024 * q, y), out = smooth(2.2, 1.0, e), c = [x * .9 + sx * out * (ax - eye[0]) * 2.2, y - nose[1] + .012 * q + out * (y - eye[1]) * 2.2, z - nose[2] - .02 * q];
+      if (p === 4) { const lip = y - lipAt(M, q, z, Math.abs(x)); if (Math.abs(lip) < .0014 * q) return null; return { many: lerp(26, 36, smooth(.1, -.6, n.y)) * many, len: lerp(f.muzzle * .8, f.muzzle * 1.6, smooth(nose[2] - .02 * q, H[3] + .07 * q, z)) * lerp(.55, 1, smooth(.002 * q, .006 * q, Math.abs(lip))) * lerp(.6, 1, smooth(.012, .022, nz)), wide: .0027 * W, lift: .055 * up, comb: c, messy: .06, swirl: .07, swirlSize: 90 / q, shine: .35 }; }
+      const side = clamp((ax - .030 * q) / (.02 * q)), long = back * clamp(low * .9 + side * .5), far_ = smooth(M.stop, H[3], z); return { many: lerp(24, 9, long) * many, len: lerp(f.muzzle * .75, lerp(lerp(f.muzzle * 1.5, f.skull, far_), f.cheek, long), close), wide: lerp(.0027, .0062, long * close) * (q < 1 ? .72 : 1), lift: lerp(.055, .40, long) * up, comb: [c[0] + sx * side * .05 * q, c[1] - long * .06 * q, c[2]], messy: lerp(.055, .16, long), swirl: lerp(.09, .16, long), swirlSize: 55 / q, shine: .5 };
     }
     const t = along(x, y, z);
-    if (p === 2) { const front = n.z * .8 - n.y * .5; return { many: 4.4 * many, len: lerp(f.ruff, f.bib, clamp(front)) * lerp(.42, 1, smooth(1.12, .62, t)), wide: .0088 * W, lift: .34 * up, comb: [n.x * .55 - dir.x, -dir.y - .1, -dir.z - .25 + (front > .3 ? .35 : 0)], messy: .14, swirl: .34, shine: .5 }; }
+    if (p === 2) { const front = n.z * .8 - n.y * .5; return { many: 4.4 * many, len: lerp(f.ruff, f.bib, clamp(front)) * lerp(lerp(.70, .34, smooth(.1, .6, n.y - n.z * .3)), 1, smooth(1.12, .62, t)), wide: .0088 * W, lift: lerp(.44, .34, clamp(front)) * up, comb: [n.x * .55 - dir.x, -dir.y - .1, -dir.z - .25 + (front > .3 ? .35 : 0)], messy: .14, swirl: .34, shine: .5 }; }
     if (p === 1) {
       const belly = smooth(-.35, -.75, n.y), top = smooth(.45, .85, n.y), front = smooth(zc + .07 * q, zc + .15 * q, z) * smooth(-.1, .5, n.z), rear = smooth(z0 + .005, z0 - .045 * q, z), sh = smooth(-.35, .25, t) * (1 - belly);
       return { many: 3.8 * many, len: lerp(lerp(lerp(lerp(f.back, f.ruff * .85, sh), f.belly, belly), f.bib, front), f.rump, rear * (1 - .6 * top)), wide: .0086 * W, lift: lerp(.27, .17, top) * up, comb: [n.x * .12 * (1 - belly), lerp(lerp(-.55, -.06, top), -.75, Math.max(belly, front, rear * .8)), lerp(-1, -.2, Math.max(front, belly * .6))], messy: .11, swirl: .28, shine: .7 };
@@ -223,42 +246,49 @@ function modelDog(plan) {
     const t = along(x, y, z), cloth = t < ring && z > A.z + .02 * q ? smooth(-.012 * q, .012 * q, y - (A.y - .006 * q - .150 * q * (1 - Math.abs(x) / (.100 * q)))) : 0;
     const band = t > ring ? smooth(1, .55, (t - ring - .08) * len / L) : smooth(.17, .11, ring - t); return [Math.max(band, cloth * .97), q === 1 ? smooth(-.315, -.29, z) * smooth(.205, .18, z) * smooth(.36, .41, y) : 0];
   };
-  return plan.made = { ids, skin, roots, under, along, hull: body.field };
+  const flow = new Float32Array(skin.count * 3), up_ = new V3(), lie = new V3(); for (let v = 0; v < skin.count; v++) { up_.set(skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2]); const h = rule(skin.part[v], skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2], up_); if (h && h.comb) lie.set(...h.comb); else lie.set(skin.flow[v * 3], skin.flow[v * 3 + 1], skin.flow[v * 3 + 2]); lie.addScaledVector(up_, -lie.dot(up_)); if (lie.lengthSq() < 1e-9) lie.set(0, -1, 0); lie.normalize(); flow.set([lie.x, lie.y, lie.z], v * 3); }
+  return plan.made = { ids, skin, roots, under, along, flow, hull: body.field };
 }
 
+/* How far a spot on his face is from his eye: 1 at the edge of the lids, 2 as far out again. */
+const fromEye = (E, ax, y, z) => { const a = ax - E.spot[0], b = y - E.spot[1], c = z - E.spot[2], W = E.wide, U = E.high; return Math.hypot((a * W[0] + b * W[1] + c * W[2]) / E.open[0], (a * U[0] + b * U[1] + c * U[2]) / E.open[1]) / E.r; };
 /* Where his lips meet, at this distance along the muzzle. It curves up at the corner. */
-const lipAt = (M, q, z) => { const b = Math.max(0, M.lip[2] + .022 * q - z) / q; return M.lip[0] - .006 * q * smooth(M.lip[3] - .02 * q, M.lip[2] + .03 * q, z) + b * b * 9 * q; };
+const lipAt = (M, q, z, ax = 1) => { const b = Math.max(0, M.lip[2] + .022 * q - z) / q; return M.lip[0] - .004 * q * smooth(M.lip[3] - .02 * q, M.lip[2] + .03 * q, z) + b * b * 9 * q + .0045 * q * smooth(.011 * q, .001 * q, ax) * smooth(M.lip[3] - .012 * q, M.lip[3] + .006 * q, z); };
 
 /* Paint one spot of the coat. Puts the color in out and gives back how gray that spot turns with age. */
 function coatAt(o, plan, p, x, y, z, nx, ny, nz, out, bare) {
+  const lid = p === 16; if (lid) p = 3;
   const M = plan.mark, q = plan.q, k = 1 / (q < 1 ? .56 : 1), X = (x + o.spot[0]) * k, Y = (y + o.spot[1]) * k, Z = (z + o.spot[2]) * k, a = cloudy(X * 13 + 3, Y * 13, Z * 13), b = cloudy(X * 31 + 9, Y * 31, Z * 31), d = cloudy(X * 88, Y * 88 + 5, Z * 88), ax = Math.abs(x);
   const h = p === 1 || p === 2 ? .5 : cloudy(X * 260, Y * 260 + 2, Z * 260), face = p === 3 || p === 4, edge = (a - .5) * .55 + (b - .5) * .55 + (bare || face ? 0 : (d - .5) * .4 + (h - .5) * .35), spots = smooth(.485, .545, cloudy(X * 10.5 + b * .5, Y * 10.5 + d * .22 + 7, Z * 10.5 + b * .4) * .72 + b * .28), fleck = smooth(.64, .74, b * .5 + d * .5);
   out.copy(o.base).multiplyScalar(.80 + .42 * b); tmpC.copy(o.patch).multiplyScalar(.8 + .5 * d); out.lerp(tmpC, Math.max(spots, fleck * .75) * o.merle);
   let white = -1, tan = -1, age = 0, crack = 1;
   if (p === 1 || p === 2) {
     const A = M.neckA, B = M.neckB, L2 = (B[1] - A[1]) ** 2 + (B[2] - A[2]) ** 2, t = ((y - A[1]) * (B[1] - A[1]) + (z - A[2]) * (B[2] - A[2])) / L2, topside = clamp(ny * .7 - nz * .4);
-    white = Math.max((1 - Math.hypot(ax, y - M.bib[1], z - M.bib[2]) / M.bib[3]) * 2 + .35, 1.15 - Math.abs(t - .42) / .24 - smooth(-.25, .45, topside) * 2.4, p === 2 ? nz * 1.5 - ny * .4 : -1, p === 1 ? (-ny - .62) * 2.6 : -1);      // chest, throat and a wedge up each side of the neck. The back of the neck stays black if (p === 2) age = .1 * clamp(t);
+    white = Math.max((1 - Math.hypot(ax, y - M.bib[1], z - M.bib[2]) / M.bib[3]) * 2 + .35, 1.15 - Math.abs(t - .42) / .24 - smooth(-.25, .45, topside) * 2.4, p === 2 ? nz * 1.5 - ny * .4 - smooth(.030 * q, .056 * q, ax) * 1.6 * smooth(.35, .7, t) : -1, p === 1 ? (-ny - .62) * 2.6 : -1);      // chest, throat and a wedge up each side of the neck. The back of the neck stays black if (p === 2) age = .1 * clamp(t);
   } else if (p === 7) { const in_ = -nx * Math.sign(x); white = (M.fSock + .022 * q * (in_ + nz * .5) - y) / (.060 * q) + .5; tan = (M.fTan - .012 * q + .050 * q * in_ + .018 * q * nz - y) / (.075 * q) + .3; }      // the white and the brown reach higher on the inside of the leg
   else if (p === 8 || p === 10) { white = 2; const w = q === 1 ? [p === 8 ? plan.legX.f : plan.legX.h, .0127, .198, -.232] : [p === 8 ? plan.legX.f : plan.legX.h, .0086, .0905, -.0995], dx = Math.min(Math.abs(ax - w[0]), Math.abs(Math.abs(ax - w[0]) - w[1])), fwd = z - (p === 8 ? w[2] : w[3]); if (fwd > 0 && y < .032 * q) crack = lerp(1, .34, smooth(.0030 * q, .0008 * q, dx) * smooth(0, .012 * q, fwd)); if (p === 10) { white = (M.hSock - y) / (.05 * q) + .5; tan = 1; } }
   else if (p === 9) { const in_ = -nx * Math.sign(x); white = (M.hSock - y) / (.05 * q) + .4; tan = (M.hTan - .010 * q + .060 * q * in_ - .02 * q * nz - y) / (.080 * q) + .3; }
   else if (p === 3 || p === 4) {
-    const H = plan.bones.head, E = plan.eye.spot, lz = z - H[3], m = (z - M.stop) / (plan.nose.at[2] - M.stop);                  // m: 0 between his eyes, 1 at the nose
-    const half = (lerp(.0050, .0088, smooth(-.45, .05, m)) + .019 * smooth(.08, .80, m)) * q; white = (half - ax) / (.0055 * q) + .5 - smooth(M.blazeEnd + .024 * q, M.blazeEnd - .010 * q, z) * 1.7;      // the blaze: narrow between his eyes, wider down the nose
-    white = Math.max(white, (m - .60 - .10 * smooth(M.lip[0] + .030 * q, M.lip[0], y)) / .16 + .5, (M.chinY - y) / (.010 * q) + .5, p === 4 && z > M.lip[2] - .014 * q ? (lipAt(M, q, z) - y) / (.003 * q) + .8 : -1);      // the front of the muzzle, the lower jaw and the throat
-    const [ca, cb, cr] = M.cheek, cx = cb[0] - ca[0], cy = cb[1] - ca[1], cz = cb[2] - ca[2], ct = clamp(((ax - ca[0]) * cx + (y - ca[1]) * cy + (z - ca[2]) * cz) / (cx * cx + cy * cy + cz * cz));
-    tan = Math.max((1 - Math.hypot(ax - ca[0] - cx * ct, y - ca[1] - cy * ct, z - ca[2] - cz * ct) / (cr * (1 - .22 * ct))) * 1.25 + .16, (1 - Math.hypot((ax - M.brow[0]) * .75, (y - M.brow[1]) * 1.15, z - M.brow[2]) / M.brow[3]) * 1.9);
-    const near = Math.hypot(ax - E[0], y - E[1], z - E[2]) / plan.eye.ring; age = p === 4 ? lerp(.34, .10, smooth(.45, .0, m)) : clamp((.025 + .20 * smooth(.035 * q, .10 * q, lz) * smooth(E[1] + .010 * q, E[1] - .016 * q, y) + .10 * (1 - Math.min(1, Math.abs(y - M.brow[1]) / (.010 * q)))) * (.6 + .8 * b)) * smooth(1.2, 2.0, near); if (near < 1.75) { white = Math.min(white, (near - 1.35) * 2); tan = Math.min(tan, (near - 1.2) * 3); }
+    const H = plan.bones.head, E = plan.eye.spot, lz = z - H[3], N = plan.nose.at, m = (z - M.stop) / (N[2] - M.stop), fine = cloudy(X * 150, Y * 150 + 4, Z * 150) - .5, small = d - .5;      // m: 0 between his eyes, 1 at the nose
+    // the blaze: narrow between his eyes, wider down the nose, never quite straight and never quite in the middle
+    const bend = (cloudy(5, 2, Z * 34) - .5) * .0075 * q * smooth(.35, -.1, m), half = (lerp(.0036, .0078, smooth(-.50, .05, m)) * (1 + .5 * (cloudy(9 + Math.sign(x) * 3, 4, Z * 60) - .5)) + .021 * smooth(.02, .74, m)) * q; white = (half - Math.abs(x - bend) + (small * .0032 + fine * .0030) * q) / (.0060 * q) + .5 - smooth(M.blazeEnd + .034 * q, M.blazeEnd - .004 * q, z) * 1.8;
+    const drop = smooth(N[1] + .002 * q, M.lip[0] + .004 * q, y); white = Math.max(white, (m - lerp(.44, .66, drop) + small * .20 + fine * .13 + (cloudy(X * 40 + 2, Y * 40, Z * 40) - .5) * .22) / .15 + .5, (M.chinY - y - .013 * q * smooth(M.lip[2] + .006 * q, M.lip[2] - .036 * q, z) + (small * .006 + fine * .004) * q) / (.010 * q) + .5, p === 4 && z > M.lip[2] - .014 * q ? (lipAt(M, q, z, Math.abs(x)) - y) / (.003 * q) + .8 : -1);      // the front of the muzzle, the lower jaw and the throat
+    if (o.plain) white = (N[1] - .010 * q - y + (small * .010 + fine * .006) * q) / (.016 * q) + .5;      // a wolf has no blaze: gray on top, pale along the jaw
+    // the brown on his cheek: thin where it starts beside his nose, full under his eye, and it fades out toward the ear
+    let gap = 9; for (let i = 0; i < 2; i++) { const A = M.cheek[i], B = M.cheek[i + 1], cx = B[0] - A[0], cy = B[1] - A[1], cz = B[2] - A[2], t = clamp(((ax - A[0]) * cx + (y - A[1]) * cy + (z - A[2]) * cz) / (cx * cx + cy * cy + cz * cz)); gap = Math.min(gap, Math.hypot((ax - A[0] - cx * t) * .7, y - A[1] - cy * t, z - A[2] - cz * t) / lerp(A[3], B[3], t)); }
+    tan = Math.max((1 - gap) * 1.35 + .14 + small * .40 + fine * .30, (1 - Math.hypot((ax - M.brow[0]) * .72, (y - M.brow[1]) * 1.2, z - M.brow[2]) / M.brow[3]) * 1.7 + small * .3 + fine * .3);
+    const near = fromEye(plan.eye, ax, y, z); age = p === 4 ? lerp(.34, .10, smooth(.45, .0, m)) : clamp((.025 + .20 * smooth(.035 * q, .10 * q, lz) * smooth(E[1] + .010 * q, E[1] - .016 * q, y) + .10 * (1 - Math.min(1, Math.abs(y - M.brow[1]) / (.010 * q)))) * (.6 + .8 * b)) * smooth(1.2, 2.0, near); if (near < 1.9) { white = Math.min(white, (near - 1.4) * 2.4); tan = Math.min(tan, (near - 1.25) * 2.6); }
   } else if (p === 5) age = .022;
   if (o.plain) {                                                       // wolves: gray on top, pale below, dark along the back
     out.lerp(o.tan, smooth(.45, .30, y) * .6); out.lerp(tmpC.copy(o.patch), smooth(.5, .62, y) * (p === 1 || p === 2 ? .55 : .2)); if (white > .4 + edge) out.lerp(tmpC.setRGB(.44, .41, .36), .7);
   } else {
-    if (p === 15) { out.lerp(tmpC.copy(o.tan).multiplyScalar(.10), .75); return .1; }
+    if (p === 15 || p === 17) { out.lerp(tmpC.copy(o.tan).multiplyScalar(.045), .55); return .1; }
     const T = smooth(.12, .88, tan + edge * .95), Wh = face ? (bare ? smooth(.45, .95, white + edge) : smooth(.30, .70, white + edge)) : bare ? smooth(.25, .75, white + edge) : smooth(.38, .58, white + edge); out.lerp(tmpC.copy(o.tan).multiplyScalar(.66 + .6 * b), T * .94); out.lerp(tmpC.setRGB(.87, .835, .78).multiplyScalar((.92 + .14 * b) * crack), Wh);
   }
-  if (p === 4 || p === 3) { const lip = Math.abs(y - lipAt(M, q, z)) / (.0024 * q); if (lip < 1 && z > M.lip[2] && z < M.lip[3] && ny < .5 && ny > -.75) out.multiplyScalar(lerp(.10, 1, smooth(.35, 1, lip)));
+  if (p === 4 || p === 3) { const lip = Math.abs(y - lipAt(M, q, z, Math.abs(x))) / (.0024 * q); if (lip < 1 && z > M.lip[2] - .006 * q && z < M.lip[3] + .012 * q && ny < .5 && ny > -.75) out.multiplyScalar(lerp(.10, 1, smooth(.35, 1, lip)));
     if (p === 4 && ax < .0022 * q && z > M.front && y < plan.nose.at[1] - .008 * q) out.multiplyScalar(bare ? .2 : .62);                     // the crease under his nose
-    const S = plan.eye.spot, rim = Math.hypot(ax - S[0], y - S[1], z - S[2]) / plan.eye.ring; if (rim < 1.35) out.multiplyScalar(lerp(.22, 1, smooth(1.02, 1.35, rim)));
-    const n = plan.nose, leather = Math.hypot(x, y - n.at[1], z - n.at[2]) / n.k; if (leather < .0150) out.multiplyScalar(lerp(.05, 1, smooth(.0125, .0150, leather))); }      // dark skin around the eyes and the nose
+    if (lid) { const a = fromLash(plan.eye, ax, y, z); if (a < .24) out.lerp(tmpC.setRGB(.010, .008, .007), 1 - smooth(.11, .24, a)); }
+    const n = plan.nose, leather = Math.hypot(x * .74, y - n.at[1], z - n.at[2]) / n.k; if (leather < .0150) out.multiplyScalar(lerp(.05, 1, smooth(.0125, .0150, leather))); }      // dark skin around the eyes and the nose
   return age;
 }
 const HARD = { 20: 0x26211f, 21: 0x33120f, 22: 0xe8dfca };
@@ -266,25 +296,24 @@ const HARD = { 20: 0x26211f, 21: 0x33120f, 22: 0xe8dfca };
 /* The finished look for one coat: colored skin and colored fur. Kept, so three wolves share one. */
 function dressDog(plan, look) {
   const key = JSON.stringify([look.coat, look.spot || 0]); plan.looks = plan.looks || {}; if (plan.looks[key]) return plan.looks[key];
-  const { skin, roots, under } = modelDog(plan), c = COATS[look.coat] || COATS.blackTri, o = { base: linear(c.base), patch: linear(c.patch), tan: linear(c.tan), merle: c.merle, plain: c.plain, spot: look.spot || [0, 0, 0] }, col = new THREE.Color(), n = skin.count, sc = new Float32Array(n * 3), old = new Float32Array(n);
-  for (let v = 0; v < n; v++) { const p = skin.part[v]; if (HARD[p]) col.set(HARD[p]); else { old[v] = coatAt(o, plan, p, skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2], skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2], col, true); const pale = Math.max(col.r, col.g, col.b); col.multiplyScalar(p === 3 || p === 4 || p === 5 || p === 8 || p === 10 || ((p === 7 || p === 9) && skin.position[v * 3 + 1] < plan.mark.fTan) ? .84 : lerp(.55, .80, clamp(pale * 1.4))); } sc[v * 3] = col.r; sc[v * 3 + 1] = col.g; sc[v * 3 + 2] = col.b; }
+  const { skin, roots, under, flow } = modelDog(plan), c = COATS[look.coat] || COATS.blackTri, o = { base: linear(c.base), patch: linear(c.patch), tan: linear(c.tan), merle: c.merle, plain: c.plain, spot: look.spot || [0, 0, 0] }, col = new THREE.Color(), n = skin.count, sc = new Float32Array(n * 3), old = new Float32Array(n);
+  for (let v = 0; v < n; v++) { const p = skin.part[v]; if (HARD[p]) col.set(HARD[p]); else { old[v] = coatAt(o, plan, p, skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2], skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2], col, true); const pale = Math.max(col.r, col.g, col.b); col.multiplyScalar((p >= 3 && p <= 5) || (p >= 15 && p <= 17) || p === 8 || p === 10 || ((p === 7 || p === 9) && skin.position[v * 3 + 1] < plan.mark.fTan) ? .95 : lerp(.55, .80, clamp(pale * 1.4))); } sc[v * 3] = col.r; sc[v * 3 + 1] = col.g; sc[v * 3 + 2] = col.b; }
   const tone = new Float32Array(roots.n * 3), more = new Float32Array(roots.n * 4);
   roots.list.forEach((h, i) => { const age = coatAt(o, plan, h.part, h.x, h.y, h.z, h.n.x, h.n.y, h.n.z, col), u = under(h.x, h.y, h.z, h.len); tone.set([col.r, col.g, col.b], i * 3); more.set([age, u[0], u[1], h.shine], i * 4); });
-  const lid = new THREE.Color(); coatAt(o, plan, 3, plan.eye.spot[0] + .004, plan.eye.spot[1] + plan.eye.ring * 1.6, plan.eye.spot[2] - .004, .5, .5, .6, lid);
-  const g = skinGeo(skin, sc); g.setAttribute('aOld', new THREE.BufferAttribute(old, 1));
-  return plan.looks[key] = { skin: g, tone: new THREE.InstancedBufferAttribute(tone, 3), more: new THREE.InstancedBufferAttribute(more, 4), lid: lid.multiplyScalar(.6) };
+  const g = skinGeo(skin, sc); g.setAttribute('aOld', new THREE.BufferAttribute(old, 1)); g.setAttribute('aFlow', new THREE.BufferAttribute(flow, 3));
+  return plan.looks[key] = { skin: g, tone: new THREE.InstancedBufferAttribute(tone, 3), more: new THREE.InstancedBufferAttribute(more, 4) };
 }
 
 /* The nose: leather with two nostrils and a groove. */
 const noseShape = () => shapeOnce('nose', () => {
   const s = sculpt([
     { a: [-.0078, .0038, 0], b: [.0078, .0038, 0], r: [.0110, .0110] }, { a: [0, -.003, -.001], b: [0, -.0092, -.003], r: [.0092, .0066] }, { a: [.0118, -.0008, -.003], r: .0074, both: true, k: .006 }, { a: [0, .002, -.012], r: .013 },
-    { a: [.0078, -.0002, .0112], r: .0040, both: true, cut: true, k: .002 }, { a: [.0080, -.0014, .0100], b: [.0172, -.0032, .0010], r: [.0025, .0014], both: true, cut: true, k: .0018 }, { a: [0, .0005, .0122], b: [0, -.013, .0075], r: [.0010, .0012], cut: true, k: .0018 },
+    { a: [.0078, -.0002, .0112], r: .0040, both: true, cut: true, k: .002 }, { a: [.0080, -.0014, .0100], b: [.0150, -.0030, .0040], r: [.0025, .0012], both: true, cut: true, k: .0018 }, { a: [0, .0005, .0122], b: [0, -.013, .0075], r: [.0010, .0012], cut: true, k: .0018 },
   ], { cell: .00165, soft: .007 }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(s.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(s.normal, 3)); g.setIndex(s.index); return g;
 });
 const wetMat = color => paint(new THREE.MeshPhongMaterial({ color, shininess: 40, specular: 0x242424 }), { key: 'wet', vHead: 'varying vec3 vLocal;', vPlace: 'vLocal = position;', fHead: 'varying vec3 vLocal;',
-  fColor: `{ vec3 h = vec3(abs(vLocal.x), vLocal.yz) - vec3(.0084, -.0006, .0112); float hole = smoothstep(.0026, .0052, length(h*vec3(.8,1.1,.6))); vec3 w = vec3(abs(vLocal.x)-.0125, vLocal.y+.0026, vLocal.z-.0055); hole = min(hole, smoothstep(.0010, .0026, length(w*vec3(.35,1.3,.2)))); diffuseColor.rgb *= mix(.06, 1., hole); }`,
-  fNormal: `{ vec3 q = vLocal*1150.; normal = normalize(normal + (vec3(softNoise(q.xy+q.z), softNoise(q.yz+4.+q.x), softNoise(q.zx+9.+q.y))-.5)*.30); }`,
+  fColor: `vec3 h = vec3(abs(vLocal.x), vLocal.yz) - vec3(.0084, -.0006, .0112); float hole = smoothstep(.0026, .0052, length(h*vec3(.8,1.1,.6))); vec3 w = vec3(abs(vLocal.x)-.0125, vLocal.y+.0026, vLocal.z-.0055); hole = min(hole, smoothstep(.0010, .0026, length(w*vec3(.35,1.3,.2)))); diffuseColor.rgb *= mix(.06, 1., hole);`,
+  fNormal: `{ vec3 q = vLocal*1150.; normal = normalize(normal + (vec3(softNoise(q.xy+q.z), softNoise(q.yz+4.+q.x), softNoise(q.zx+9.+q.y))-.5)*.30); specularStrength = hole*smoothstep(.0022, .0064, length(w*vec3(.35,1.,.2))); }`,
   fLight: `{ vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), sky = vec3(.6); float open = smoothstep(.0, .06, max(diffuseColor.g, diffuseColor.r)*4.);
     #if NUM_HEMI_LIGHTS > 0
       sky = hemisphereLights[0].skyColor;
@@ -299,10 +328,17 @@ const tongueShape = () => shapeOnce('tongue', () => {
 class DogBody extends Beast {
   constructor(stage, look) {
     const plan = DOG[look.coat === 'wolf' ? 'wolf' : stage], coat = COATS[look.coat] || COATS.blackTri, dress = dressDog(plan, look);
-    const tone = hairTone(), skinMat = paint(new THREE.MeshLambertMaterial({ vertexColors: true }), {
-      key: 'dogskin', uniforms: tone, vHead: 'attribute float aOld; varying vec4 vRest;', vPlace: 'vRest = vec4(position, aOld);', fHead: 'uniform float uWetDog, uOld; varying vec4 vRest;',
+    const tone = hairTone({ uSleek: { value: 1 } }), skinMat = paint(new THREE.MeshLambertMaterial({ vertexColors: true }), {
+      key: 'dogskin', uniforms: tone, vHead: 'attribute float aOld; attribute vec3 aFlow; varying vec4 vRest; varying vec3 vLie;', vPlace: 'vRest = vec4(position, aOld);', vSkinned: 'vLie = normalMatrix * mat3(skinMatrix) * aFlow;', fHead: 'uniform float uWetDog, uOld; varying vec4 vRest; varying vec3 vLie;',
       fColor: 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.46,.45,.44), vRest.w*uOld); diffuseColor.rgb *= (.82 + .36*softNoise(vRest.xz*420. + vRest.y*150.))*(1.-uWetDog*.4);',
-      fLight: `{ float nl = dot(normal, directLight.direction), glowy = clamp(diffuseColor.g*1.2, 0., 1.); reflectedLight.directDiffuse += directLight.color*RECIPROCAL_PI*diffuseColor.rgb*(max(0., (nl+.5)/1.5) - max(0., nl))*(.42+.4*glowy); }`,
+      fLight: `{ float nl = dot(normal, directLight.direction), glowy = clamp(diffuseColor.g*1.2, 0., 1.); reflectedLight.directDiffuse += directLight.color*RECIPROCAL_PI*diffuseColor.rgb*(max(0., (nl+.5)/1.5) - max(0., nl))*(.42+.4*glowy);
+        vec3 V = normalize(vViewPosition), T = normalize(vLie), sunC = directLight.color*RECIPROCAL_PI; float along = dot(T, normalize(directLight.direction+V)), deep = 1.-smoothstep(.03, .30, max(diffuseColor.r, diffuseColor.g));
+        reflectedLight.directDiffuse += sunC*vec3(1.,.95,.90)*pow(max(1.-along*along, 0.), 14.)*max(0., (nl+.25)/1.25)*deep*.022;
+        #if NUM_HEMI_LIGHTS > 0
+          vec3 up = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float open = .5+.5*dot(normal, up), lie = dot(T, normalize(up+V)), band = pow(max(1.-lie*lie, 0.), 5.), edge = pow(1.-max(dot(normal, V), 0.), 3.);
+          reflectedLight.indirectDiffuse += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, open)*RECIPROCAL_PI*(.2 + band*open + edge)*mix(.020, .034, deep);
+        #endif
+      }`,
     });
     super(plan, dress.skin, skinMat); this.stage = stage; this.tone = tone; this.dress = dress;
     // shadows come from a slightly bigger body, so the fur seems to cast one too
@@ -311,16 +347,18 @@ class DogBody extends Beast {
     this.face(plan, coat, EYES[look.eyes] || EYES.brown, dress); this.blinkAt = 2; this.flow = new V3(); this.glance = { x: 0, y: 0, tx: 0, ty: 0, t: 1 };
     if (plan.tailLong) this.longTail(look);
   }
+  /* Close his eyelids. shut: 0 open, 1 closed. */
+  lidsTo(shut) { const E = this.plan.eye, W = E.wide, B = this.bone; for (const [n, a] of [['lidU', shut * (E.lids[0] + E.lids[1] * .72)], ['lidD', shut * E.lids[1] * -.26]]) { B[n + 'L'].quaternion.setFromAxisAngle(tmpV.set(W[0], W[1], W[2]), a); B[n + 'R'].quaternion.setFromAxisAngle(tmpV.set(W[0], -W[1], -W[2]), a); } }
   /* How much of the fur to draw. share: 1 all of it. */
   furry(share) { this.share = share; thinHair(this.fur, share * G.detail.fur); }
   face(plan, coat, eyes, dress) {
-    const H = plan.bones.head, head = this.bone.head, rel = p => new V3(p[0] - H[1], p[1] - H[2], p[2] - H[3]), N = plan.nose, E = plan.eye, dark = new THREE.Color(.012, .010, .010);
+    const H = plan.bones.head, head = this.bone.head, rel = p => new V3(p[0] - H[1], p[1] - H[2], p[2] - H[3]), N = plan.nose, E = plan.eye;
     const n = new THREE.Mesh(noseShape(), wetMat(linear(coat.nose))); n.position.copy(rel(N.at)); n.scale.setScalar(N.k); n.rotation.x = -.08; n.receiveShadow = true; head.add(n); this.nose = n; this.eyes = [];
     [1, -1].forEach((s, i) => {
-      const c = IRIS[eyes.c[i]].map(n => linear(n).multiplyScalar(E.dark || 1)), e = new Eye({ r: E.r, iris: c, lid: dress.lid, rim: dark, up: E.lids[0], low: E.lids[1], thick: .07, almond: 1.05, glint: .965, shape: [...E.iris, 1, 1], whites: 0x2c211c });
+      const c = IRIS[eyes.c[i]].map(n => linear(n).multiplyScalar(E.dark || 1)), e = new Eye({ r: E.r, iris: c, bare: true, glint: .965, shape: [...E.iris, 1, 1], whites: 0x2c211c });
       e.group.position.copy(rel([E.at[0] * s, E.at[1], E.at[2]])); e.group.rotation.set(-E.pitch, E.yaw * s, E.roll * s, 'YXZ'); head.add(e.group); this.eyes.push(e);
     });
-    { const whiskers = () => { const k = new Kit(11), q = plan.q, r = makeRandom(4), c = linear(0xb9b4ac), F = plan.mark.front; for (const s of [1, -1]) for (let i = 0; i < 9; i++) { const row = i % 3, col = Math.floor(i / 3), a = new V3(s * (.0265 - col * .0022) * q, plan.mark.lip[0] + (.012 + row * .0055) * q, F - (.026 - col * .0105) * q), L = (.050 + r() * .022) * q, d = new V3(s * (.86 + r() * .1), .12 - row * .12 - r() * .1, -.18 + col * .22).normalize(), w = .00026 * Math.max(q, .7); let p = a, u; for (let j = 1; j <= 4; j++) { const t = j / 4, n = a.clone().addScaledVector(d, L * t); n.y -= t * t * L * .22; const e = w * (1 - (j - 1) / 4), g = w * (1 - t); k.face([[p.x, p.y + e, p.z], [p.x, p.y - e, p.z], [n.x, n.y - g, n.z], [n.x, n.y + g, n.z]], 0xb9b4ac); p = n; } } return k.shape(); };
+    { const whiskers = () => { const k = new Kit(11), q = plan.q, r = makeRandom(4), c = linear(0xb9b4ac), F = plan.mark.front; for (const s of [1, -1]) for (let i = 0; i < 9; i++) { const row = i % 3, col = Math.floor(i / 3), a = new V3(s * (.0265 - col * .0022) * q, plan.mark.lip[0] + (.012 + row * .0055) * q, F - (.026 - col * .0105) * q), L = (.050 + r() * .022) * q, d = new V3(s * (.86 + r() * .1), .12 - row * .12 - r() * .1, -.18 + col * .22).normalize(), w = .00021 * Math.max(q, .7); let p = a, u; for (let j = 1; j <= 4; j++) { const t = j / 4, n = a.clone().addScaledVector(d, L * t); n.y -= t * t * L * .22; const e = w * (1 - (j - 1) / 4), g = w * (1 - t); k.face([[p.x, p.y + e, p.z], [p.x, p.y - e, p.z], [n.x, n.y - g, n.z], [n.x, n.y + g, n.z]], 0xb9b4ac); p = n; } } return k.shape(); };
       const m = new THREE.Mesh(plan.whiskers || (plan.whiskers = whiskers()), plainMat({ twoSided: 1 })); m.position.set(-H[1], -H[2], -H[3]); this.whiskers = m; head.add(m); }
     const J = plan.bones.jaw, t = new THREE.Mesh(tongueShape(), paint(new THREE.MeshPhongMaterial({ color: 0xc9606c, shininess: 50, specular: 0x4a3a3a, side: THREE.DoubleSide }), { key: 'tongue' })); t.position.set(0, plan.mouth.back - J[2] - .002 * plan.q, 0); t.receiveShadow = true; this.tongue = t; this.bone.jaw.add(t);
   }
@@ -401,7 +439,7 @@ class DogBody extends Beast {
     super.update(dt);
     this.blinkAt -= dt; if (this.blinkAt < -.13) this.blinkAt = rand(1.4, 5); const g = this.glance; g.t -= dt; if (g.t < 0) { g.t = rand(.5, 2.6); g.tx = rand(-.16, .16); g.ty = rand(-.08, .08); } g.x += (g.tx - g.x) * ease(22, dt); g.y += (g.ty - g.y) * ease(22, dt);
     const happy = clamp(this.mouth) * .18, shut = Math.max(this.blinkAt < 0 ? Math.sin(clamp(-this.blinkAt / .13) * Math.PI) : 0, smooth(.4, .8, this.pose.sleep), this.shutEyes || 0, happy + clamp(this.pose.cower) * .15);
-    const lx = clamp(this.lookYaw * .18, -.22, .22) + g.x, ly = clamp(this.lookPitch * .16, -.15, .15) + g.y; for (const e of this.eyes) e.set(shut, lx, ly);
+    const lx = clamp(this.lookYaw * .18, -.22, .22) + g.x, ly = clamp(this.lookPitch * .16, -.15, .15) + g.y; for (const e of this.eyes) e.set(shut, lx, ly); this.lidsTo(shut);
     const open = clamp(this.mouth * 1.3), k = this.plan.q, pant = this.mouth > .3 ? Math.sin(this.t * 14) * .07 : 0; const O = this.plan.mouth, J = this.plan.bones.jaw; this.tongue.visible = open > .1; this.tongue.scale.set(k * .86, k * (.50 + .5 * open + pant), k * (.80 + .20 * open + pant)); this.tongue.position.z = O.tip - J[3] - .0530 * k - .017 * k * (1 - open); this.tongue.rotation.x = Math.atan2(O.back - O.top, .026 * k) * .8;
     this.flow.set(-this.turning * .1, -clamp(this.airSpeed * .06, -.4, .4), -clamp(this.speed * .075 / Math.sqrt(this.size), 0, .75)); this.tone.uFlow.value.lerp(this.flow, ease(6, dt));
     // far away fewer, wider tufts are enough

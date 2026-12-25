@@ -59,7 +59,7 @@ def t_water(): bottle((.60,-1.45,.60),(math.radians(-84),0,math.radians(28)),'#5
 def t_dirty(): bottle((.60,-1.45,.60),(math.radians(-84),0,math.radians(28)),'#8c8a3c',.88,2,'#d1392b')
 def t_wood():
     r=np.random.default_rng(3)
-    for i,(x,y,z,a,R,L) in enumerate([(-.55,.0,.40,.10,.40,2.7),(.42,.05,.42,-.06,.43,2.6),(-.05,-.02,1.08,.03,.38,2.7)]):
+    for i,(x,y,z,a,R,L) in enumerate([(-.55,-.24,.40,.10,.40,2.7),(.42,-.19,.42,-.06,.43,2.6),(-.05,-.26,1.08,.03,.38,2.7)]):
         o=cyl(R,L,(x,y,z),'log',48,.03,rot=(math.pi/2,0,a)); me=o.data; q=Mat('bark'); st=(1.4,.35,1.4); n=q.noise(3.2,9,.68,stretch=(6,1.1,6),seed=i); n2=q.noise(1.1,4,seed=i+5); c=q.ramp(n,(.32,lin('#3a2a1e')),(.52,lin('#7a5d42')),(.72,lin('#a88a66'))); q.set(color=c,rough=.9,spec=.15); q.bump(n,1.0,.16); give(o,q)
         for sy in(-1,1):
             e=lathe([(0,.012),(R*.93,.012),(R*.93,0)],(x-math.sin(a)*sy*-L/2*1.004*-1,y+sy*L/2*1.004,z),48,(sy*-math.pi/2,0,a)); q=Mat('cut'); co=q.uv().outputs['Object']; sp=q.node('SeparateXYZ'); q.link(co,sp.inputs[0]); rr=q.math('SQRT',q.math('ADD',q.math('MULTIPLY',sp.outputs[0],sp.outputs[0]),q.math('MULTIPLY',sp.outputs[1],sp.outputs[1]))); nz=q.noise(2.2,4,seed=i); wv=q.math('SINE',q.math('MULTIPLY',q.math('ADD',rr,q.math('MULTIPLY',nz,.08)),88)); q.set(color=q.ramp(q.math('ADD',q.math('MULTIPLY',wv,.25),nz),(.25,lin('#c39a63')),(.75,lin('#f0cf9c'))),rough=.85); give(e,q)
@@ -141,6 +141,6 @@ def wall(name='wall', W=19.2, H=12, px=100, samples=32):
     keep('wall_c.png',a); png16('wall_h.png',np.clip(H_,0,1)); png16('wall_r.png',shine); stage(W,H,px,samples,shadow=False,key=.95,fill=.80,soft=5.0)
     o=sheet(W*1.03,H*1.03,220,140,0,lambda x,y:.04*math.sin(x*.7)*math.sin(y*.8+1)); q=Mat('wall'); c=q.image(TEX+'wall_c.png'); hh=q.image(TEX+'wall_h.png',True); rr=q.image(TEX+'wall_r.png',True); q.set(color=c.outputs[0],rough=rr.outputs[0],spec=.35); q.bump(hh.outputs[0],.9,.09); give(o,q); shoot(name,nofade=True)
 T5={'watch':watch,'spine1':lambda:spine('spine1','#d1392b',seed=1),'spine2':lambda:spine('spine2','#2f8a5f',seed=5),'spine3':lambda:spine('spine3','#f0a81c',seed=9),'pencil':pencil,'mar1':lambda:marble('mar1','#2f1a0d','#8a5426',seed=1),'mar2':lambda:marble('mar2','#4f93c9','#c6e6f7',seed=3),'mar3':lambda:marble('mar3','#5fa6d8','#6b3f1f',seed=6),'mar4':lambda:marble('mar4','#a86a12','#efb648',seed=8),'chip':chip,'ball':ball,'stick':stick,'blanket':blanket,'wall':wall,
- 'food':lambda:thing('food',t_food,4.3),'water':lambda:thing('water',t_water),'dirty':lambda:thing('dirty',t_dirty),'wood':lambda:thing('wood',t_wood,3.6),'raw':lambda:thing('raw',t_raw),'hide':lambda:thing('hide',t_hide),'cord':lambda:thing('cord',t_cord,3.6),'cloth':lambda:thing('cloth',t_cloth),'scrap':lambda:thing('scrap',t_scrap),'tapeit':lambda:thing('tapeit',t_tape),'med':lambda:thing('med',t_med,3.5)}
+ 'food':lambda:thing('food',t_food,4.3),'water':lambda:thing('water',t_water),'dirty':lambda:thing('dirty',t_dirty),'wood':lambda:thing('wood',t_wood,3.95),'raw':lambda:thing('raw',t_raw),'hide':lambda:thing('hide',t_hide),'cord':lambda:thing('cord',t_cord,3.6),'cloth':lambda:thing('cloth',t_cloth),'scrap':lambda:thing('scrap',t_scrap),'tapeit':lambda:thing('tapeit',t_tape),'med':lambda:thing('med',t_med,3.5)}
 if __name__=='__main__':
     for a in sys.argv[1:]: T5[a]()

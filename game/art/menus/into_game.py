@@ -10,6 +10,11 @@ L={'hood':('box/hood',1920,74),'blanket':('box/blanket',1600,70),'wall':('box/wa
  'food':('pack/food',None,84),'water':('pack/water',None,84),'dirty':('pack/dirty',None,84),'wood':('pack/wood',None,84),'raw':('pack/raw',None,84),'hide':('pack/hide',None,84),'cord':('pack/cord',None,84),'cloth':('pack/cloth',None,84),'scrap':('pack/scrap',None,84),'tapeit':('pack/tape',None,84),'med':('pack/med',None,84)}
 def endless(i, b=64):      # the pole repeats on tall phones, so its top has to carry on where its bottom ends
     import numpy as np; a=np.asarray(i).astype(float); k=np.linspace(0,1,b)[:,None,None]; a[:b]=a[-b:]*(1-k)+a[:b]*k; return Image.fromarray(a[:-b].round().astype('uint8'))
+def soft(i):      # a shadow has to fade to nothing before the picture ends, or you can see the box it was cut from
+    import numpy as np; a=np.asarray(i).astype(float); al=a[...,3]; h,w=al.shape; body=(al>=250)&(a[...,:3].max(-1)>10); y=np.where(body.any(1))[0]; x=np.where(body.any(0))[0]
+    if not len(y): return i
+    ramp=lambda n,room: (lambda k: k*k*(3-2*k))(np.clip(np.arange(n)/room,0,1)) if room>2 else np.ones(n)
+    fade=np.minimum(ramp(h,y[0])[:,None],ramp(h,h-1-y[-1])[::-1][:,None])*np.minimum(ramp(w,x[0])[None],ramp(w,w-1-x[-1])[::-1][None]); a[...,3]=np.where(body,al,al*fade); return Image.fromarray(a.round().clip(0,255).astype('uint8'),'RGBA')
 os.makedirs(G+'box',exist_ok=True); os.makedirs(G+'pack',exist_ok=True); tot=0; miss=[]
 for n in (sys.argv[1:] or L):
     to,big,q=L[n]
@@ -17,5 +22,6 @@ for n in (sys.argv[1:] or L):
     i=Image.open(S+n+'.png'); solid=n in('hood','blanket','wall','icebox'); i=i.convert('RGB' if solid else 'RGBA')
     if big and max(i.size)>big: k=big/max(i.size); i=i.resize((round(i.width*k),round(i.height*k)),Image.LANCZOS)
     if n=='pole': i=endless(i)
+    elif not solid and n not in('gauges','logo'): i=soft(i)
     i.save(G+to+'.webp',quality=q,method=6,alpha_quality=88); tot+=os.path.getsize(G+to+'.webp')
 print('KB',tot//1024,'missing',miss)

@@ -20,13 +20,15 @@ a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%
 /* what everything lies on. It stays put while the page slides over it, the same as in the game */
 .band { position: relative; isolation: isolate; overflow-x: clip; padding: 5.4rem var(--gut) 7rem calc(var(--way) + var(--gut)); }
 .band > .in { max-width: 108rem; margin: 0 auto; }
-.lies { position: absolute; inset: 0; z-index: -1; background: #3f8496; } .lies::before { content: ""; position: sticky; display: block; top: 0; height: 100vh; max-height: 100%; background: url("pictures/box/hood.webp") 50% 50% / cover; }
+.lies { position: absolute; inset: 0; z-index: -1; overflow: clip; background: #3f8496; } .lies::before { content: ""; position: sticky; display: block; top: 0; height: 100vh; max-height: 100%; background: url("pictures/box/hood.webp") 50% 50% / cover; }
 .lies::after { content: ""; position: absolute; inset: 0 0 auto; height: 4rem; background: linear-gradient(rgba(var(--night), .42), rgba(var(--night), 0)); }
-.blanket > .lies { background: #2b466a; } .blanket > .lies::before { background-image: url("pictures/box/blanket.webp"); } .wall > .lies { background: #e8b13c; } .wall > .lies::before { background-image: url("pictures/box/wall.webp"); } .icebox > .lies { background: #7b868d; } .icebox > .lies::before { background-image: url("pictures/box/icebox.webp"); }
+.blanket > .lies { background: #2b466a; } .blanket > .lies::before { background: url("pictures/box/blanket.webp") 50% 0 / max(100vw, 204vh) auto; } .wall > .lies { background: #e8b13c; } .wall > .lies::before { background-image: url("pictures/box/wall.webp"); } .icebox > .lies { background: #7b868d; } .icebox > .lies::before { background-image: url("pictures/box/icebox.webp"); }
 #top > .lies::after { display: none; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 1.6rem 4rem; margin: 0 0 4rem 1rem; } .top .aside { flex: 1 1 26rem; max-width: 58rem; font: 2.3rem/1.16 var(--pen); color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .6); } :is(.wall, .icebox) .top .aside { position: relative; isolation: isolate; flex: 0 1 auto; padding: 1.1rem 2.6rem 1rem 2.4rem; color: var(--ink); text-shadow: none; } :is(.wall, .icebox) .top .aside::before { content: ""; position: absolute; z-index: -1; inset: -24% -2.2rem; border: 0 solid transparent; border-width: 0 3.4rem; border-image: url("pictures/box/strip.webp") 0 7% fill / 0 3.4rem stretch; }
 .plate { margin-left: .4rem; }
 .lies i { position: absolute; translate: -50% 0; background: 0 0 / 100% 100%; } .lies .leaf { width: 8.6rem; aspect-ratio: 1; background-image: url("pictures/box/leaf1.webp"); } .lies .leaf.two { background-image: url("pictures/box/leaf2.webp"); } .lies .ball { width: 14rem; aspect-ratio: 1; background-image: url("pictures/box/ball.webp"); } .lies .stick { width: 38rem; aspect-ratio: 738 / 234; background-image: url("pictures/box/stick.webp"); }
+/* the stripes of the blanket are only at the end of the part, below the last word, because nobody can read chalk on white */
+.lies .hem { left: 0; right: 0; bottom: 0; translate: none; height: min(17vw, 26rem); background: url("pictures/box/blanket.webp") 50% 100% / 100% min(62.5vw, 96rem); -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%); } .band.blanket { padding-bottom: calc(min(12.5vw, 19.2rem) + 4.4rem); }
 
 /* the way around: strips nailed to his pole, or one row of them on a small window */
 .way { position: fixed; z-index: 20; left: 0; top: 0; bottom: 0; width: var(--way); display: flex; flex-direction: column; align-items: flex-start; gap: clamp(.5rem, calc((100vh - 52rem) / 12), 1.7rem); padding: 1.6rem 0 1rem 2.2rem; isolation: isolate; }
@@ -56,7 +58,7 @@ a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%
 .plain.box { padding: 12px 14px; border-radius: 12px; background: rgba(12, 16, 24, .58); border: 1px solid rgba(255, 255, 255, .14); } .plain.box .t { letter-spacing: .14em; font-size: 13px; opacity: .75; } .plain.box u { display: block; height: 5px; margin-top: 8px; border-radius: 9px; background: linear-gradient(90deg, #6aa8ff 33%, rgba(255, 255, 255, .2) 0); }
 .plain.pill { padding: 13px 10px; border-radius: 99px; text-align: center; font-weight: 700; letter-spacing: .08em; background: linear-gradient(#7aa2ff, #3a5bff); box-shadow: 0 8px 22px rgba(58, 91, 255, .5); }
 .plain.bars { display: grid; gap: 8px; } .plain.bars div { display: grid; grid-template-columns: 54px 1fr 36px; align-items: center; gap: 8px; } .plain.bars u { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--c) var(--v), rgba(255, 255, 255, .22) 0); }
-.pair .strip-only .tape { min-width: 0; } .pair .who .pola { width: 11.4rem; } .pair .todo { min-width: 0; max-width: 100%; padding: 1.7rem 3.4rem 1.6rem 2rem; font-size: 2.6rem; } .pair .todo .tally { width: auto; height: 2.4rem; margin-top: .7rem; } .pair .todo .tally .no { opacity: .25; }
+.pair .strip-only .tape { min-width: 0; } .pair .strip-only .tape::before { border-width: 2.5rem 5.4rem; border-image: url("pictures/box/tapey.webp") 31% 13% fill / 2.5rem 5.4rem stretch; } :is(.pair, .say, .things) .flag::before { border-width: 1.5rem 3rem; border-image: url("pictures/box/tape2.webp") 31% 19% fill / 1.5rem 3rem stretch; } .pair .who .pola { width: 11.4rem; } .pair .todo { min-width: 0; max-width: 100%; padding: 1.7rem 3.4rem 1.6rem 2rem; font-size: 2.6rem; } .pair .todo .tally { width: auto; height: 2.4rem; margin-top: .7rem; } .pair .todo .tally .no { opacity: .25; }
 
 /* things to press */
 .press { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.4rem 5rem; } .press > div { display: grid; gap: 1.6rem; justify-items: start; align-content: start; } .press p, .cap-text { font: 2.1rem/1.22 var(--pen); color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .55); max-width: 46rem; margin-left: .6rem; }
@@ -67,7 +69,7 @@ a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%
 .hands .card::before, .sizes .card::before, .never::before, .where::before { inset: -1.8rem -2.4rem -1.4rem -2rem; border: 0 solid transparent; border-width: 5.6rem 2.6rem; background: none; border-image: url("pictures/box/card2.webp") 13.6% 4% 13.6% 4% fill / 5.6rem 2.6rem stretch; }
 
 /* letters */
-.letters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.4rem 4.2rem; } .letters h3 { margin: 0 0 .7rem; } .letters p { font: 2.15rem/1.26 var(--pen); } .letters .napkin { margin-top: 2.2rem; padding: 2.2rem 2.4rem 2.6rem; } .letters .show { height: 21rem; display: grid; place-items: center; } .letters .m { font: 10rem/.86 var(--marker); transform: rotate(-3deg); white-space: nowrap; } .letters .note { width: 92%; height: 100%; padding: 2.6rem 2rem 2rem 4.6rem; font: 2.65rem/1.3 var(--pen); transform: rotate(1.2deg); } .letters .plate { font-size: 3.6rem; padding: .7rem 5rem .5rem; }
+.letters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.4rem 4.2rem; } .letters h3 { margin: 0 0 .7rem; } .letters p { font: 2.15rem/1.26 var(--pen); } .letters .napkin { margin-top: 2.2rem; padding: 2.2rem 2.4rem 2.6rem; } .letters .show { height: 21rem; display: grid; place-items: center; } .letters .m { font: 10rem/.86 var(--marker); transform: rotate(-3deg); white-space: nowrap; } .letters .note { width: 92%; height: 100%; padding: 2.6rem 2rem 2rem 4.6rem; font: 2.65rem/1.3 var(--pen); transform: rotate(1.2deg); } .letters .plate { font-size: 3.6rem; padding: .7rem 5.6rem .5rem; }
 .sizes { margin-top: 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3rem 5rem; align-items: start; } .sizes .card { padding: 2.8rem 3.6rem 5.4rem 3.4rem; } table { width: 100%; border-collapse: collapse; } td, th { padding: .55rem .8rem .35rem 0; text-align: left; vertical-align: baseline; font: 2.1rem/1.15 var(--pen); border-bottom: .16rem solid rgba(27, 34, 45, .2); } td.n { font: 800 1.75rem/1.2 var(--road); white-space: nowrap; text-align: right; padding-right: 0; } tr:last-child td { border-bottom: 0; } .sizes .note-side { display: grid; gap: 1.4rem; font: 2.25rem/1.28 var(--pen); padding: 3rem 3.2rem 3.4rem; transform: rotate(.6deg); }
 
 /* colors: paint chips from the hardware store */
@@ -109,15 +111,17 @@ a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%
   .first { min-height: 0; padding-top: 4.4rem; }
 }
 @media (max-width: 860px) {
-  .pads, .pairs, .sizes, .hands, .words, .add, .times, .light { grid-template-columns: minmax(0, 1fr); } .pairs { gap: 4.4rem; } .never ul { font-size: 2.2rem; gap: 1.8rem 2rem; } .pile .pola > b { font-size: 2.1rem; } .pads .paper:nth-child(2) { margin-top: 0; } .letters { grid-template-columns: minmax(0, 1fr); gap: 4.4rem; } .letters .show { height: auto; justify-items: start; } .letters .m { font-size: 8.4rem; margin-left: 1.6rem; } .letters .note { width: 40rem; max-width: 100%; height: auto; } .tries { grid-template-columns: repeat(2, minmax(0, 1fr)); } .first h1.plate { font-size: 4.6rem; padding: .9rem 6rem .6rem; min-height: 8rem; }
+  .lies .stick ~ .leaf.two { display: none; }
+  .pads, .pairs, .sizes, .hands, .words, .add, .times, .light { grid-template-columns: minmax(0, 1fr); } .pairs { gap: 4.4rem; } .never ul { font-size: 2.2rem; gap: 1.8rem 2rem; } .pile .pola > b { font-size: 2.1rem; } .pads .paper:nth-child(2) { margin-top: 0; } .letters { grid-template-columns: minmax(0, 1fr); gap: 4.4rem; } .letters .show { height: auto; justify-items: start; } .letters .m { font-size: 8.4rem; margin-left: 1.6rem; } .letters .note { width: 40rem; max-width: 100%; height: auto; } .tries { grid-template-columns: repeat(2, minmax(0, 1fr)); } .first h1.plate { font-size: 4.6rem; padding: .9rem 7.4rem .6rem; min-height: 8rem; }
 }
 @media (max-width: 620px) {
   :root { --gut: 2rem; }
-  .band { padding-top: 4.4rem; padding-bottom: 5.4rem; } .first > .in, .press, .screens, .never ul { grid-template-columns: minmax(0, 1fr); } .first h1.plate { font-size: 3.7rem; padding: .7rem 4.9rem .5rem; min-height: 6.6rem; } .first .plate::before { border-width: 0 6.4rem; border-image-width: 0 6.4rem; } .plate { font-size: 3.1rem; padding: .7rem 4.6rem .5rem; } .top { margin: 0 0 3.2rem .4rem; }
+  .band { padding-top: 4.4rem; padding-bottom: 5.4rem; } .first > .in, .press, .screens, .never ul { grid-template-columns: minmax(0, 1fr); } .first h1.plate { font-size: 3.7rem; padding: .7rem 5.6rem .5rem; min-height: 6.6rem; } .first .plate::before { border-width: 0 6.4rem; border-image-width: 0 6.4rem; } .plate { font-size: 3.1rem; padding: .7rem 5.6rem .5rem; } .top { margin: 0 0 3.2rem .4rem; }
   .first .paper { margin-left: 1rem; width: auto; } .pile { max-width: 40rem; } .pile .pola > b { font-size: 2rem; } .pile .cass b { font-size: 2rem; } .pads .paper { padding: 2.8rem 2.2rem 3rem 2rem; } .pads li { grid-template-columns: 3.6rem 1fr; gap: 0 1.4rem; } .pads li > .ink { width: 3.4rem; height: 3.4rem; }
   .vs { grid-template-columns: minmax(0, 1fr); gap: 2.6rem; } .chips2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .things { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 1.4rem; } .things .pic img { max-height: 11rem; } .phones > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .say > div { grid-template-columns: minmax(0, 1fr); gap: .9rem; } .say .out { margin-left: 1.4rem; } .words { padding: 0; } .words .paper { padding-left: 5.4rem; }
   .stage { aspect-ratio: 4 / 5; } .stage #goal, .stage #done { max-width: 27rem; } .stage #cmds { display: none; } .hands .card, .sheet2, .never, .sizes .card, .where { padding-left: 2.2rem; padding-right: 2rem; } .never ul { font-size: 2.5rem; } .drawings { grid-template-columns: repeat(5, minmax(0, 1fr)); } .where td:first-child { white-space: normal; } .hands .keys { grid-template-columns: minmax(0, 1fr); gap: .9rem; } .hands .keys > div { justify-content: flex-start; margin-top: 1rem; }
 }
+@media (max-width: 374px) { .plate { font-size: 2.7rem; } .first h1.plate { font-size: 3.1rem; padding: .7rem 5.4rem .5rem; } .first .torn { font-size: 2.55rem; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
@@ -352,7 +356,7 @@ const Booth = { kept: {}, man: () => 'man', dogNow: () => 'dog_' };
 
   /* same job, two ways */
   { const t = Ink.tally(1, 3); put('p-todo', sign('square'), el('span', '', 'Get wood for the fire', el('span', '', t))); t.parentNode.style.display = 'block'; }
-  put('p-strip', strip({ text: 'Keep going', small: 'Tape 5: Find Him, with Scout', main: true, fn: still }));
+  put('p-strip', strip({ text: 'Keep going', small: 'Tape 5, with Scout', main: true, fn: still }));
   { const jars = el('div', 'jars'); for (const k in Hud.NEED) { const j = Hud.jar(k); j.set({ water: 62, food: 48, warm: 80, health: 91 }[k]); jars.append(j); } put('p-who', el('div', 'who', pola(pic('guide/man.webp'), 'Me'), jars)); }
 
   /* what you can press */
@@ -423,7 +427,7 @@ const Booth = { kept: {}, man: () => 'man', dogNow: () => 'dog_' };
   /* every screen */
   const frame = (f, w, h, alt) => { const i = pic(f); i.width = w; i.height = h; i.loading = 'lazy'; i.alt = alt; return el('div', 'print-frame', i, el('i', 'bit')); };
   for (const [f, name, words] of [
-    ['load', 'Loading', 'He winds the tape back with a pencil. The tape has the name of the game on it.'], ['title', 'Title', 'His pole, his truck, his road. The name is made of whatever letters he could find.'],
+    ['load', 'Loading', 'He winds the tape back with a pencil. The tape has the name of the game on it.'], ['title', 'Title', 'His pole, his road and his dog. The name is made of whatever letters he could find.'],
     ['play', 'Playing', 'The job, the time, the two of you, what you carry, and the keys. The names of the keys fold away once you know them.'], ['pause', 'Rest area', 'On the truck. The moment you stopped is a Polaroid, and the job you were on is next to it.'],
     ['tapes', 'The tapes', 'One cassette case for each chapter. Pick one and see what that time was like.'], ['card', 'A chapter starts', 'He puts the tape in. The first thing he says plays while it turns.'],
     ['maker', 'Who is coming', 'His name on tape, his coat on paint chips, his eyes in marbles. The dog is right there and changes as you pick.'], ['choice', 'A choice', 'He says the problem out loud. The answers are on tape.'],
@@ -447,9 +451,9 @@ const Booth = { kept: {}, man: () => 'man', dogNow: () => 'dog_' };
   ]) { const copy = strip({ text: 'Copy', sound: 'paper', fn: b => { const t = b.querySelector('.t'), say = w => { t.textContent = w; setTimeout(() => { t.textContent = 'Copy'; }, 1600); }; navigator.clipboard.writeText(code).then(() => say('Got it'), () => { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); say('Press Ctrl C'); }); } }), pre = el('pre', '', code); put('p-slips', el('div', 'slip', copy, el('div', 'paper napkin', el('h3', '', name), pre))); }
   for (const [f, t] of [['game.css', 'How every piece looks. Change it here and this page changes too.'], ['js/hud.js', 'Strips, labels, Polaroids, jars, and all you see while you play.'], ['js/menu.js', 'The pages, the title, the dog maker, the end wall.'], ['js/ink.js', 'His marker: the drawings, circles, lines and marks.'], ['js/sound.js', 'What it all sounds like. There are no sound files.'], ['pictures/box', 'Tape, cardboard, paper, signs, caps and what they lie on.'], ['pictures/pack', 'The things you carry.']]) put('p-where', el('tr', '', el('td', '', f), el('td', '', t)));
 
-  /* what the dog brought: a leaf at each edge, and now and then his ball or a stick */
+  /* what the dog brought: a leaf or two along the bottom edge, never under a word, and his ball or a stick */
   document.querySelectorAll('.band').forEach((b, n) => { if (b.classList.contains('wall') || b.classList.contains('icebox')) return; const r = makeRandom(n * 13 + 5), on = b.querySelector('.lies');
-    const lay = (cls, x, bottom, turn) => { const i = el('i', cls); i.style.cssText = `left:${x}%;bottom:${bottom}rem;rotate:${turn}deg`; on.append(i); }; lay('leaf', 30 + r() * 24, -2.4 + r(), r() * 360); lay('leaf two', 96 - r() * 3, 5 + r() * 9, r() * 360); if (n % 2) lay('ball', 98.5, -3.4, r() * 360); else if (n) lay('stick', 82 + r() * 6, -1.6, -8 + r() * 16); });
+    const lay = (cls, x, bottom, turn) => { const i = el('i', cls); i.style.cssText = `left:${x}%;bottom:${bottom}rem;rotate:${turn}deg`; on.append(i); }; if (b.classList.contains('blanket')) on.append(el('i', 'hem')); if (n % 2) lay('ball', 98.5, -3.4, r() * 360); else if (n) lay('stick', 84 + r() * 5, -3.4, -6 + r() * 12); lay('leaf', 24 + r() * 14, -2.8 + r() * 1.4, r() * 360); lay('leaf two', 46 + r() * 14, -3.4 + r() * 1.6, r() * 360); });
 }
 </script>
 </body>
