@@ -104,7 +104,7 @@ const Build = {
     for (const x of [-w, -1.15, 1.15, w]) k.pole([x, -.4, pz + .12], [x + (k.r() - .5) * .2, .3 + k.r() * 1.3, pz + .12], .085, .06, coal, 6); const m = k.mesh(plainMat({ snow: .8 })); g.add(m); this.all.add(g); return g;
   },
   /* Switch between the home and what the men left of it. */
-  burn(on) { if (!this.cabin) return; this.cabin.visible = !on; this.ruin.visible = on; this.porchLamp.visible = !on; },
+  burn(on) { this.ablaze = false; if (!this.cabin) return; this.cabin.visible = !on; this.ruin.visible = on; this.porchLamp.visible = !on; },
   /* A lantern on a hook. */
   lamp(x, y, z) { const m = new THREE.Mesh(shapeOnce('lantern', lanternShape), wearMat({ twoSided: 1 })); m.position.set(x, y, z); this.all.add(m); return m; },
 

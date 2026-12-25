@@ -153,7 +153,7 @@ CHAPTERS.push({
         S.freeze(); S.goal(''); FX.story.line([[.6, 254.2], [.2, 252.6], [-.4, 250.6], [-1.6, 248], [-3.6, 245.6], [-6.4, 243.4], [-9.6, 241.4], [-13, 239]], 1, .23);
         yield* S.cut(() => { Man.put(1.9, 253.9, -.9); Man.pose('kneel', 'easy'); Man.b.snap(); Man.busy = 99; Dog.put(-.7, 253.75, 1.1); Dog.set('task', { pose: '', face: { x: .9, z: 254.7 }, look: spot }); S.shot({ pos: [.35, y + 1.1, 251.5], pos2: [.4, y + 1, 251.9], look: [.55, y + .42, 254.6], secs: 12, fov: 46 }); }, .5);
         yield* S.tell('A box on my porch. This time it was empty.', "The note said, 'Smallest of seven. You did all right with the last one.'", 'One corner was chewed clean through.');
-        yield* S.cut(() => { Sky.look('firstSnow', 'dusk', 0, { snow: .92, falling: .7 }); const g = groundY(.3, 252); S.shot({ pos: [.62, g + .5, 253.3], pos2: [.35, g + .42, 252.3], look: [-.72, g + .04, 249.9], look2: [-1.4, g + .06, 248.4], secs: 9, fov: 36 }); }, .6); Sound.gust(.5); yield* S.tell('Small tracks went off the porch and out toward the hill.', 'And it was getting dark.'); Man.busy = 0;
+        yield* S.cut(() => { Sky.look('firstSnow', 'dusk', 0, { snow: .92, falling: .7 }); const g = groundY(.3, 252); S.shot({ pos: [.62, g + .5, 253.3], pos2: [.35, g + .42, 252.3], look: [-.72, g + .04, 249.9], look2: [-1.4, g + .06, 248.4], secs: 9, fov: 36 }); }, .6); Sound.gust(.5); yield* S.tell('Small tracks went off the porch and out toward the hill.', 'And it was getting dark.');
       },
     },
     { // ---- the old dog goes looking
@@ -177,7 +177,7 @@ CHAPTERS.push({
         yield* S.say('{He} did for her what I did for {him}, the night the wind took our fire.'); Cam.end(); Cam.behind(D, .5); S.eyesGoal = 1; S.freeze(false); S.onTick = () => { Dog.drag = 0; };
         yield* S.barks(2, 'Call him', 'Press F to bark'); yield .5; S.onTick = null; S.freeze(); S.goal('');
         yield* S.cut(() => { const q = S.by(D, 1.05, -.2); Man.auto = null; Man.put(q.x, q.z, D.yaw + Math.PI); Man.pose('kneel', 'hug'); m.snap(); Man.busy = 99; Little.hold({ ahead: .3, up: .7, turn: -1, pose: 'lie', dangle: 0 }); Dog.pose_ = 'sit'; D.setPose('sit'); D.lookAt = null; S.eyesGoal = U.uDogEyes.value = 0; const c = S.by(m, .72, -2.4), e = S.by(m, .66, -2.15); S.shot({ pos: [c.x, y + 1, c.z], pos2: [e.x, y + .9, e.z], look: () => [lerp(m.x, D.x, .4), y + .62, lerp(m.z, D.z, .4)], secs: 14, fov: 42 }); }, .7);
-        yield* S.tell('I would know that bark anywhere.', 'She weighed about as much as a loaf of bread. I put her inside my coat, where {n} used to ride.'); Man.busy = 0; Dog.pose_ = '';
+        yield* S.tell('I would know that bark anywhere.', 'She weighed about as much as a loaf of bread. I put her inside my coat, where {n} used to ride.');
       },
     },
     { // ---- three of them, walking home
@@ -215,8 +215,8 @@ CHAPTERS.push({
         }
         S.less('call'); S.goal(''); yield* S.say('{n} came. {He} always does. She watched {him} do it, and then she came too.'); S.freeze();
         yield* S.cut(() => { Needs.stop(); const y = groundY(1, 249.4); Man.put(.4, 249.6, Math.PI); Man.pose('sit', 'knees'); m.snap(); Man.busy = 99; Dog.put(1.3, 249.5, Math.PI); Dog.set('task', { pose: 'lie' }); D.setPose('lie'); Little.held = true; L.dangle = 0; L.x = 1.72; L.z = 249.3; L.yaw = Math.PI + .7; L.setPose('sleep'); S.shot({ pos: [3.5, y + .85, 245.9], pos2: [3, y + 1, 246.3], look: [.9, y + .5, 249.6], secs: 14, fov: 38 }); }, 1);
-        yield* S.tell('{n} is slower now. So am I. {He} still gets up before me, and {he} still wants {his} share.', 'And {he} is not done. {He} has a pup to train.'); S.shot({ pos: [.35, groundY(1, 249) + 1.35, 252.7], pos2: [.35, groundY(1, 249) + 1.8, 254.3], look: [.8, groundY(1, 249) + .72, 249.4], look2: [.8, groundY(1, 249) + .95, 249.4], secs: 14, fov: 46 });
-        yield* S.tell('Winter runs seven months up here. We had the wood in.', 'I told her one night.'); Man.busy = 0;
+        yield* S.tell('{n} is slower now. So am I. {He} still gets up before me, and {he} still wants {his} share.', 'And {he} is not done. {He} has a pup to train.'); const e = groundY(1, 249); S.shot({ pos: [.35, e + 1.3, 252.6], pos2: [.12, e + 1.55, 256.15], look: [.8, e + .8, 249.4], look2: [.72, e + 1.45, 249.4], secs: 9.5, fov: 46, sharp: true });
+        yield* S.tell('Winter runs seven months up here. We had the wood in.', 'I told her one night.'); yield 1.4;
       },
     },
   ],

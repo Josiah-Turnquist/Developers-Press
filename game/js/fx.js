@@ -96,7 +96,7 @@ const FX = {
         if (f.smoky && Math.random() < .12) this.smoke(f.x, f.y + .8 * s, f.z, .9 * s);
       }
     }
-    const top = Build.smoke; if (top && Build.cabin.visible && U.uSnow.value > .05 && Math.random() < dt * 8 && far(cam.position.x, cam.position.z, top.x, top.z) < 230) this.chimney(top);      // somebody is home
+    const top = Build.smoke; if (top && Build.cabin.visible && !Build.ablaze && U.uSnow.value > .05 && Math.random() < dt * 8 && far(cam.position.x, cam.position.z, top.x, top.z) < 230) this.chimney(top);      // somebody is home
     this.sendFlames(wind);
     for (const c of [this.soft, this.glow]) {
       const L = c.list; let n = 0;

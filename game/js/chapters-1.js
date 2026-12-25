@@ -91,7 +91,7 @@ CHAPTERS.push({
         S.stormGoal = 1; Sound.swish(Man.x, Man.z); Needs.air = .7; S.note('Then the wind came up and took the heat right out of the fire.'); const t0 = G.time; S.hint = { wait: true }; yield dt => { f.heat = Math.max(.04, f.heat - dt * .3); return G.time - t0 > 6; }; Dog.whine(); Dog.set('task', { pose: 'cower', ears: -1, look: () => Dog.headOf(Man.b) }); Needs.dog.warm = Math.min(Needs.dog.warm, 34); Needs.man.warm = Math.min(Needs.man.warm, 44); S.note('{He} was shaking.');
         yield* S.hold(9, 'Hold {him} inside your coat', 'Stand next to {him} and hold G. It warms you both', { each: (dt, t) => { Needs.dog.warm = Math.max(Needs.dog.warm, 34 + t * 4); Needs.man.warm = Math.max(Needs.man.warm, 44 + t * 3); } }); S.note('The third one is not being alone.'); yield 3.4;
         yield* S.cut(() => { S.stormGoal = Sky.storm = 0; Needs.stop(); Wild.stop(); Sky.look('spring', 'dawn', 0, { snow: .55 }); Man.put(-5.6, 246.1, -.9); Man.b.hands('hug').stand('sit'); Man.b.snap(); Man.frozen = Dog.frozen = true; Man.fixed = null; Man.busy = 99; Dog.set('lap', { ahead: .25, up: .47, left: 0, turn: -1.25 }); Dog.b.setPose('sleep'); f.fuel = .5; f.on = true; Music.play('open'); const y = groundY(-5.6, 246.1); Cam.shot({ pos: [-8.6, y + 1.15, 243.4], pos2: [-8, y + .95, 243.9], look: [-5.5, y + .62, 246.2], secs: 9, fov: 40 }); }, 1.4);
-        yield* S.tell('We were both still there in the morning.', 'After that {he} was my dog. Or I was {his} man. Same job.'); Man.busy = 0;
+        yield* S.tell('We were both still there in the morning.', 'After that {he} was my dog. Or I was {his} man. Same job.');
       },
     },
   ],
@@ -174,7 +174,7 @@ CHAPTERS.push({
 function underFire(S, hurt = 16, line = 'Keep moving, and keep trees between you and them.') { Thieves.onHit = () => Needs.hurt(hurt); Needs.onDown = () => S.fail(line); }
 /* The cabin going up in flames. */
 function houseFire(S) {
-  const y = Build.homeY; for (const [x, h, z, size] of [[-2.4, 1.9, 256.8, 2.5], [2.3, 2.1, 256.9, 2.9], [0, 3.9, 259.2, 3.6], [-2.9, 2.9, 260.6, 2.7], [3.1, 1, 256.5, 2.1], [.2, .7, 256.2, 2]]) S.fire(x, z, { y: y + h, size, ring: false, logs: false, power: 2.6, camp: false });
+  Build.ablaze = true; const y = Build.homeY; for (const [x, h, z, size] of [[-2.4, 1.9, 256.8, 2.5], [2.3, 2.1, 256.9, 2.9], [0, 3.9, 259.2, 3.6], [-2.9, 2.9, 260.6, 2.7], [3.1, 1, 256.5, 2.1], [.2, .7, 256.2, 2]]) S.fire(x, z, { y: y + h, size, ring: false, logs: false, power: 2.6, camp: false });
   S.onTick = dt => { if (Math.random() < dt * 13) FX.smoke(rand(-3, 3), y + rand(4, 6), 259.6 + rand(-2, 2), rand(2.6, 4.4), 1); };
 }
 /* An orange glow over the trees where the house was. */
@@ -255,8 +255,8 @@ CHAPTERS.push({
         S.note('No fire. They would have seen it for miles.', .3); S.note('So it had to be a roof, and each other.', .3); yield* S.gather('wood', 6, 'Gather wood for a shelter', 'stick', { small: 'You are losing heat. Hold G with {him} to warm up' });
         yield* S.camp('Lean-to', 'Build a lean-to', 'Press B to open your pack'); yield 1; const h = Wild.shelters[Wild.shelters.length - 1] || { x: Man.x, z: Man.z }; Dog.come(); yield* S.reach('Get under it', { x: h.x, z: h.z }, 1.7); S.note('Branches and dirt. I have paid for worse rooms.');
         yield* S.hold(6, 'Hold {him} close until the shaking stops', 'Hold G'); S.freeze();
-        yield* S.cut(() => { Needs.stop(); Wild.on = false; Acts.clear(); const s = Wild.shelters[Wild.shelters.length - 1], yaw = s ? s.yaw : 0; if (s) Man.put(s.x + Math.sin(yaw) * .1, s.z + Math.cos(yaw) * .1, yaw); Man.pose('sit', 'hug'); Man.b.snap(); Man.busy = 99; const m = Man.b, y = m.y, p = S.by(m, .35, .58), q = S.by(m, 3.1, -.5), q2 = S.by(m, 2.75, -.3), l = S.by(m, 7, 2), k = S.by(m, .2, .25), w = S.by(m, 4, -.5); Dog.put(p.x, p.z, m.yaw + .1); Dog.set('task', { pose: 'lie', ears: 1, look: () => new V3(w.x, y + .8, w.z) }); Dog.b.setPose('lie'); Dog.happy = Dog.tired = 0; m.lookAt = Dog.headOf(Dog.b); S.lamp(l.x, y + 3.6, l.z, 200, 0xa9c2f0, 24); S.shot({ pos: [q.x, y + .62, q.z], pos2: [q2.x, y + .60, q2.z], look: [k.x, y + .42, k.z], secs: 12, fov: 35 }); }, 1.1);
-        yield* S.tell('I counted what we had left.', 'An axe. A pack. Two boots, four paws.', 'I slept maybe an hour. {He} did not sleep at all.'); Man.busy = 0; Man.b.lookAt = null;
+        yield* S.cut(() => { Needs.stop(); Wild.on = false; Acts.clear(); const s = Wild.shelters[Wild.shelters.length - 1], yaw = s ? s.yaw : 0; if (s) Man.put(s.x + Math.sin(yaw) * .1, s.z + Math.cos(yaw) * .1, yaw); Man.pose('sit', 'hug'); Man.b.snap(); Man.busy = 99; const m = Man.b, y = m.y, p = S.by(m, .35, .58), q = S.by(m, 3.1, -.5), q2 = S.by(m, 2.75, -.3), l = S.by(m, 7, 2), k = S.by(m, .2, .25), w = S.by(m, 4, -.5); Dog.put(p.x, p.z, m.yaw + .1); Dog.set('task', { pose: 'lie', ears: 1, look: () => new V3(w.x, y + .8, w.z) }); Dog.b.setPose('lie'); Dog.happy = Dog.tired = 0; m.lookAt = Dog.headOf(Dog.b); S.lamp(l.x, y + 3.6, l.z, 125, 0xa9c2f0, 24); Sky.look('lateFall', 'night', 0, { falling: .45, wind: .6, snow: 0 }); S.shot({ pos: [q.x, y + .62, q.z], pos2: [q2.x, y + .60, q2.z], look: [k.x, y + .42, k.z], secs: 12, fov: 35 }); }, 1.1);
+        yield* S.tell('I counted what we had left.', 'An axe. A pack. Two boots, four paws.', 'I slept maybe an hour. {He} did not sleep at all.');
       },
     },
     { // ---- the bridge
