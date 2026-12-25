@@ -25,7 +25,7 @@ const Survive = {
     const S = Story; S.clear(); S.kit = null; S.free = true; Game.state = 'play'; Game.enter(); Hud.fade(1); S.fadeNow = S.fadeGoal = 1; S.time = 0; S.until = null; S.gen = this.play(r);
   },
   *play(r) {
-    const S = Story; Music.play('open'); yield* S.opening(`Day ${r ? r.day : 1}`, r ? '' : 'One man, one dog, and winter on the way.', { ...this.CARD, season: this.season(r ? r.day : 1) });
+    const S = Story, day = `Day ${r ? r.day : 1}`, line = r ? '' : 'One man, one dog, and winter on the way.'; Music.play('open'); yield* S.warm(day, line); yield* S.opening(day, line, { ...this.CARD, season: this.season(r ? r.day : 1) });
     this.set(r); this.keep(); Hud.show(true); yield .15; S.fadeTo(0, 1.5); if (!r) yield* this.first(); for (;;) yield 600;
   },
 

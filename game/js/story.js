@@ -14,12 +14,14 @@ const Story = {
     this.clear(); this.kit = kit; this.free = false; this.ch = ch; this.at = at; Game.state = 'play'; Game.enter(); Hud.fade(1); this.fadeNow = this.fadeGoal = 1; this.gen = this.play(at === 0); this.until = null; this.time = 0;
   },
   clear() {
-    this.gen = null; this.until = null; this.hint = null; this.onTick = null; this.chat = []; this.failing = false; this.robot = null; Camp.close(true); Acts.clear(); this.sides = []; Wild.stop(); Clock.stop(); Flock.clear(); Thieves.clear(); Scent.clear(); FX.story.clear(); Needs.stop(); Cam.cut(); Hud.goal(''); Hud.mark(null); Hud.hush(); Hud.card(''); Hud.show(true); Hide.extra = []; Hud.want = ''; $('pops').textContent = ''; Build.burn(false); if (Build.axe) Build.axe.visible = true;
+    Game.dark = false; this.gen = null; this.until = null; this.hint = null; this.onTick = null; this.chat = []; this.failing = false; this.robot = null; Camp.close(true); Acts.clear(); this.sides = []; Wild.stop(); Clock.stop(); Flock.clear(); Thieves.clear(); Scent.clear(); FX.story.clear(); Needs.stop(); Cam.cut(); Hud.goal(''); Hud.mark(null); Hud.hush(); Hud.card(''); Hud.show(true); Hide.extra = []; Hud.want = ''; $('pops').textContent = ''; Build.burn(false); if (Build.axe) Build.axe.visible = true;
     for (const p of this.props) p.removeFromParent(); this.props = []; for (const f of this.fires) f.remove(); this.fires = []; Little.clear();
     Build.gates.pen.set(true, true); Build.gates.corral.set(false, true); Build.span.set(false); Build.logWay.on = true; this.allow(); U.uDogEyes.value = 0; Sky.storm = 0; Sky.white = Sky.whiteGoal = 0; this.stormGoal = 0; this.eyesGoal = 0; Man.carrying = null; Man.frozen = Dog.frozen = false; Man.hits = 0; Man.b.lieGoal = 0; Man.auto = null; Dog.pose_ = ''; Dog.drag = 1; Dog.low = false; Dog.ears = []; Dog.frozenWiggle = false; Dog.noHug = false; Dog.prize = false; Dog.weak = false; Man.fixed = null; Man.gone = false; this.noTrail = false; this.noSmell = false; if (Dog.b) { Dog.b.dangle = 0; Dog.b.shutEyes = 0; Dog.b.root.visible = true; Dog.bite(null); } Man.b.root.visible = true; if ($('choice')) $('choice').hidden = true; Hud.asking = null; Maker.close();
   },
+  /* The first time, everything big is built while the screen is black. The title is up already, so there is something to look at. */
+  *warm(title, line) { if (Game.isReady) return; $('pause').hidden = true; yield; Hud.card(title, line, true); yield .4; Game.dark = true; yield* Game.ready(); Game.dark = false; $('pause').hidden = false; },
   *play(first) {
-    yield* Game.ready();
+    const now = CHAPTERS[this.ch]; yield* this.warm(now.title, first ? now.line : ''); if (!first || !now.card) Hud.card('');
     for (;;) {
       const C = CHAPTERS[this.ch], sc = C.scenes[this.at];
       if (first) { this.save(); Music.play(C.music || 'open'); if (C.card) yield* this.opening(C.title, C.line, C.card); }

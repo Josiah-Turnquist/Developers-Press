@@ -30,11 +30,11 @@ const Game = {
   /* The bigger shapes that turn up later (the men, the wolves, a rabbit, a fire) are built once, while the screen is still black,
      so nothing stands still when they first show up. */
   *ready() {
-    if (this.isReady) return; this.isReady = true; const all = [], x = G.camera.position.x, z = G.camera.position.z;
+    if (this.isReady) return; const all = [], x = G.camera.position.x, z = G.camera.position.z;
     for (const n of ['thief1', 'thief2', 'thief3']) { all.push(new Person(n)); yield; }
     for (const n of [0, 1, 2]) { all.push(new DogBody('grown', Wolf.look(n))); yield; }
-    const hare = hareBody(), fire = FX.fire(x, groundY(x, z) - 30, z, { ring: true, logs: true }); G.scene.add(hare); for (const b of all) G.scene.add(b.root); yield;
-    const r = G.renderer; r.setRenderTarget(Lens.main); r.compile(G.scene, G.camera); r.setRenderTarget(null); hare.removeFromParent(); for (const b of all) b.root.removeFromParent(); fire.remove(true); this.spare = [hare, fire, ...all]; yield;   // kept, so what was made for them is kept too
+    const hare = hareBody(), fire = FX.fire(x, groundY(x, z) - 30, z, { ring: true, logs: true }), r = G.renderer; G.scene.add(hare); for (const b of all) G.scene.add(b.root);
+    r.setRenderTarget(Lens.main); r.compile(G.scene, G.camera); r.setRenderTarget(null); hare.removeFromParent(); for (const b of all) b.root.removeFromParent(); fire.remove(true); this.spare = [hare, fire, ...all]; this.isReady = true;   // kept, so what was made for them is kept too
   },
   /* The narrow places a path can go through: the bridge and the fallen log. */
   ways() { const b = Build.span; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); },
@@ -118,8 +118,9 @@ const Game = {
     Sky.update(dt, c, f, near); showPlants(c); FX.update(dt, c); Scent.pix = G.renderer.domElement.height / (2 * Math.tan(c.fov * Math.PI / 360)); Scent.update(dt, this.as === 'dog' && this.state === 'play', Dog.sniffing, Dog.b);
     const dir = tmpV; c.getWorldDirection(dir); Sound.update(dt, c.position, Math.atan2(dir.x, dir.z), Build.den.inside);
     if (this.state === 'play') { Hud.commands(this.commands()); Hud.update(dt, c, Story.who); Hud.touchUse(); $('dot').hidden = !(this.as === 'man' && Story.cmds.has('go') && !Cam.shotNow); $('dot').className = this.prey ? 'on' : ''; Hud.clock(Clock.on ? Clock.day : 0, Clock.on ? Clock.words() : '', Needs.on && !Cam.shotNow ? Needs.word() : ''); $('hurt').style.opacity = clamp(Man.hurt * .8 + (Man.hits >= 2 ? .16 : 0)).toFixed(2); }
-    Lens.draw(dt);
+    if (!this.dark) Lens.draw(dt);
   },
+  dark: false,      // the screen is black for a while: no need to draw what is behind it
   last: 0,
   frame(now) {
     const raw = Math.min(.25, (now - this.last) / 1000 || .016); this.last = now; Input.poll(raw);
