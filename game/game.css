@@ -244,7 +244,7 @@ input[type=range]:focus::-webkit-slider-thumb { outline: 3px solid var(--ember);
 .filming.fingers #talk { max-width: 100vw; bottom: 5%; }
 
 @media (min-width: 1000px) { .stats:not(.filming):not(.fingers) #talk { max-width: min(860px, calc(100vw - 480px)); } }
-@media (max-width: 999px) { .stats:not(.filming):not(.fingers) #talk { bottom: 176px; } .side.wide { width: 100%; } .shelf { grid-template-columns: repeat(3, 1fr); } .tips { grid-template-columns: 1fr; } }
+@media (max-width: 999px) { .playing:not(.filming):not(.fingers) #talk { bottom: auto; top: calc(118px + var(--top)); } .side.wide { width: 100%; } .shelf { grid-template-columns: repeat(3, 1fr); } .tips { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .side, .side.half, .side.wide { width: 100%; padding-left: calc(18px + var(--left)); padding-right: 22px; padding-top: calc(20px + var(--top)); gap: 12px; } .sheet h2 { font-size: 34px; } .cols, .guide, .stat { grid-template-columns: 1fr; } .shelf { grid-template-columns: repeat(2, 1fr); gap: 8px; } .board { padding: 20px 16px 16px; } .cols > div + div { margin-top: 14px; }
   .slots { gap: 5px; } .slot { flex-direction: column; gap: 1px; padding: 5px 2px 7px; text-align: center; } .slot .photo { width: 42px; height: 42px; } .slot b { font-size: 20px; } .slot b i { display: none; } .slot span { font-size: 13px; } .camp h2 { font-size: 30px; } .camp .when { font-size: 16px; } .set { grid-template-columns: 26px 1fr; padding: 6px 0; } .set > .pick, .set > input { grid-column: 1 / 3; } .set > input { width: 100%; }

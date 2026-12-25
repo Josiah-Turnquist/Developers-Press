@@ -8,16 +8,19 @@ const Game = {
   options: { sound: .8, song: .7, look: 1, flip: false, detail: '', wolves: true, hints: '', learned: {} },
 
   /* ---- saving. Some places do not allow it, and then the game just forgets. ---- */
-  load() {
-    try {
-      const s = JSON.parse(localStorage.getItem('hard-winter') || 'null'); if (!s) return; if (s.options) Object.assign(this.options, s.options); this.best = s.best || 0; this.run = s.run || null; if (s.dog) Object.assign(this.dogInfo, s.dog);
-      if (s.saved && CHAPTERS[s.saved.ch] && CHAPTERS[s.saved.ch].scenes[s.saved.at]) { this.saved = s.saved; Object.assign(this.dogInfo, s.saved.dog); }
-    } catch (_) {}
+  when: 0,      // when this save was last played
+  load() { try { this.adopt(JSON.parse(localStorage.getItem('hard-winter') || 'null')); } catch (_) {} },
+  store() { try { localStorage.setItem('hard-winter', JSON.stringify(this.all())); } catch (_) {} },
+  all() { return { when: this.when, saved: this.saved, options: this.options, best: this.best, run: this.run, dog: this.dogInfo }; },
+  adopt(s, options = true) {
+    if (!s) return; if (options && s.options) Object.assign(this.options, s.options); this.when = s.when || 0; this.best = Math.max(this.best, s.best || 0); this.run = s.run || null; this.saved = null; if (s.dog) Object.assign(this.dogInfo, s.dog);
+    if (s.saved && CHAPTERS[s.saved.ch] && CHAPTERS[s.saved.ch].scenes[s.saved.at]) { this.saved = s.saved; Object.assign(this.dogInfo, s.saved.dog); }
   },
-  keep() { try { localStorage.setItem('hard-winter', JSON.stringify({ saved: this.saved, options: this.options, best: this.best, run: this.run, dog: this.dogInfo })); } catch (_) {} },
+  /* played: false when only a setting changed. */
+  keep(played = true) { if (played) this.when = Date.now(); this.store(); Account.save(); },
 
   *boot(view) {
-    this.load(); this.view = view; const forced = this.options.detail; G.detail = DETAIL[forced] || DETAIL[matchMedia('(pointer: coarse)').matches ? 'low' : 'medium']; this.auto = !forced;
+    this.view = view; const forced = this.options.detail; G.detail = DETAIL[forced] || DETAIL[matchMedia('(pointer: coarse)').matches ? 'low' : 'medium']; this.auto = !forced;
     const r = G.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(56, 1, .1, 2600); this.size(); addEventListener('resize', () => this.size()); yield .1;
     Lens.build(); Sky.build(G.scene); Sky.look('winter', 'storm'); FX.build(G.scene); yield .2; buildLand(G.scene); Lens.warm(); yield .35; buildPlants(G.scene); Lens.warm(); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); Lens.warm(); yield .7; Man.dress('man'); yield .8; Dog.make('pup'); yield .84; Dog.make('grown'); Lens.warm(); yield .88; Hud.build(); Booth.dog(Dog.b, 'grown', 'happy'); yield .92; dressSheep('dark'); dressSheep('pale'); yield .97;
@@ -126,14 +129,13 @@ const Game = {
 };
 
 (function start() {
-  const bar = document.querySelector('#load i'), box = $('load'), boot = Game.boot($('view')); let logo = null; Snowy.ready();
+  Game.load(); Account.start(); const bar = document.querySelector('#load i'), box = $('load'), boot = Game.boot($('view')); let logo = null; Snowy.ready();
   const next = () => {
     let r; try { r = boot.next(); } catch (e) { console.error(e); box.querySelector('p').textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; box.querySelector('.way').hidden = true; return; }
     if (!r.done) { bar.style.transform = `scaleX(${r.value})`; if (logo) logo.draw(r.value); setTimeout(next, 0); return; }
     Game.title(); Game.step(.016); Game.paint(.016); box.style.opacity = 0; setTimeout(() => { box.hidden = true; }, 1000);
     if (!window.__still) { const loop = t => { Game.frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.__ready = true;
   };
-  const saved = window.claude && window.claude.hot; if (saved && saved.snapshot) saved.snapshot(() => ({}));
   // the letters come first, then the snow piles up on them while the valley is being built
   const letters = () => { try { logo = Menu.logo(0); box.firstElementChild.firstElementChild.replaceWith(logo); } catch (_) {} setTimeout(next, 30); }; let gone = false; const once = () => { if (!gone) { gone = true; letters(); } }; try { document.fonts.load('800 100px "National Park"').then(once, once); } catch (_) { once(); } setTimeout(once, 2500);
 })();
