@@ -85,7 +85,7 @@ h1, h2, h3, p { margin: 0; }
 @keyframes beat { 0%, 100% { transform: none; } 45% { transform: scale(1.17); } }
 .who .mood { position: absolute; left: 37px; top: 89px; transform: translateX(-50%); padding: 1px 9px 2px; background: rgba(var(--night), .94); font-size: 14px; line-height: 1.3; font-weight: 700; white-space: nowrap; clip-path: var(--cut-small); }
 #pack { display: flex; gap: 14px; height: 34px; margin: 11px 0 0 calc(-18px - var(--left)); padding: 0 50px 0 calc(20px + var(--left)); align-items: center; width: max-content; background: linear-gradient(90deg, rgba(var(--night), .80), rgba(var(--night), .64) 70%, rgba(var(--night), 0)); font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
-#pack:empty { visibility: hidden; }
+#pack:not(:has(.chip:not([hidden]))) { visibility: hidden; }
 .chip { position: relative; display: flex; align-items: center; gap: 5px; } .chip .sign { width: 20px; height: 20px; color: #dfe7ea; } .chip.bump { animation: bump .45s ease-out; }
 .chip em { position: absolute; left: 21px; top: 50%; z-index: 1; transform: translateY(-50%); min-width: calc(100% - 13px); text-align: center; padding: 3px 7px 4px; background: var(--ember); color: var(--slate); font-style: normal; font-size: 17px; line-height: 1.2; font-weight: 800; text-shadow: none; clip-path: var(--cut-small); animation: gain 2.1s ease-out forwards; }
 .chip.full em { background: var(--snow); }

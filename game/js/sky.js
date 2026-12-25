@@ -74,7 +74,7 @@ const Sky = {
             vec3 cc = mix(uCloudLit, mix(uCloudDark,uCloudLit,lit), mix(.35,1.,thick)); cc += uSunGlow*pow(s,9.)*(1.-thick)*2.; c = mix(c, cc, cl*mix(.72,.96,thick)); }
           c = mix(c, uDisc, smoothstep(.99955,.99972,s)*uDiscOn*(1.-cl*.75)*(1.-uMoon));
           if (uMoon > .5) { float m = smoothstep(.99935,.9995,s); c = mix(c, uDisc*(.86+.14*softNoise(d.xy*150.)), m*(1.-cl*.6)); }
-          c = mix(c, mix(uLow, uMid, .34)*.965, uMtMist*(1.-smoothstep(.10, .44, h+(softNoise(d.xz*5.)-.5)*.10)));   // in thick air the peaks fade into the cloud
+          c = mix(c, mix(uLow, uMid, .34)*.965 + uSunGlow*.55*pow(s,5.), uMtMist*(1.-smoothstep(.10, .44, h+(softNoise(d.xz*5.)-.5)*.10)));   // in thick air the peaks fade into the cloud
           c = mix(c, uLow, uWhite); if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
           gl_FragColor = vec4(c + (hash1(gl_FragCoord.xy*.37)-.5)*.008, 1.);
         }`,
@@ -234,7 +234,7 @@ const Sky = {
     const o = {}, A = new THREE.Color(), B = new THREE.Color();
     for (const k in b) {
       if (Array.isArray(b[k])) o[k] = b[k].map((v, i) => lerp(a[k][i], v, t));
-      else if (typeof b[k] === 'number' && b[k] > 255) o[k] = A.setHex(a[k] || 0, THREE.LinearSRGBColorSpace).lerp(B.setHex(b[k], THREE.LinearSRGBColorSpace), t).getHex(THREE.LinearSRGBColorSpace);
+      else if (typeof b[k] === 'number' && Math.max(a[k] || 0, b[k]) > 255) o[k] = A.setHex(a[k] || 0, THREE.LinearSRGBColorSpace).lerp(B.setHex(b[k], THREE.LinearSRGBColorSpace), t).getHex(THREE.LinearSRGBColorSpace);
       else o[k] = lerp(a[k] || 0, b[k], t);
     }
     return o;
@@ -265,7 +265,8 @@ const Sky = {
     this.dome.position.copy(cam.position);
     const gust = this.now.wind + this.storm, o = this.offset;
     o.x += dt * (.5 + gust * 2.4 + this.storm * 3); o.z += dt * (.25 + gust * 1.1 + this.storm); o.y -= dt * (1.1 + this.storm * 1.5);
-    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = Math.max(1 - Math.exp(-((Math.max(0, G.scene.fog.density - .0026) * 385) ** 2)), 1 - Math.exp(-(((G.scene.fog.density - this.now.fog) * 420) ** 2)));
+    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; this.sun.shadow.intensity = this.close.shadow.intensity = Build.den.inside ? 1 : 1 - Math.min(1, .5 * part(.6, .9, this.now.cloud) + .45 * W + white);      // no hard shadows under a gray sky
+    U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = Math.max(1 - Math.exp(-((Math.max(0, G.scene.fog.density - .0026) * 385) ** 2)), 1 - Math.exp(-(((G.scene.fog.density - this.now.fog) * 420) ** 2)));
     // fresh snow settles on whoever stays out in it, and melts next to a fire or indoors
     const w = Story.who, warm = Build.den.inside || (w && FX.heatAt(w.x, w.z) > .08), lie = warm ? 0 : part(.12, .8, F.uAmount.value) * part(.2, .6, this.now.snow), D = WEAR.uDust; D.value = this.cut ? lie : step(D.value, lie, dt * (lie > D.value ? .022 : warm ? .12 : .015)); this.cut = false;
     this.flakes.material.uniforms.uOffset.value.copy(o); this.leaves.material.uniforms.uOffset.value.set(o.x * .5, o.y * .7, o.z * .5);

@@ -182,7 +182,7 @@ const ARMS = {
   up: { L: [-2.5, -.26, .2, -.75, 0, 0, .5], R: [-2.65, -.2, .2, -.55, 0, 0, .5] },
   down: { L: [-.95, -.3, .2, -.12, 0, 0, .5], R: [-1.05, -.22, .2, -.1, 0, 0, .5] },
   shield: { L: [-.45, -.18, .5, -1.62, 0, .2, .5], R: [-1.72, -.42, .3, -1.15, 0, .6, .15] },
-  torch: { L: [0, .08, 0, -.25], R: [-1.35, .3, 0, -.75, 0, 0, 1] },
+  torch: { L: [-1.05, .80, 0, -1.05, 0, 0, 1], R: [0, .08, 0, -.25] },
 };
 const ARM_REST = [0, 0, 0, 0, 0, .35, .27];
 /* In some poses a palm goes to an exact spot, measured from a bone: [bone, toward his left, up, ahead, how far the elbow sticks out]. */
@@ -213,7 +213,7 @@ class Person {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.turning = 0; this.phase = 0; this.t = Math.random() * 40; this.moving = 0; this.running = 0; this.air = 0; this.airSpeed = 0;
     this.stance = {}; this.stanceGoal = {}; for (const s in STANCES) this.stance[s] = this.stanceGoal[s] = 0;
     this.arms = {}; this.armsGoal = {}; for (const a in ARMS) this.arms[a] = this.armsGoal[a] = 0; this.arms.easy = this.armsGoal.easy = 1;
-    this.held = []; this.lie = 0; this.lieGoal = 0; this.sprawl = 0; this.lookAt = null; this.lookYaw = 0; this.lookPitch = 0; this.throwT = -1; this.flinch = 0; this.cold = 0; this.stepped = null; this.limp = 0;
+    this.held = []; this.lit = this.litGoal = 0; this.lie = 0; this.lieGoal = 0; this.sprawl = 0; this.lookAt = null; this.lookYaw = 0; this.lookPitch = 0; this.throwT = -1; this.flinch = 0; this.cold = 0; this.stepped = null; this.limp = 0;
     this.bone.head.rotation.order = this.bone.neck.rotation.order = 'YXZ';
     const r = this.rest, d = (a, b) => [b.y - a.y, b.z - a.z], ang = v => Math.atan2(v[1], -v[0]);
     const u = d(r.legUL, r.legLL), l = d(r.legLL, r.footL);
@@ -260,12 +260,12 @@ class Person {
     // arms
     const A = { L: [0, 0, 0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0, 0, 0] }; let sum = 0;
     for (const a in this.arms) { this.arms[a] += (this.armsGoal[a] - this.arms[a]) * ease(9, dt); const w = this.arms[a]; if (w < .003) continue; sum += w; for (const f of ['L', 'R']) { const q = ARMS[a][f]; for (let i = 0; i < 7; i++) A[f][i] += (q[i] === undefined ? ARM_REST[i] : q[i]) * w; } }
-    const free = this.arms.easy / Math.max(sum, .01);
+    const free = this.arms.easy / Math.max(sum, .01); this.lit += (this.litGoal - this.lit) * ease(6, dt); if (this.lit > .003) for (let i = 0; i < 7; i++) A.L[i] = lerp(A.L[i], (ARMS.torch.L[i] === undefined ? ARM_REST[i] : ARMS.torch.L[i]) * sum, this.lit * free);      // a torch is held up whenever that hand has nothing else to do
     if (this.throwT >= 0) { this.throwT += dt; const u = this.throwT; if (u > .75) this.throwT = -1; const w = u < .28 ? smooth(0, .28, u) : 1 - smooth(.42, .75, u); A.R[0] = lerp(A.R[0], u < .28 ? 1.5 * smooth(0, .28, u) : lerp(1.5, -2.1, smooth(.28, .42, u)), Math.max(w, .01)); A.R[3] = lerp(A.R[3], u < .28 ? -1.3 : -.3, w); }
     for (const [f, s] of [['L', 1], ['R', -1]]) {
-      const swing = -s * Math.sin(p) * m * lerp(.42, .85, run) * free;
-      B['armU' + f].rotation.set(A[f][0] / sum + swing - fwd * .35 * free, s * -A[f][2] / sum, s * (A[f][1] / sum + run * m * .06 * free));
-      B['armL' + f].rotation.set(A[f][3] / sum - m * free * lerp(.12, 1.15, run) + Math.min(0, swing) * .4 * free, 0, 0);
+      const loose = f === 'L' ? free * (1 - this.lit) : free, swing = -s * Math.sin(p) * m * lerp(.42, .85, run) * loose;
+      B['armU' + f].rotation.set(A[f][0] / sum + swing - fwd * .35 * loose, s * -A[f][2] / sum, s * (A[f][1] / sum + run * m * .06 * loose));
+      B['armL' + f].rotation.set(A[f][3] / sum - m * loose * lerp(.12, 1.15, run) + Math.min(0, swing) * .4 * loose, 0, 0);
       const h = B['hand' + f], full = h.children.some(q => q.isMesh && q.visible), want = full ? 1 : lerp(A[f][6] / sum, .8, run * free); this.grip[f] += (want - this.grip[f]) * ease(12, dt); const g = this.grip[f];
       h.rotation.set(A[f][4] / sum, -s * A[f][5] / sum, 0); B['finA' + f].rotation.z = -s * (.02 + 1.42 * g); B['finB' + f].rotation.z = -s * (.02 + 1.62 * g); B['thumb' + f].rotation.set(.30 * g, 0, -s * (.10 + .55 * g));
     }

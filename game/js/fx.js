@@ -30,9 +30,11 @@ const FX = {
   puff(glow, x, y, z, o) {
     const c = glow ? this.glow : this.soft;
     if (c.list.length >= c.n) c.list.shift();
-    c.list.push({ x, y, z, vx: o.v ? o.v[0] : 0, vy: o.v ? o.v[1] : 0, vz: o.v ? o.v[2] : 0, age: 0, life: o.life || 1, size: o.size || .3, grow: o.grow || 0, up: o.up || 0, drag: o.drag || 0, fall: o.fall || 0, alpha: o.alpha === undefined ? .5 : o.alpha, c1: shown(o.color), c2: shown(o.color2 === undefined ? o.color : o.color2), windy: o.windy || 0, floor: o.floor, seed: Math.random() });
+    c.list.push({ x, y, z, vx: o.v ? o.v[0] : 0, vy: o.v ? o.v[1] : 0, vz: o.v ? o.v[2] : 0, age: 0, life: o.life || 1, size: o.size || .3, grow: o.grow || 0, up: o.up || 0, drag: o.drag || 0, fall: o.fall || 0, alpha: o.alpha === undefined ? .5 : o.alpha, c1: o.tint || shown(o.color), c2: o.tint || shown(o.color2 === undefined ? o.color : o.color2), windy: o.windy || 0, floor: o.floor, seed: Math.random() });
   },
   smoke(x, y, z, big = 1, dark = 0) { this.puff(false, x + rand(-.1, .1) * big, y, z + rand(-.1, .1) * big, { size: .35 * big, grow: .55 * big, life: rand(2.2, 3.8), v: [rand(-.1, .1), rand(.7, 1.1), rand(-.1, .1)], drag: .12, color: dark ? 0x4a4643 : 0xb9b6b2, alpha: .2, windy: .5 }); },
+  /* Smoke out of a chimney: thick at the top, then it drifts off and thins out. It takes on the color of the air. */
+  chimney(p) { this.puff(false, p.x + rand(-.1, .1), p.y, p.z + rand(-.1, .1), { size: rand(.55, .8), grow: rand(.34, .52), life: rand(5, 9), v: [rand(-.12, .12), rand(1.1, 1.6), rand(-.12, .12)], drag: .16, tint: U.uHaze.value.clone().lerp(tmpC.setRGB(1, 1, 1), .22 * part(.3, 3, Sky.now.sunPower)), alpha: .34, windy: .5 }); },
   dust(x, y, z, n = 1, snow = U.uSnow.value > .5) { for (let i = 0; i < n; i++) this.puff(false, x + rand(-.1, .1), y + .06, z + rand(-.1, .1), { size: rand(.12, .24), grow: .5, life: rand(.4, .8), v: [rand(-.5, .5), rand(.2, .7), rand(-.5, .5)], drag: 2, color: snow ? 0xf2f6fb : 0xb59b74, alpha: snow ? .4 : .26 }); },
   splash(x, y, z, n = 14, power = 1) { for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(.4, 1.6) * power; this.puff(false, x, y + .05, z, { size: rand(.05, .13), life: rand(.5, .9), v: [Math.cos(a) * s, rand(1.4, 3.6) * power, Math.sin(a) * s], fall: 9.8, color: 0xe2f0f6, alpha: .75, floor: y }); } },
   chips(x, y, z, color = 0x8a6b4a, n = 9) { for (let i = 0; i < n; i++) this.puff(false, x, y, z, { size: rand(.05, .12), life: rand(.35, .7), v: [rand(-1.8, 1.8), rand(1, 3.4), rand(-1.8, 1.8)], fall: 9.8, color, alpha: .95 }); this.dust(x, y, z, 4); },
@@ -52,7 +54,7 @@ const FX = {
     if (o.logs !== false) g.add(new THREE.Mesh(shapeOnce('firelogs', () => { const k = new Kit(8); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3; k.pole([Math.cos(a) * .4, .05, Math.sin(a) * .4], [-Math.cos(a) * .06, .34, -Math.sin(a) * .06], .06, .05, 0x3a2b20, 9, { kind: i % 2 ? 'coal' : 'bark', bare: 1 }); } return k.shape(); }), plainMat({})));
     g.traverse(m => { m.castShadow = m.receiveShadow = true; }); const inside = o.den || Math.abs(y - groundY(x, z)) > .25 || !!floorAt(x, z), coals = new THREE.Mesh(shapeOnce('coals', () => new THREE.CircleGeometry(.40, 20).rotateX(-Math.PI / 2)), this.coalMat()); coals.position.y = inside ? .03 : .05; coals.scale.setScalar(o.size || 1); g.add(coals); let melt = null; if (!inside && o.ring !== false) { melt = new THREE.Mesh(this.bareSpot(x, y, z, 1.5 * (o.size || 1)), this.meltMat()); melt.renderOrder = 1; melt.receiveShadow = true; g.add(melt); }
     this.scene.add(g);
-    const f = { x, y, z, node: g, size: o.size || 1, on: o.on !== false, heat: o.heat === undefined ? 1 : o.heat, level: 0, tick: 0, smoky: o.smoky !== false, coals, melt, gone: 0, seed: Math.random() * 50, bright: 50 * (o.power || 1), src: this.light({ x, y: y + .55 * (o.size || 1), z, power: 50 * (o.power || 1), reach: 26, flicker: .3, halo: 2.1 * (o.size || 1), level: 0 }) };
+    const f = { x, y, z, node: g, den: !!o.den, size: o.size || 1, on: o.on !== false, heat: o.heat === undefined ? 1 : o.heat, level: 0, tick: 0, smoky: o.smoky !== false, coals, melt, gone: 0, seed: Math.random() * 50, bright: 50 * (o.power || 1), src: this.light({ x, y: y + .55 * (o.size || 1), z, power: 50 * (o.power || 1), reach: 26, flicker: .3, halo: 2.1 * (o.size || 1), level: 0 }) };
     f.remove = keep => { this.scene.remove(g); if (!keep) coals.material.dispose(); if (melt) { melt.geometry.dispose(); melt.material.dispose(); } this.drop(f.src); const i = this.fires.indexOf(f); if (i >= 0) this.fires.splice(i, 1); };
     this.fires.push(f);
     return f;
@@ -86,7 +88,7 @@ const FX = {
     for (const f of this.fires) {
       f.level += ((f.on ? 1 : 0) - f.level) * ease(f.on ? 1.2 : 2.5, dt); f.src.level = f.level; f.src.on = f.level > .03;
       const near = far(cam.position.x, cam.position.z, f.x, f.z); f.coals.material.uniforms.uLevel.value = f.level; f.gone = clamp(f.gone + (f.on ? dt / 25 : -dt / 90)); if (f.melt) f.melt.material.opacity = f.gone;
-      if (f.level > .04 && near < 160) { const z = 1.15 * f.size * lerp(.45, 1, f.level) * lerp(.75, 1, part(0, 3, f.fuel === undefined ? 9 : f.fuel)), n = f.size > 1.6 ? 7 : 4; for (let i = 0; i < n; i++) { const a = i / n * TAU + f.seed, r = (i ? .13 : 0) * f.size * (f.size > 1.6 ? 2.2 : 1); this.flame(f.x + Math.cos(a) * r, f.y + (i ? .04 : .10) * f.size, f.z + Math.sin(a) * r, z * (i ? .82 + .3 * Math.sin(f.seed + i * 2.1) : 1.25), f.level, f.seed + i * 7.3); } } if (f.den && f.level > .2 && near < 230 && Math.random() < dt * 4.5) { const c = Build.den.smoke; this.smoke(c.x, c.y, c.z, 1.5); } if (f.level < .05 || near > 90) continue;
+      if (f.level > .04 && near < 160) { const z = 1.15 * f.size * lerp(.45, 1, f.level) * lerp(.75, 1, part(0, 3, f.fuel === undefined ? 9 : f.fuel)), n = f.size > 1.6 ? 7 : 4; for (let i = 0; i < n; i++) { const a = i / n * TAU + f.seed, r = (i ? .13 : 0) * f.size * (f.size > 1.6 ? 2.2 : 1); this.flame(f.x + Math.cos(a) * r, f.y + (i ? .04 : .10) * f.size, f.z + Math.sin(a) * r, z * (i ? .82 + .3 * Math.sin(f.seed + i * 2.1) : 1.25), f.level, f.seed + i * 7.3); } } if (f.den && f.level > .2 && near < 230 && Math.random() < dt * 8) { this.chimney(Build.den.smoke); } if (f.level < .05 || near > 90) continue;
       f.tick += dt * (near < 30 ? 1 : .5);
       while (f.tick > .028) {
         f.tick -= .028; const s = f.size * f.level;
@@ -94,6 +96,7 @@ const FX = {
         if (f.smoky && Math.random() < .12) this.smoke(f.x, f.y + .8 * s, f.z, .9 * s);
       }
     }
+    const top = Build.smoke; if (top && Build.cabin.visible && U.uSnow.value > .05 && Math.random() < dt * 8 && far(cam.position.x, cam.position.z, top.x, top.z) < 230) this.chimney(top);      // somebody is home
     this.sendFlames(wind);
     for (const c of [this.soft, this.glow]) {
       const L = c.list; let n = 0;

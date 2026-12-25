@@ -40,7 +40,7 @@ CHAPTERS.push({
         const pass = (hour, pose, sky, side) => () => { Sky.look('firstSnow', hour, 0, sky); Dog.put(spot.x, spot.z, Math.PI + .1); Dog.pose_ = pose; Dog.b.setPose(pose); S.goal(''); Hud.mark(null); S.eyesGoal = 0; U.uDogEyes.value = 0; S.shot({ pos: [spot.x + side, y + 1.15, spot.z + 3.4], pos2: [spot.x + side * .85, y + 1.05, spot.z + 3], look: [spot.x - side * .25, y + .55, spot.z - 2], secs: 8, fov: 42 }); };
         yield* S.cut(pass('noon', 'sit', { falling: .5 }, 1.5), .7); yield* S.say('Noon came. {He} stayed.'); yield* S.cut(pass('dusk', 'lie', { falling: .7, snow: .8 }, -1.4), .7); yield* S.say('Dark came. {He} stayed.');
         yield* S.cut(() => { Cam.end(); Sky.look('firstSnow', 'night', 0, { falling: .35, snow: .85 }); Dog.pose_ = ''; S.eyesGoal = 1; U.uDogEyes.value = 1; Cam.behind(Dog.b, 0); searchers(S); Music.play('sneak'); }, .8); S.freeze(false); const a = Thieves.all[0]; Sound.growl(Dog.x, Dog.z, .8, 1); Hud.hear(a.x, a.z); S.note('Then lanterns, coming down through the trees.'); yield 1.6;
-        yield* S.use('Take his hat', { x: 15.9, z: 11.1 }, { goal: 'Take his hat', small: 'They came back for you', r: 1.7, up: .5 }); S.unprop(S.cap); Dog.bite(Thing.hat()); Sound.cloth(Dog.x, Dog.z); S.note('Good dogs stay.'); S.note('The best ones know when not to.');
+        yield* S.use('Take his hat', { x: 15.9, z: 11.1 }, { goal: 'Take his hat', small: 'They came back for you', r: 1.7, up: .5 }); S.unprop(S.cap); Dog.bite(Thing.hatLimp()); Sound.cloth(Dog.x, Dog.z); S.note('Good dogs stay.'); S.note('The best ones know when not to.');
       },
     },
     { // ---- three lanterns and a rope
