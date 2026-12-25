@@ -242,6 +242,7 @@ function buildPlants(scene) {
       BUSHES.push({ x: px, z: pz });
     }
   }
+  for (const [x, z, size, turn] of [[-91.95, 195.75, 1.3, .6], [-92.2, 194.75, 1.05, 2.4]]) { bushes.push({ x, y: landY(x, z) - .05, z, size, turn, tone: 1 }); BUSHES.push({ x, z }); }      // the brush the last pup hides under
   const NEEDLES = { pic: 'needles' }, LEAFY = { pic: 'twigs', leaves: true, pale: true, flutter: '.045', lowSnow: '.42', puff: '1.2' }, BUSHY = { pic: 'twigs', leaves: true, bush: true, lowSnow: '.40', puff: '1.2' }, mats = (key, o, n) => Array.from({ length: n }, () => plantMat(key, o));
   const pineLevels = (a, full, low) => { const M = mats('pine', NEEDLES, 3); return [{ geo: pineShape(a, { rows: 19, arms: 6, bends: 3, joints: 5, sides: 8, twigs: 1, mound: 1, full, low }), mat: M[0], shade: plantShade('pine', NEEDLES), cast: true }, { geo: pineShape(a, { rows: 12, arms: 5, bends: 2, joints: 2, sides: 5, mound: 1, wide: .62, full: full * 1.02, low }), mat: M[1] }, { geo: pineShape(a, { rows: 8, arms: 5, bends: 0, joints: 1, sides: 3, wide: .80, full: full * 1.06, low }), mat: M[2] }]; };
   new Stand(scene, pines[0], pineLevels(11, 1.0, 1.05), { at: [.36, 1.15], tall: 5 }); new Stand(scene, pines[1], pineLevels(14, .80, .75), { at: [.36, 1.15], tall: 5 });

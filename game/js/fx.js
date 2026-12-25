@@ -133,17 +133,18 @@ class Prints {
     this.ba = new THREE.InstancedBufferAttribute(this.a, 4); this.bb = new THREE.InstancedBufferAttribute(this.b, 4); g.setAttribute('aSpot', this.ba); g.setAttribute('aWay', this.bb); g.instanceCount = 0;
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      uniforms: { uTime: U.uTime, uSnow: U.uSnow, uDogEyes: U.uDogEyes, uSunDir: U.uSunDir, uFade: { value: 46 }, uDim: { value: 1 }, uSun: { value: 1 } },
-      vertexShader: 'attribute vec4 aSpot; attribute vec4 aWay; varying vec2 vP, vTurn; varying float vKind, vA; uniform float uTime, uFade; void main(){ float kind = floor(aWay.w); vKind = kind; float size = (kind < .5 ? .35 : kind < 1.5 ? .112 : .068)*1.4; vP = position.xz*2.8; vec2 q = position.xz*size; float c = cos(aSpot.w), s = sin(aSpot.w); vTurn = vec2(c, s); vec2 r = vec2(q.x*c+q.y*s, -q.x*s+q.y*c); float y = aSpot.y + dot(aWay.xy, r) + .014; vec4 mv = viewMatrix*vec4(aSpot.x+r.x, y, aSpot.z+r.y, 1.); vA = (aWay.z < 0. ? 1. : 1.-smoothstep(uFade*.5,uFade,uTime-aWay.z))*(1.-smoothstep(16.,30.,-mv.z)); gl_Position = projectionMatrix*mv; }',
-      fragmentShader: `varying vec2 vP, vTurn; varying float vKind, vA; uniform float uSnow, uDogEyes, uDim, uSun; uniform vec3 uSunDir;
+      blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // a print darkens or lightens the ground under it, so it fits any light and shade: half gray changes nothing
+      uniforms: { uTime: U.uTime, uSnow: U.uSnow, uSunDir: U.uSunDir, uFade: { value: 46 }, uSun: { value: 1 } },
+      vertexShader: 'attribute vec4 aSpot; attribute vec4 aWay; varying vec2 vP, vTurn; varying float vKind, vA; uniform float uTime, uFade; void main(){ float kind = floor(aWay.w); vKind = kind; float size = (kind < .5 ? .35 : kind < 1.5 ? .112 : .074)*1.4; vP = position.xz*2.8; vec2 q = position.xz*size; float c = cos(aSpot.w), s = sin(aSpot.w); vTurn = vec2(c, s); vec2 r = vec2(q.x*c+q.y*s, -q.x*s+q.y*c); float y = aSpot.y + dot(aWay.xy, r) + .014; vec4 mv = viewMatrix*vec4(aSpot.x+r.x, y, aSpot.z+r.y, 1.); vA = (aWay.z < 0. ? 1. : 1.-smoothstep(uFade*.5,uFade,uTime-aWay.z))*(1.-smoothstep(16.,30.,-mv.z)); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: `varying vec2 vP, vTurn; varying float vKind, vA; uniform float uSnow, uSun; uniform vec3 uSunDir;
         float oval(vec2 p, vec2 c, vec2 r, float t){ p -= c; float a = cos(t), b = sin(t); return length(vec2(p.x*a+p.y*b, -p.x*b+p.y*a)/r); }
         float edge(vec2 p){ if (vKind < .5) return min(min(oval(p,vec2(.02,.40),vec2(.31,.54),.06), oval(p,vec2(0.,-.62),vec2(.235,.31),0.)), oval(p,vec2(.01,-.22),vec2(.19,.46),0.));
           vec2 q = vec2(abs(p.x), p.y); float d = min(oval(q,vec2(.10,-.40),vec2(.34,.30),.45), oval(q,vec2(0.,-.24),vec2(.27,.25),0.)); d = min(d, min(oval(q,vec2(.23,.42),vec2(.17,.29),-.08), oval(q,vec2(.58,.04),vec2(.165,.27),-.30))); return min(d, min(oval(q,vec2(.235,.86),vec2(.05,.10),0.), oval(q,vec2(.70,.42),vec2(.05,.09),-.3))+.12); }
         float dent(vec2 p){ float d = edge(p); return smoothstep(1.10,.72,d) - .34*exp(-(d-1.26)*(d-1.26)*(vKind < .5 ? 60. : 30.)); }
         void main(){ if (vA < .02) discard; vec2 p = vP, L = normalize(uSunDir.xz+vec2(1e-4)); vec2 to = vec2(L.x*vTurn.x-L.y*vTurn.y, L.x*vTurn.y+L.y*vTurn.x)*(vKind < .5 ? .15 : .19);
           float h = dent(p), wall = h-dent(p+to), far = h-dent(p-to), snow = smoothstep(.2,.6,uSnow); if (vKind < .5) h -= .10*smoothstep(-.2,.6,sin(p.y*19.))*smoothstep(.9,.6,edge(p));
-          float dark = clamp(max(h,0.)*.36 + max(wall,0.)*.62*uSun, 0., 1.), lit = clamp((max(far,0.)-max(wall,0.)*2.)*.75*uSun - min(h,0.)*.7, 0., 1.)*snow; dark = max(0., dark-lit*.8);
-          float a = max(dark, lit)*vA*mix(.55,1.,snow); if (a < .015) discard; vec3 c = mix(mix(vec3(.16,.11,.07), vec3(.33,.43,.60), snow), vec3(.97,.955,.93), lit/(lit+dark+1e-3)); gl_FragColor = vec4(c*uDim, a); }`,
+          float pit = clamp(max(h,0.)*.48 + max(wall,0.)*.55*uSun, 0., 1.), rim = clamp((max(far,0.)-max(wall,0.)*2.)*.55*uSun - min(h,0.)*.45, 0., 1.)*snow;
+          vec3 c = mix(vec3(1.), mix(vec3(.42,.37,.32), vec3(.30,.46,.74), snow), max(0., pit-rim*.7))*(1.+rim*.55); gl_FragColor = vec4(mix(vec3(1.), c, vA)*.5, 1.); }`,
     }));
     this.m.frustumCulled = false; this.m.renderOrder = 1; scene.add(this.m);
   }
@@ -165,7 +166,7 @@ class Prints {
     }
   }
   clear() { this.at = this.used = 0; this.m.geometry.instanceCount = 0; }
-  update() { const u = this.m.material.uniforms; u.uDim.value = lerp(.34, 1, part(.8, 2.4, Sky.now.sunPower)); u.uSun.value = lerp(.35, 1, part(.6, 2, Sky.now.sunPower)) * (1 - Sky.storm); if (!this.dirty) return; this.dirty = false; this.ba.needsUpdate = this.bb.needsUpdate = true; this.m.geometry.instanceCount = this.used; }
+  update() { const u = this.m.material.uniforms; u.uSun.value = lerp(.35, 1, part(.6, 2, Sky.now.sunPower)) * (1 - Sky.storm); if (!this.dirty) return; this.dirty = false; this.ba.needsUpdate = this.bb.needsUpdate = true; this.m.geometry.instanceCount = this.used; }
 }
 
 /* Scent, as the dog follows it: soft ribbons floating along the ground. Gold is him. Blue is everyone else. */

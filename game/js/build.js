@@ -237,11 +237,11 @@ const Build = {
     o.pole([44.6, oy(44.6, -199), -199], [44.6, oy(44.6, -199) + .55, -199], .34, .32, WOOD.log, 14, { kind: 'bark' }); for (let i = 0; i < 8; i++) o.pole([46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -200.3], [46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -199.8], .095, .095, 0x8f6e4b, 9, { vary: .3, kind: 'bark' });
     this.put(o, 0, 0, 0); addRound(44.6, -199, .36, .6);
   },
-  /* When someone is inside, hide the roof and whichever walls are between them and the camera. */
+  /* When someone is inside, hide the roof and whichever walls are between them and the camera. A camera that stands in the room sees the roof. */
   peekInside(p, cam) {
     const C = this.den, inside = Math.abs(p.x - C.x) < C.w && Math.abs(p.z - C.z) < C.d;
-    C.inside = inside;
-    for (const q of C.parts) q.node.visible = !inside || (q.name !== 'roof' && ((cam.x - q.at[0]) * q.nx + (cam.z - q.at[1]) * q.nz) < .3);
+    C.inside = inside; const room = Math.abs(cam.x - C.x) < C.w && Math.abs(cam.z - C.z) < C.d && cam.y < C.y + 2.3;
+    for (const q of C.parts) q.node.visible = !inside || (q.name === 'roof' ? room : ((cam.x - q.at[0]) * q.nx + (cam.z - q.at[1]) * q.nz) < .3);
     return inside;
   },
 
