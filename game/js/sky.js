@@ -27,7 +27,7 @@ const HOURS = {
     punch: 1.12, depthy: .22, darkTint: [0, -.002, .014], litTint: [.024, .004, -.012], corner: [.52, .5, .64], rayTint: [1, .58, .34], glowPower: .55, glowFrom: .8, rays: .8 },
   night: { sun: [152, 40], sunColor: 0x9dbcf2, sunPower: 1.5, top: 0x081128, mid: 0x152746, low: 0x2c4366, glow: 0x0c121c, fog: .0023, hemiSky: 0x5f7cb4, hemiGround: 0x354058, hemi: 1.0,
     disc: 0xf2f4ff, stars: 1, moon: 1, cloud: .3, cloudLit: 0x3a5078, cloudDark: 0x182644, mist: .4, mistTop: 9, bright: 1.05, mtLight: 0x5c78ac, mtShade: 0x223458,
-    punch: 1.12, depthy: .12, darkTint: [-.004, .002, .02], litTint: [.01, .004, -.006], corner: [.42, .46, .6], rayTint: [.6, .74, 1], glowPower: .85, glowFrom: .6, rays: .22 },
+    punch: .90, depthy: .12, darkTint: [-.004, .002, .02], litTint: [.01, .004, -.006], corner: [.42, .46, .6], rayTint: [.6, .74, 1], glowPower: .85, glowFrom: .6, rays: .22 },
   dawn: { sun: [84, 7], sunColor: 0xffa27a, sunPower: 5, top: 0x426296, mid: 0xb6a3b8, low: 0xfad0b2, glow: 0x4c2810, fog: .0016, hemiSky: 0xa8b6da, hemiGround: 0x7d6a62, hemi: 1.8,
     disc: 0xffe4c4, stars: .1, moon: 0, cloud: .46, cloudLit: 0xffcfb0, cloudDark: 0x8982aa, mist: .8, mistTop: 11, bright: 1.12, mtLight: 0xffc6a4, mtShade: 0x6a79a6,
     punch: 1.1, depthy: .2, darkTint: [.002, -.001, .012], litTint: [.018, .004, -.006], corner: [.54, .53, .65], rayTint: [1, .7, .5], glowPower: .45, glowFrom: .84, rays: .8 },

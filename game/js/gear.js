@@ -15,15 +15,20 @@ function capShape(color, rim) {
   return sew([c.done()]);
 }
 
-/* A wide felt hat. */
-function hatShape(color, band, o = {}) {
-  const c = new Cloth(), lit = linear(color), crown = evenly([[.1015, 0], [.1010, .030], [.0985, .062], [.0930, .088], [.0800, .1045], [.0560, .1095], [.0280, .1085], [0, .1075]], 26);
-  const press = (q, a) => { const y = q.y, up = part(.03, .10, y); const front = Math.pow(Math.max(0, Math.cos(a)), 2), side = Math.pow(Math.abs(Math.sin(a)), 3); const pinch = 1 - .13 * up * front * Math.pow(Math.abs(Math.sin(a * 1.0 + .0)), .6); q.x *= pinch * (1 - .05 * up * side); q.z *= 1 - .03 * up; q.y -= .026 * part(.085, .108, y) * Math.exp(-((q.x / .030) ** 2)) * (.6 + .4 * Math.cos(a)); q.y += .010 * up * front; };
-  c.spin(crown, 56, lit, 'felt', { deep: 1.19, size: [40, 10], bend: press, shade: (u, v) => .86 + .2 * cloudy(u * 9, v * 6, 2) });
-  const w = o.brim || .098, sweep = o.sweep || 1, brim = [[0, 0], [.10, -.003], [.35, -.004], [.7, .001], [.96, .008], [1, .0105], [.96, .0125], [.7, .0055], [.35, .0005], [.10, .0015], [0, .004]];
-  c.sheet(64, brim.length - 1, (u, v) => { const a = u * TAU, [t, y] = brim[Math.round(v * (brim.length - 1))], s = Math.pow(Math.abs(Math.sin(a)), 2.4), r = .0995 + w * t * (1 - .10 * s), up = (s * .058 * sweep - (1 - s) * .020 * (Math.cos(a) > 0 ? 1.15 : .7)) * t * t + (cloudy(Math.sin(a) * 2, t, Math.cos(a) * 2) - .5) * .020 * t; return new V3(Math.sin(a) * r * (1 - .07 * s * t), y + up, Math.cos(a) * r * (1.19 - .10 * t)); }, lit, 'felt', { size: [40, 6], shade: (u, v) => .80 + .24 * cloudy(u * 12, v * 5, 7) });
-  c.spin([[.1005, -.001], [.1035, .001], [.1032, .024], [.1000, .026]], 56, linear(band), 'leather', { deep: 1.19, size: [1, 1] });
-  return sew([c.done()]);
+/* A scuffed plastic hard hat: three ribs over the top, a short brim that is longer in front, and a strip of tape around it. */
+function hardHat(color, tape) {
+  const c = new Cloth(), lit = linear(color), dome = evenly([[.1130, .004], [.1150, .022], [.1135, .046], [.1065, .072], [.0900, .096], [.0620, .113], [.0300, .1205], [0, .1215]], 34), scuffed = (u, v) => .66 + .46 * cloudy(u * 9, v * 6, 4);
+  c.spin(dome, 84, lit, 'leather', { deep: 1.20, shade: scuffed, bend: q => { const up = smooth(.030, .080, q.y); for (const x of [-.032, 0, .032]) q.y += .0070 * up * Math.exp(-Math.pow((q.x - x) / .0095, 4)); } });
+  const brim = [[0, .004], [.3, .001], [1, -.004], [1.04, -.002], [1, .000], [.3, .006], [0, .011]]; c.sheet(84, brim.length - 1, (u, v) => { const a = u * TAU, [t, y] = brim[Math.round(v * (brim.length - 1))], f = Math.pow(Math.max(0, Math.cos(a)), 3), r = .112 + (.011 + .040 * f) * t; return new V3(Math.sin(a) * r, y - .013 * f * t * t - .004 * t, Math.cos(a) * r * 1.20); }, lit, 'leather', { shade: scuffed });
+  c.spin([[.1152, .013], [.1168, .014], [.1163, .034], [.1148, .035]], 84, linear(tape), 'cotton', { deep: 1.20, shade: (u, v) => .7 + .4 * cloudy(u * 14, v, 9) }); return sew([c.done()]);
+}
+/* A ball cap with a lighter front, bent bill and all. */
+function ballCap(color, front) {
+  const c = new Cloth(), dome = evenly([[.0985, -.004], [.1000, .018], [.0985, .044], [.0905, .070], [.0735, .0905], [.0470, .1035], [.0200, .1080], [0, .1085]], 26), dirty = (u, v) => .74 + .36 * cloudy(u * 6, v * 7, 6);
+  const part_ = (a0, a1, col) => c.sheet(Math.round((a1 - a0) * 12), 26, (u, v) => { const a = lerp(a0, a1, u), [r, y] = dome[Math.round(v * 26)], f = Math.pow(Math.max(0, Math.cos(a)), 2), up = part(.02, .08, y); return new V3(Math.sin(a) * r * (1 + .008 * Math.cos(a * 6) * part(.10, .03, y)), y + .011 * f * up * part(.108, .085, y), Math.cos(a) * r * 1.17 + .008 * f * up); }, linear(col), 'cotton', { shade: dirty });
+  part_(-.95, .95, front); part_(.95, TAU - .95, color); const bill = [[0, .002], [.5, .0025], [.97, .0015], [1, 0], [.97, -.0020], [.5, -.0010], [0, -.0015]];
+  c.sheet(36, bill.length - 1, (u, v) => { const a = lerp(-1.08, 1.08, u), [t, y] = bill[Math.round(v * (bill.length - 1))], long = .078 * Math.pow(Math.max(0, 1 - Math.pow(a / 1.08, 4)), .5), r = .098 + long * t, s = Math.sin(a); return new V3(s * r * (1 - .16 * t), y - .010 * t - .030 * s * s * (.25 + .75 * t), Math.cos(a) * r * 1.17); }, linear(color), 'cotton', { shade: dirty });
+  c.spin([[.008, .1065], [.007, .1105], [0, .1115]], 12, linear(color), 'cotton'); return sew([c.done()]);
 }
 
 /* A curved wooden handle, thicker at the knob. Runs along z. */
@@ -91,4 +96,6 @@ function packSkin(coat) {
   s2.strap(smoothPath([[-.122, 1.345, .15], [0, 1.338, .17], [.122, 1.345, .15]]), coat.lay, .020, .004, .010, lea, 'leather', 26); s2.kit(k2, 'metal'); parts.push(onSkin(s2.done(), coat, 1)); return sew(parts);
 }
 /* The axe as it hangs on the pack. */
+/* His hard hat from work. It hangs on the back of the pack, bill down. */
+function packHatShape() { const g = hardHat(0xc08f1f, 0x3c3a36).clone(), m = new THREE.Matrix4().compose(new V3(.012, 1.165, -.372), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + .12, Math.PI, .10, 'XYZ')), new V3(.92, .92, .92)); g.applyMatrix4(m); return g; }
 function packAxeShape() { const g = axeShape().clone(), m = new THREE.Matrix4().compose(new V3(-.150, 1.190, -.325), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 - .05, .05, Math.PI)), new V3(.86, .86, .86)); g.applyMatrix4(m); return g; }

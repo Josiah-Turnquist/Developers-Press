@@ -30,7 +30,7 @@ const Man = {
     if (name === 'axe') { const m = Thing.axe(); b.hold(m, 'R', .3); this.held = b.held[b.held.length - 1]; }
   },
   /* The pack on his back, on or off. */
-  gear: true, wear(on) { this.gear = on; const b = this.b; if (b.pack) { b.pack.visible = on; b.packAxe.visible = on && this.toolName !== 'axe'; } },
+  gear: true, wear(on) { this.gear = on; const b = this.b; if (b.pack) { b.pack.visible = b.packHat.visible = on; b.packAxe.visible = on && this.toolName !== 'axe'; } },
   /* Do something for a moment, and do not let the player walk off until it is over. */
   act(secs, stand, hands) { this.busy = secs; this.pose(stand, hands); this.b.speed = 0; this.vx = this.vz = 0; },
 

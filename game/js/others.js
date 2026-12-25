@@ -28,7 +28,7 @@ const Toll = {
     const g = this.gary = Thieves.add('thief1', { x: cx, z: cz, yaw: .2, state: 'sit', range: night ? 12 : 25, seat: .43 }); g.nap = night;
     if (night) { const [bx, bz] = at(27, .6); Thieves.add('thief2', { x: bx, z: bz, lamp: true, range: 19, walk: 1.05, route: [[bx, bz, 6, Math.PI], [...at(29.2, .4), .1], [...at(41, -2.4), .1], [...at(52, 1.6), 8, 0], [...at(41, -2.4), .1], [...at(29.2, .4), .1]] }); }
     else { Thieves.add('thief2', { x: ax, z: az, yaw: Math.PI, range: 32, walk: 1.0, route: [[ax, az, 11, Math.PI], [...at(21.4, 1.0), 9, 0]] }); if (Clock.day > 9) { const [x, z] = at(28.4, -.6); Thieves.add('thief3', { x, z, yaw: 0, state: 'idle', range: 28 }); } }
-    Thieves.ease = 2.3; Thieves.keep = 18; Thieves.canLose = true; Wild.armed(); this.guard(); if (!Dog.ears.includes(this.ear)) Dog.ears.push(this.ear);
+    Thieves.ease = 2.3; Thieves.keep = 9; Thieves.canLose = true; Thieves.rob = () => this.fine(); Wild.armed(); this.guard(); if (!Dog.ears.includes(this.ear)) Dog.ears.push(this.ear);
   },
   ear: (x, z) => { if (Toll.here && (Toll.over || Toll.mad === Clock.day || Clock.dark)) Thieves.hear(x, z); },
   /* Do they shoot at sight? Only when you owe them. */
@@ -39,6 +39,11 @@ const Toll = {
   leave() { this.here = false; if (Thieves.all.length) Thieves.clear(); Dog.ears = Dog.ears.filter(f => f !== this.ear); },
   pay() {
     Pack.pay({ food: this.price }); this.till = this.now + 24; this.over = false; this.price = Math.max(3, this.price - 1); Man.stop(); Sound.cans(Road.GATE.x, Road.GATE.z); this.guard(); Road.lift(true); Sound.creak(Road.GATE.x, Road.GATE.z); Story.say_(this.PAID[(this.paidN = (this.paidN || 0) + 1) % this.PAID.length]); if (this.onPay) this.onPay();
+  },
+  /* They caught him on the wrong side of the pole. He pays, and then some, and after that they lose interest. */
+  fine() {
+    const n = Math.min(Pack.food, this.price + 1); Pack.food -= n; this.till = this.now + 24; this.over = false; this.mad = -1; this.guard(); Thieves.settle(); Sound.cloth(Man.x, Man.z); Cam.kick = .6; if (n) Hud.pop(`They took ${n} food`);
+    Story.say_(n ? "'There. That is what it costs to climb. Now you are a customer.'" : "'He has got nothing. Look at him. Let him go.'");
   },
   /* Over the pole he goes. The dog fits under it. */
   *climb() {

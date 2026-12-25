@@ -19,7 +19,7 @@ const Cam = {
       const drive = Input.fingers || Input.noLock || Input.pad.x || Input.pad.y;   // no mouse steering: swing around behind by itself
       if (drive && Input.idle > .9 && who.speed > 1) this.yaw += clamp(turnGap(this.yaw, who.yaw), -1.2, 1.2) * ease(.9, dt);
     }
-    if (this.shotNow) {
+    if (this.shotNow) { if (who.tip) who.tip.visible = true;
       const o = this.shotNow; o.t += dt; const u = smooth(0, 1, o.t / o.secs), val = (a, b) => { const p = typeof a === 'function' ? a() : a; if (!b) return p; const q = typeof b === 'function' ? b() : b; return p.map((v, i) => lerp(v, q[i], u)); };
       const p = val(o.pos, o.pos2), l = val(o.look, o.look2); c.position.set(p[0], p[1], p[2]); if (o.shaky) { c.position.x += noise(o.t * 9, 1) * o.shaky; c.position.y += noise(o.t * 9, 7) * o.shaky; } c.lookAt(l[0], l[1], l[2]); this.setFov(o.fov2 ? lerp(o.fov, o.fov2, u) : o.fov); this.seenAt = l;
       this.fresh = true; this.settle(c); return;
@@ -37,8 +37,8 @@ const Cam = {
     // shorten the distance if a hill or a building is in the way
     let d = this.goal * lerp(1, .74, H); const reach = d, px = -sy * cp, pz = -cy * cp, py = sp;
     for (let i = 1; i <= 10; i++) { const q = reach * i / 10; if (groundY(ax + px * q, az + pz * q) + .28 > ay + py * q) { d = Math.max(.7, reach * (i - 1) / 10); break; } }
-    if (!inside) for (const w of WALLS) if (w.on && w.h > 1.9) { const ex = ax + px * d, ez = az + pz * d; if (crossing(ax, az, ex, ez, w)) { const X = w.x2 - w.x1, Z = w.z2 - w.z1, den = (ex - ax) * Z - (ez - az) * X, t = ((w.x1 - ax) * Z - (w.z1 - az) * X) / (den || 1e-6); d = Math.max(.7, d * clamp(t) - .3); } }
-    this.dist = this.fresh ? d : this.dist + (d - this.dist) * ease(d < this.dist ? 18 : 4, dt);
+    if (!inside) for (const w of WALLS) if (w.on && w.h > 1.9) { const ex = ax + px * d, ez = az + pz * d; if (crossing(ax, az, ex, ez, w)) { const X = w.x2 - w.x1, Z = w.z2 - w.z1, den = (ex - ax) * Z - (ez - az) * X, t = ((w.x1 - ax) * Z - (w.z1 - az) * X) / (den || 1e-6); d = Math.max(.22, d * clamp(t) - .3); } }
+    if (!inside) d = Math.min(d, Road.clear(ax, ay, az, px, py, pz, d)); this.dist = this.fresh ? d : this.dist + (d - this.dist) * ease(d < this.dist ? 30 : 4, dt); if (who.tip) who.tip.visible = this.dist > .62;      // back against a wall: look over his shoulder without him in the way
     const D = this.dist, y = Math.max(ay + py * D, groundY(ax + px * D, az + pz * D) + .28);
     c.position.set(ax + px * D, y, az + pz * D);
     c.lookAt(ax + sy * cp * 8, ay - sp * 8, az + cy * cp * 8);

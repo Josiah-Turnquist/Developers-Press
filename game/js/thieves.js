@@ -15,7 +15,7 @@ class Thief {
     const b = this.b, s = this.state; if (s === 'sleep') return; if (s === 'sit') { b.stand('step').hands('knees'); if (this.gun) this.gun.visible = false; return; }
     if (this.gun) this.gun.visible = true; b.stand('').hands(s === 'aim' ? 'aim' : this.gun ? 'hold' : this.lamp ? 'lamp' : 'easy'); if (this.grip) { this.grip.up = s === 'aim' ? 0 : .62; this.grip.turn = s === 'aim' ? 0 : 1; }
   }
-  set(state) { if (state === this.state) return this; if (this.state === 'sleep') this.b.lieGoal = 0; this.state = state; this.t = 0; this.pose(); return this; }
+  set(state) { if (state === this.state) return this; if (this.state === 'sleep') this.b.lieGoal = 0; this.state = state; if (state !== 'sit') this.nap = false; this.t = 0; this.pose(); return this; }
   get x() { return this.b.x; } get z() { return this.b.z; }
 
   step(dt, x, z, speed, stop = .5) {
@@ -78,6 +78,10 @@ const Thieves = {
   clear() { for (const t of this.all) t.drop(); this.all = []; this.watch = false; this.shoot = true; this.keep = 17; this.ease = 1; this.fired = 0; this.warn = 3; this.lastHit = -9; this.onHit = this.onShot = this.onLost = this.onSpot = this.onGrab = null; this.quiet = this.grab = this.canLose = this.brave = false; this.lure = 16; this.loud = 34; this.rob = null; },
   /* They have what they came for, or it is getting late: off they go, along the last part of the way they had in mind. */
   leave() { this.watch = false; this.rob = null; this.onLost = null; for (const t of this.all) { if (!t.route || !t.oneWay) { t.gone = true; continue; } const L = t.route, half = Math.floor(L.length * .55); let k = L.length - 1, best = 1e9; for (let i = half; i < L.length; i++) { const e = far(L[i][0], L[i][1], t.x, t.z); if (e < best) { best = e; k = i; } } t.leg = k; t.wait = 0; t.alert = 0; t.set('round'); } },
+  /* It is over, and everybody goes back to where he was. */
+  settle() {
+    this.watch = false; for (const t of this.all) { if (t.state === 'sleep') continue; const o = t.o; t.alert = 0; t.cool = 9; if (t.route) { t.set('round'); continue; } if (far(t.x, t.z, o.x, o.z) < .3) { t.set(o.state || 'idle'); continue; } t.tell(o.x, o.z, 1.5, { then: q => { q.b.x = o.x; q.b.z = o.z; q.b.yaw = o.yaw || 0; q.set(o.state || 'idle'); } }); }
+  },
   /* One of them is sure he saw you. */
   spot(t) { if (this.onSpot) { const f = this.onSpot; this.onSpot = null; f(t); return; } this.wake(); },
   wake() { this.watch = false; for (const t of this.all) if (t.state !== 'told') { t.set('chase'); t.cool = rand(.8, 2.6); } },

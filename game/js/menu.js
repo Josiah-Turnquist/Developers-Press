@@ -25,7 +25,7 @@ const Menu = {
   /* title goes on the road sign. fill puts things on the page, back is where "Back" goes.
      o: on (hood, tarp or wall), dark (by the fire), aside (a few words next to the sign), cls */
   open(title, fill, back, o = {}) {
-    const p = el('section', 'page ' + (o.cls || '')), body = el('div', 'body'), h = el('div', 'head'); if (back) { const b = strip({ text: 'Back', icon: 'back', cls: 'nav', fn: back }); b.dataset.name = 'Back'; h.append(b); } h.append(el('h2', 'plate', title)); if (o.aside) h.append(el('p', 'aside', o.aside)); fill(body, h); p.append(h, body); this.put(p, back, o);
+    const p = el('section', 'page ' + (o.cls || '')), body = el('div', 'body'), h = el('div', 'head'); if (back) { const b = strip({ text: 'Back', icon: 'back', cls: 'nav', fn: back }); b.dataset.name = 'Back'; h.append(b); } h.append(el('h2', title.length > 13 ? 'plate long' : 'plate', title)); if (o.aside) h.append(el('p', 'aside', o.aside)); fill(body, h); p.append(h, body); this.put(p, back, o);
   },
   /* He was here too: a few muddy paw prints across whatever the page lies on, somewhere different on every page. */
   paws(t, seed) { const r = makeRandom(seed), way = r() * 5 - 2.5, n = 3 + Math.floor(r() * 2); let x = 46 + r() * 34, y = 62 + r() * 20; for (let i = 0; i < n; i++) { const m = el('i', 'mud'), s = i % 2 ? 4 : -4; m.style.left = x + Math.cos(way) * s + '%'; m.style.top = y + Math.sin(way) * s * 1.7 + '%'; m.style.transform = `rotate(${way + (r() - .5) * .3}rad)`; m.style.opacity = .30 + r() * .3; x += Math.sin(way) * 8; y -= Math.cos(way) * 14; t.append(m); } },

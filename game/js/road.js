@@ -10,7 +10,7 @@ const deckMat = () => MATS.deck || (MATS.deck = paint(new THREE.MeshLambertMater
     float lie = smoothstep(1.-uSnow*2., 1.14-uSnow*2., softNoise(p*.21)*.55+softNoise(p*.9+5.)*.30+softNoise(p*3.1)*.15); lie *= 1.-smoothstep(.50,.66, softNoise(vec2(p.x*.55, p.y*.16)+4.)*.62+softNoise(p*1.9)*.38)*mix(.95,.72,smoothstep(.6,1.,uSnow)); diffuseColor.rgb = mix(c, uSnowTint, lie); }` }));
 
 const Road = {
-  things: [], wrecks: [], map: [], line: null, spots: {},
+  things: [], wrecks: [], hulls: [], map: [], line: null, spots: {},
 
   /* A place by the road: z is how far along, q how far to the east of the middle line. */
   at(z, q = 0) { const t = roadTurn(z); return { x: roadX(z) + Math.cos(t) * q, z: z - Math.sin(t) * q, turn: t }; },
@@ -110,7 +110,7 @@ const Road = {
   sign(name, z, o = {}) {
     const s = Signs.ALL[name], way = o.toward || 1, p = this.at(z, (o.q || 7.6) * way), g = new THREE.Group(), k = new Kit(361 + Math.round(z)), w = s.w * (o.scale || 1), h = s.h * (o.scale || 1), lift = o.lift || 1.9, y = landY(p.x, p.z), post = { kind: 'rust', worn: .3, bare: 1, straight: 1 };
     const legs = o.legs || (w > 1.6 ? [-w * .36, w * .36] : [0]); for (const x of legs) k.box(.07, lift + h + .3, .06, STEEL, x, (lift + h - .5) / 2, -.05, 0, 0, 0, post); if (s.draw !== 'diamond' && s.draw !== 'stop') { k.box(w * .985, h * .985, .02, GALV, 0, lift + h / 2, -.012, 0, 0, 0, { kind: 'rust', worn: .25, sharp: 1 }); for (const e of [.25, .75]) k.box(w * .9, .05, .03, STEEL, 0, lift + h * e, -.03, 0, 0, 0, post); }
-    const b = Signs.board(name, o.scale || 1); b.position.set(0, lift + h / 2, .003); g.add(k.mesh(solidMat()), b); g.position.set(p.x, y - .05, p.z); g.rotation.order = 'YXZ'; g.rotation.set(o.back || 0, (way > 0 ? 0 : Math.PI) + p.turn + (o.turn || 0), o.lean || 0); this.add(g, w > 3 ? 260 : 170); for (const x of legs) { const t = g.rotation.y; addRound(p.x + Math.cos(t) * x, p.z - Math.sin(t) * x, .1, 2); } return g;
+    const b = Signs.board(name, o.scale || 1); b.position.set(0, lift + h / 2, .003); g.add(k.mesh(solidMat()), b); const back = { stop: 'backStop', diamond: 'backDiamond' }[s.draw]; if (back) { const r = Signs.board(back, w / Signs.ALL[back].w); r.position.set(0, lift + h / 2, -.012); r.rotation.y = Math.PI; g.add(r); } g.position.set(p.x, y - .05, p.z); g.rotation.order = 'YXZ'; g.rotation.set(o.back || 0, (way > 0 ? 0 : Math.PI) + p.turn + (o.turn || 0), o.lean || 0); this.add(g, w > 3 ? 260 : 170); for (const x of legs) { const t = g.rotation.y; addRound(p.x + Math.cos(t) * x, p.z - Math.sin(t) * x, .1, 2); } return g;
   },
   boards() {
     this.sign('last', 306, { lean: -.05 }); this.sign('gone', 176, { q: 8.4, lift: 1.6, lean: .03 }); this.sign('speed', 146, { lean: .12, back: -.06 }); this.sign('limit', 66, { lean: -.04 }); this.sign('bridge', 82, { lean: .05 }); this.sign('view', 47, { q: 8.2, lift: 1.4, back: .05 });
@@ -123,8 +123,16 @@ const Road = {
   /* ---- putting a dead car somewhere. turn: from the way the road runs. ---- */
   car(name, x, z, yaw, a, b, o = {}) {
     const g = Wrecks.make(name, a, b, o), [bx0, bx1, by0, by1] = g.box, s = Math.sin(yaw), c = Math.cos(yaw), F = Math.min(2.2, -by0 * .7), B = Math.min(3.3, by1 * .7), W = .8, H = (u, v) => groundY(x + c * u + s * v, z - s * u + c * v); const f = H(0, F), r = H(0, -B), l = H(W, 0), q = H(-W, 0);
-    g.rotation.order = 'YXZ'; g.rotation.set(-Math.atan2(f - r, F + B) + (o.nose || 0), yaw, Math.atan2(l - q, W * 2) + (o.roll || 0)); g.position.set(x, lerp(r, f, B / (F + B)) - (o.sink || .03), z); this.add(g, 230); this.wrecks.push(Object.assign(g, { at: { x, z, yaw }, kind: name }));
+    g.rotation.order = 'YXZ'; g.rotation.set(-Math.atan2(f - r, F + B) + (o.nose || 0), yaw, Math.atan2(l - q, W * 2) + (o.roll || 0)); g.position.set(x, lerp(r, f, B / (F + B)) - (o.sink || .03), z); this.add(g, 230); this.wrecks.push(Object.assign(g, { at: { x, z, yaw }, kind: name })); this.hulls.push({ x, z, y: g.position.y, s, c, box: g.box });
     const n = Math.max(3, Math.round((by1 - by0) / 1.3)), R = o.r || Math.min(1.15, (bx1 - bx0) / 2 * .86); if (!o.free) for (let i = 0; i < n; i++) { const v = lerp(-by1 + R * .8, -by0 - R * .8, i / (n - 1)); addRound(x + s * v, z + c * v, R, o.h || (g.box[4] > 2.2 ? 2.6 : 1.4)); } this.map.push([name, x, z]); if (roadGap(x, z) > 4.4) bareGround(x, z, .55, (by1 - by0) / 2 - .5, yaw, 2.2); return g;
+  },
+  /* How far you can look from a spot before a dead car is in the way. The camera uses it, so that it never ends up inside one. */
+  clear(x, y, z, dx, dy, dz, d) {
+    for (const q of this.hulls) {
+      const X = x - q.x, Z = z - q.z; if (X * X + Z * Z > 170) continue; const u = X * q.c - Z * q.s, v = X * q.s + Z * q.c, du = dx * q.c - dz * q.s, dv = dx * q.s + dz * q.c, [a, b, e, f, top] = q.box; for (const m of [.22, 0]) { let t0 = 0, t1 = d, inside = true;
+      for (const [p, w, lo, hi] of [[u, du, a - m, b + m], [v, dv, -f - m, -e + m], [y - q.y, dy, -1, top + m]]) { if (p < lo || p > hi) inside = false; if (Math.abs(w) < 1e-5) { if (p < lo || p > hi) t0 = 1e9; continue; } const A = (lo - p) / w, B = (hi - p) / w; t0 = Math.max(t0, Math.min(A, B)); t1 = Math.min(t1, Math.max(A, B)); }
+      if (inside) continue; if (t0 < t1) d = Math.max(.22, t0); break; }
+    } return d;
   },
   on(name, z, q, turn, a, b, o) { const p = this.at(z, q); return this.car(name, p.x, p.z, p.turn + turn, a, b, o); },
   cars() {

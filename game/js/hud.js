@@ -139,7 +139,7 @@ const Hud = {
       const e = $(id), pic = el('canvas', 'photo'), rime = Frost.make(168, 168, id === 'n-man' ? 3 : 8), name = el('b'); pic.width = pic.height = 240; rime.className = 'shot rime'; const card = el('div', 'pola', pic, rime, name, Ink.loop(id === 'n-man' ? 1 : 2)); pic.classList.add('shot'); const jars = el('div', 'jars'), P = this.parts[id] = { e, pic, rime, name, mood: el('span', 'mood flag'), need: {}, key: '' }; P.mood.hidden = true; card.append(P.mood);
       for (const k in this.NEED) { const j = this.jar(k); jars.append(j); P.need[k] = { j, at: 0, was: 0 }; } e.append(card, jars);
     }
-    for (const k in Pack.NAMES) { const n = el('span'), e = el('div', 'chip', thing(k, ''), n); e.hidden = true; e.setAttribute('role', 'img'); $('pack').append(e); this.chips[k] = { e, n, v: 0, till: 0 }; }
+    for (const k in Pack.NAMES) { const n = el('span'), e = el('div', 'chip', thing(k, ''), n); e.hidden = true; e.setAttribute('role', 'img'); $('pack').append(e); this.chips[k] = { e, n, v: 0, till: 0, extra: !['wood', 'food', 'water'].includes(k) }; }
     this.actRing = Ink.ring(); $('act').querySelector('.ring').prepend(this.actRing); $('pause').append(sign('pause')); $('mark').prepend(sign('down')); $('dot').append(sign('rabbit')); $('hear').append(sign('bark'));
     const f = $('cold'); this.rime = () => { const w = Math.min(1100, Math.round(innerWidth * .8)), h = Math.round(w * innerHeight / innerWidth); if (this.rimeFor === w + 'x' + h) return; this.rimeFor = w + 'x' + h; f.textContent = ''; f.append(Frost.make(w, h, 11)); };
   },
@@ -154,7 +154,8 @@ const Hud = {
     };
     set('n-man', man, man && Booth.man(), 'Me', Needs.sick > 0 ? 'Sick' : Needs.wet > .5 ? 'Soaked' : ''); set('n-dog', dog, dog && Booth.dog() + (this.FACE[mood] || 'calm'), Game.dogInfo.name === 'the pup' ? 'Pup' : Game.dogInfo.name, this.TELL.includes(mood) ? mood : '');
     // food, water and wood are always there. The rest shows up when it changes and goes back in the pack after a bit
-    for (const k in this.chips) { const c = this.chips[k], v = Needs.withMan ? Pack[k] : 0; if (c.v !== v) { c.v = v; c.n.textContent = v || ''; c.e.setAttribute('aria-label', `${v} ${Pack.NAMES[k]}`); c.till = Math.max(c.till, G.time + 7); } const on = v > 0 && (k === 'wood' || k === 'food' || k === 'water' || G.time < c.till) || !!c.e.querySelector('em'); if (c.e.hidden === on) c.e.hidden = !on; }
+    const most = innerWidth < 900 || innerHeight < 480 ? 1 : 3, late = Object.values(this.chips).filter(c => c.extra && G.time < c.till).sort((a, b) => b.till - a.till).slice(0, most);      // besides the three you always need, only the last few things that changed
+    for (const k in this.chips) { const c = this.chips[k], v = Needs.withMan ? Pack[k] : 0; if (c.v !== v) { c.v = v; c.n.textContent = v || ''; c.e.setAttribute('aria-label', `${v} ${Pack.NAMES[k]}`); c.till = Math.max(c.till, G.time + 7); } const on = !c.extra ? v > 0 || !!c.e.querySelector('em') : late.includes(c) && (v > 0 || !!c.e.querySelector('em')); if (c.e.hidden === on) c.e.hidden = !on; }
   },
 
   /* ---- the keys and what they do, or bottle caps on a touch screen ---- */
@@ -171,7 +172,7 @@ const Hud = {
   },
   /* Bottle caps in two rings around the big lid. They stay put, so your thumb can learn where they are. */
   pads(list, icon) {
-    const p = $('pads'), k = Math.min(1, innerWidth / 470, innerHeight / 400), place = [[104, 0], [104, 45], [104, 90], ...[0, 23, 45, 67, 90].map(a => [180, a]), [254, 8], [254, 25]], L = list.filter(l => l[0] !== 'run').sort((a, b) => this.CLOSE.indexOf(a[0]) - this.CLOSE.indexOf(b[0])); for (const b of [...p.children]) if (b !== this.useBtn) b.remove(); p.style.transform = `scale(${k})`;
+    const p = $('pads'), k = Math.min(1, innerWidth / (innerWidth > innerHeight ? 780 : 470), innerHeight / 400), place = [[104, 0], [104, 45], [104, 90], ...[0, 23, 45, 67, 90].map(a => [180, a]), [254, 8], [254, 25]], L = list.filter(l => l[0] !== 'run').sort((a, b) => this.CLOSE.indexOf(a[0]) - this.CLOSE.indexOf(b[0])); for (const b of [...p.children]) if (b !== this.useBtn) b.remove(); p.style.transform = `scale(${k})`;
     L.forEach(([a, , words], i) => { const [r, deg] = place[Math.min(i, place.length - 1)], b = el('button', a === this.want ? 'want' : '', sign(icon(a, words)), el('span', '', a === 'low' && /up/.test(words) ? 'Up' : a === 'one' && /rabbit/.test(words) ? 'Rabbit' : this.SHORT[a])), t = deg * Math.PI / 180; b.setAttribute('aria-label', this.names(words)); b.dataset.a = a; b.style.left = `${-54 - Math.cos(t) * r}px`; b.style.top = `${-54 - Math.sin(t) * r}px`; this.tap(b, a); p.append(b); });
     if (!this.useBtn) { const b = this.useBtn = el('button', 'main', sign('use'), el('span')); b.style.left = b.style.top = '-54px'; b.dataset.a = 'use'; b.prepend(this.useRing = Ink.ring('turn')); this.tap(b, 'use'); p.prepend(b); }
   },
