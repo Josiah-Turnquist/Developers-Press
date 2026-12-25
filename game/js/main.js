@@ -116,7 +116,7 @@ const Game = {
     const at = Cam.shotNow ? Cam.seenAt : null, near = at ? new V3(at[0], groundY(at[0], at[2]), at[2]) : new V3(w.x + Math.sin(Cam.yaw) * 1.6, w.y || f.y, w.z + Math.cos(Cam.yaw) * 1.6); if (this.state === 'title') near.set(Man.b.x, Man.b.y, Man.b.z);
     if (at) { const d = Math.hypot(at[0] - c.position.x, at[1] - c.position.y, at[2] - c.position.z); Lens.look(d, clamp(3.4 / (d + 1.2) + .12, .25, 1) * (Cam.shotNow.sharp ? 0 : 1), Cam.shotNow.t < .1); } else if (this.state === 'title') Lens.look(gap(c.position, Man.b), .55); else Lens.look(Cam.dist, 0, Cam.fresh);
     Sky.update(dt, c, f, near); showPlants(c); FX.update(dt, c); Scent.pix = G.renderer.domElement.height / (2 * Math.tan(c.fov * Math.PI / 360)); Scent.update(dt, this.as === 'dog' && this.state === 'play', Dog.sniffing, Dog.b);
-    const dir = tmpV; c.getWorldDirection(dir); Sound.update(dt, c.position, Math.atan2(dir.x, dir.z), Build.den.inside);
+    const dir = tmpV; c.getWorldDirection(dir); Sound.update(dt, c.position, Math.atan2(dir.x, dir.z), Build.room);
     if (this.state === 'play') { Hud.commands(this.commands()); Hud.update(dt, c, Story.who); Hud.touchUse(); $('dot').hidden = !(this.as === 'man' && Story.cmds.has('go') && !Cam.shotNow); $('dot').className = this.prey ? 'on' : ''; Hud.clock(Clock.on ? Clock.day : 0, Clock.on ? Clock.words() : '', Needs.on && !Cam.shotNow ? Needs.word() : ''); $('hurt').style.opacity = clamp(Man.hurt * .8 + (Man.hits >= 2 ? .16 : 0)).toFixed(2); }
     if (!this.dark && !covered) Lens.draw(dt);
   },

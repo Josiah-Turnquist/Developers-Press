@@ -64,7 +64,7 @@ const Man = {
     const last = this.crumbs[this.crumbs.length - 1]; if (!last || far(last.x, last.z, b.x, b.z) > 1.4) { this.crumbs.push({ x: b.x, z: b.z }); if (this.crumbs.length > 90) this.crumbs.shift(); }
     this.hurt = Math.max(0, this.hurt - dt * .5);
     b.update(dt);
-    if (U.uSnow.value > .4 && b.root.visible && !Build.den.inside) { this.puff = (this.puff || 0) - dt; if (this.puff < 0) { this.puff = b.speed > 3 ? 1 : 2.6; FX.breath(b.x + Math.sin(b.yaw) * .2, b.y + 1.55 - b.stance.crouch * .3 - b.stance.sit * .85 - b.stance.kneel * .45, b.z + Math.cos(b.yaw) * .2, b.yaw); } }
+    if (U.uSnow.value > .4 && b.root.visible && !Build.room) { this.puff = (this.puff || 0) - dt; if (this.puff < 0) { this.puff = b.speed > 3 ? 1 : 2.6; FX.breath(b.x + Math.sin(b.yaw) * .2, b.y + 1.55 - b.stance.crouch * .3 - b.stance.sit * .85 - b.stance.kneel * .45, b.z + Math.cos(b.yaw) * .2, b.yaw); } }
   },
   /* Two fingers and the four notes. */
   whistle() { if (this.carrying) return false; const b = this.b; Sound.whistle(b.x, b.z); if (b.speed < .5 && !this.busy) this.act(1.1, this.low ? 'crouch' : '', 'whistle'); return true; },

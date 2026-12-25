@@ -40,9 +40,11 @@ const Needs = {
   },
   stop() { this.on = false; this.down = false; Hud.needs(false); Man.slow = 1; Dog.drag = 1; if (Man.b) Man.b.cold = 0; Hud.frost(0); },
 
-  covered(x, z) { const C = Build.den; if (Math.abs(x - C.x) < C.w && Math.abs(z - C.z) < C.d) return true; for (const s of Wild.shelters) if (far(x, z, s.x, s.z) < 2.6) return true; return false; },
+  covered(x, z) { return !!Build.roomAt(x, z) || Wild.shelters.some(s => far(x, z, s.x, s.z) < 2.6); },
+  /* How much of the cold gets to you here: 1 in the open, less behind a wall. */
+  draft(x, z) { const R = Build.roomAt(x, z); return R ? R.draft : Wild.shelters.some(s => far(x, z, s.x, s.z) < 2.6) ? .38 : 1; },
   /* How fast someone cools down at this spot. Below zero means they are warming up. */
-  chill(x, z) { const heat = FX.heatAt(x, z), air = this.air + Sky.storm * .55 + (Sky.now.stars > .5 ? .16 : 0); return heat > .1 ? -heat * 7.5 : air * (this.covered(x, z) ? .3 : 1); },
+  chill(x, z) { const heat = FX.heatAt(x, z), air = this.air + Sky.storm * .55 + (Sky.now.stars > .5 ? .16 : 0); return heat > .1 ? -heat * 7.5 : air * this.draft(x, z); },
   word() { const m = this.chill(this.at.x, this.at.z); return m < 0 ? 'Warm by the fire' : m < .05 ? 'Warm out' : m < .14 ? 'Mild' : m < .34 ? 'Cold' : m < .62 ? 'Freezing' : 'Deadly cold'; },
   get at() { return Story.who || Man.b; },
 

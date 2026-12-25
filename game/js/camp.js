@@ -8,8 +8,8 @@ const Camp = {
   MAKE: [
     ['Bandage', 'bandage', { cloth: 1 }, 'For whoever is hurt', () => { const who = !Needs.withDog || Needs.man.health <= Needs.dog.health ? 'man' : 'dog'; Needs[who].health = Math.min(100, Needs[who].health + 40); Man.act(1, 'kneel', 'reach'); Sound.cloth(Man.x, Man.z); }],
     ['Torch', 'torch', { wood: 1, cloth: 1 }, 'Wolves hate it', () => Wild.torchOn()],
-    ['Snare', 'snare', { wood: 1, cord: 1 }, 'Rabbits by morning', () => Wild.setSnare(), () => !Build.den.inside],
-    ['Tarp shelter', 'tarp', { wood: 4, cloth: 1, cord: 1 }, 'Sleep out of the wind', () => { const p = Story.by(Man.b, 2.4); Wild.addShelter(p.x, p.z, Man.b.yaw + Math.PI); }, () => !Build.den.inside],
+    ['Snare', 'snare', { wood: 1, cord: 1 }, 'Rabbits by morning', () => Wild.setSnare(), () => !Build.room],
+    ['Tarp shelter', 'tarp', { wood: 4, cloth: 1, cord: 1 }, 'Sleep out of the wind', () => { const p = Story.by(Man.b, 2.4); Wild.addShelter(p.x, p.z, Man.b.yaw + Math.PI); }, () => !Build.room],
     ['Coat for {n}', 'dogcoat', { hide: 2, cord: 1 }, '{He} stays warmer', () => { Pack.dogCoat = true; Dog.b.dressUp(true); Dog.happy = 1; Sound.cloth(Man.x, Man.z); }, () => !Pack.dogCoat && Needs.withDog && !Dog.pup],
     ['Fur in your coat', 'fur', { hide: 3, cord: 1 }, 'You stay warmer', () => { Pack.coat = true; Sound.cloth(Man.x, Man.z); }, () => !Pack.coat],
   ],
@@ -27,7 +27,7 @@ const Camp = {
 
   draw() {
     const N = Needs, f = Wild.hearth(2.9), lit = !!(f && f.on), dog = N.withDog && Dog.b.root.visible && gap(Dog.b, Man.b) < 10, now = document.activeElement, before = now && now.dataset ? now.dataset.name : '', on = (k, n = 1) => Pack[k] >= n;
-    const when = Clock.on ? `Day ${Clock.day}, ${Clock.words().toLowerCase()}` : '', where = Build.den.inside ? Build.den.name || 'Home' : lit ? 'Campground' : 'What we have';
+    const when = Clock.on ? `Day ${Clock.day}, ${Clock.words().toLowerCase()}` : '', where = Build.room ? Build.room.name || 'Home' : lit ? 'Campground' : 'What we have';
     Menu.open(where, s => {
       const stat = el('div', 'stat', this.one('man', Booth.man(), 'Me', N.sick > 0 ? 'Sick' : '')), mood = Dog.mood(); if (N.withDog) stat.append(this.one('dog', Booth.dog() + (Hud.FACE[mood] || 'calm'), Game.dogInfo.name === 'the pup' ? 'Pup' : Game.dogInfo.name, dog ? (Hud.TELL.includes(mood) ? mood : '') : 'Not here'));
       const goods = el('div', 'goods'); for (const k in Pack.NAMES) { const g = el('div', 'good' + (Pack[k] ? '' : ' none'), thing(k), Pack[k] ? el('b', '', String(Pack[k])) : '', el('span', 'flag', Pack.NAMES[k])); g.setAttribute('role', 'img'); g.setAttribute('aria-label', `${Pack[k]} ${Pack.NAMES[k]}`); if (Pack[k] >= Pack.room(k)) { g.classList.add('full'); g.title = 'No room for more'; } goods.append(g); }
@@ -48,7 +48,7 @@ const Camp = {
       if (Clock.on && Wild.sleepy) { const late = Clock.h > 16.8 || Clock.h < 5, need = f ? Wild.nightWood(f) : 9; row(doit, 'Sleep until morning', 'sleep', !late ? 'It is too early' : !f && !N.covered(Man.x, Man.z) ? 'You need a fire or a shelter' : need > 0 ? `The fire needs ${need} more wood to last the night` : 'The fire will last the night', null, Wild.canSleep(), () => Story.side(Wild.sleep())); }
       for (const [name, pic, cost, small, fn, when_] of this.MAKE) if (!when_ || when_()) row(make, name, pic, small, cost, Pack.can(cost), () => { Pack.pay(cost); fn(); this.made = name; Hud.pop(`${name}: done`); });
       s.append(el('div', 'lay', el('div', 'left', el('div', 'top', stat, goods), doit), el('div', 'book paper', el('h3', '', 'Things I can make'), make)));
-    }, () => this.close(), { on: 'tarp', dark: lit || Build.den.inside, aside: when, cls: 'camp', focus: false });
+    }, () => this.close(), { on: 'tarp', dark: lit || !!Build.room, aside: when, cls: 'camp', focus: false });
     const L = [...$('over').querySelectorAll('button:not(:disabled)')], best = L.find(b => this.wants.includes(b.dataset.name)) || L.find(b => b.dataset.name === before && before !== 'Back') || L.find(b => b.dataset.name !== 'Back') || L[0]; best.focus({ preventScroll: true });
   },
   close(quick) { if (!this.up) return; this.up = false; Menu.backTo = null; $('over').hidden = true; $('over').textContent = ''; Game.held = false; if (!quick || Game.state === 'play') { Game.free(false); $('pause').hidden = false; } },

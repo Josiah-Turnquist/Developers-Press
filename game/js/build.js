@@ -10,7 +10,7 @@ const windowMat = paint(new THREE.MeshLambertMaterial({ color: 0x28323c, emissiv
     float f = pow(1.-max(dot(normalize(normal), normalize(vViewPosition)),0.), 3.), warm = max(emissive.r, max(emissive.g, emissive.b)); diffuseColor.rgb = mix(vec3(.016,.020,.024), vec3(.72,.80,.88), frost);
     totalEmissiveRadiance *= (.42+.85*smoothstep(.0,.75,1.-length((vPane-vec2(.5,.62))*vec2(1.1,1.3))))*(1.-.5*frost); totalEmissiveRadiance += uWaterSky*(.10+.55*f+.10*softNoise(vPane*vec2(2.,5.)+vGround.x))*(1.-frost)*(1.-min(warm*.6,.9));
     // from inside the old cabin you look out at the sky, not at lamp light
-    vec3 rp = vGround-uRoom; if (abs(rp.x) < 3.7 && abs(rp.z) < 3. && abs(rp.y-1.5) < 2.5 && (cameraPosition.z-vGround.z)*rp.z < 0.) totalEmissiveRadiance = uWaterSky*(.75+.5*vPane.y)*mix(1., .55, frost); }` });
+    vec3 rp = vGround-uRoom; if (abs(rp.x) < uRoomSize.x+.5 && abs(rp.z) < uRoomSize.z+.5 && abs(rp.y-1.5) < 2.5 && (cameraPosition.z-vGround.z)*rp.z < 0.) totalEmissiveRadiance = uWaterSky*(.75+.5*vPane.y)*mix(1., .55, frost); }` });
 
 /* A wall of stacked logs from a to b (seen from above). holes: doors and windows as [from, to, low, high]. */
 function logWall(k, ax, az, bx, bz, h, holes = [], r = .14) {
@@ -53,7 +53,7 @@ function windowAt(k, group, x, y, z, turn, w = .8, h = .7, lift = 0) {
 }
 
 const Build = {
-  gates: {}, fires: {}, all: null, rooms: [],      // rooms: places with a roof that you can walk into
+  gates: {}, fires: {}, all: null, rooms: [], room: null,      // rooms: places with a roof that you can walk into. room: the one the player is in right now
 
   put(kit, x, y, z, turn = 0, mat = solidMat()) { const m = kit.mesh(mat); m.position.set(x, y, z); m.rotation.y = turn; this.all.add(m); return m; },
 
@@ -208,7 +208,7 @@ const Build = {
 
   /* ---- the old trapper's cabin, with an inside ---- */
   oldCabin() {
-    const X = 40, Z = -206, Y = landY(X, Z), w = 3.3, d = 2.6, h = 2.3, rise = 1.35, g = new THREE.Group(), kits = {}, C = this.den = { x: X, z: Z, w, d, y: Y + .12, group: g, parts: [] };
+    const X = 40, Z = -206, Y = landY(X, Z), w = 3.3, d = 2.6, h = 2.3, rise = 1.35, g = new THREE.Group(), kits = {}, C = this.den = { x: X, z: Z, w, d, y: Y + .12, roofY: 2.3, draft: .3, group: g, parts: [], light: { size: [3.2, 3.5, 2.52, .52], door: [0, 2.5, .40], win: [2, 2.4, 1.5, -2.4] } };
     g.position.set(X, Y + .1, Z); this.all.add(g); this.rooms.push(C);
     const part_ = (name, nx, nz, fn) => { const k = new Kit(81 + C.parts.length), s = new THREE.Group(); k.dry = name !== 'roof'; fn(k, s); s.add(k.mesh(name === 'roof' ? solidMat() : plainMat({}))); g.add(s); C.parts.push({ name, nx, nz, node: s, at: [X + nx * w, Z + nz * d] }); return s; };
     // the door side faces south (+z), toward the trail
@@ -234,22 +234,30 @@ const Build = {
     addWall(X - w, Z - d, X + w, Z - d, { h: 3 }); addWall(X + w, Z - d, X + w, Z + d, { h: 3 }); addWall(X - w, Z + d, X - w, Z - d, { h: 3 }); addWall(X - w, Z + d, X - .55, Z + d, { h: 3 }); addWall(X + .55, Z + d, X + w, Z + d, { h: 3 });
     addWall(X + w - .7, Z - 2.3, X + w - .7, Z - .4, { h: .6, r: .45 }); addWall(X + w - 1.2, Z + 1.45, X + w - .5, Z + 1.45, { h: .8, r: .3 }); addWall(X - w + .3, Z - .9, X - w + .3, Z + .9, { h: 1.5, r: .35 }); addRound(X - w - .3, Z, .6, 4);
     addFloor(X, Z, w, d + .15, 0, Y + .12);
-    C.hearth = { x: X - w + .55, z: Z, y: Y + .18 }; C.rug = { x: X - w + 1.65, z: Z }; C.door = { x: X, z: Z + d }; C.smoke = { x: X - w - .3, y: Y + h + rise + .7, z: Z };
+    C.hearth = { x: X - w + .55, z: Z, y: Y + .18 }; C.rug = { x: X - w + 1.65, z: Z }; C.door = { x: X, z: Z + d, nx: 0, nz: 1 }; C.smoke = { x: X - w - .3, y: Y + h + rise + .7, z: Z };
     // things outside
     const o = new Kit(95), oy = (x, z) => landY(x, z);
     o.pole([44.6, oy(44.6, -199), -199], [44.6, oy(44.6, -199) + .55, -199], .34, .32, WOOD.log, 14, { kind: 'bark' }); for (let i = 0; i < 8; i++) o.pole([46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -200.3], [46.2 + (i % 4) * .2, oy(46.5, -200) + .1 + Math.floor(i / 4) * .17, -199.8], .095, .095, 0x8f6e4b, 9, { vary: .3, kind: 'bark' });
     this.put(o, 0, 0, 0); addRound(44.6, -199, .36, .6);
   },
   unseen: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
-  /* When someone is inside, hide the roof and whichever walls are between them and the camera. A camera that stands in the room sees the roof. */
+  /* The room that holds this spot, if there is one. */
+  roomAt(x, z) { for (const R of this.rooms) if (Math.abs(x - R.x) < R.w && Math.abs(z - R.z) < R.d) return R; return null; },
+  /* When someone is inside, hide the roof and whichever walls are between them and the camera. A camera that stands in the room sees the roof.
+     A room: x, z, w and d (half as wide and deep), y (its floor), roofY (how high the walls are), parts [{ name, nx, nz, node, at }], door { x, z, nx, nz }, way (spots to walk by from the door in),
+     draft (how much of the cold gets in), light (see GLSL_ROOM). */
   peekInside(p, cam) {
-    const C = this.den, inside = Math.abs(p.x - C.x) < C.w && Math.abs(p.z - C.z) < C.d;
-    C.inside = inside; const room = Math.abs(cam.x - C.x) < C.w && Math.abs(cam.z - C.z) < C.d && cam.y < C.y + 2.3;
-    for (const q of C.parts) {      // what is hidden still throws its shadow, so no sun falls into the room
-      const see = !inside || (q.name === 'roof' ? room : ((cam.x - q.at[0]) * q.nx + (cam.z - q.at[1]) * q.nz) < .3); if (q.seen === see) continue; q.seen = see;
-      q.node.traverse(m => { if (!m.isMesh) return; if (!m.userData.look) m.userData.look = m.material; m.material = see ? m.userData.look : this.unseen; });
+    const here = this.room = this.roomAt(p.x, p.z); let near = null, best = 1e9;
+    for (const C of this.rooms) {
+      const d = far(cam.x, cam.z, C.x, C.z); if (d < best) { best = d; near = C; } const inside = C === here; if (!inside && !C.open) continue; C.open = inside;
+      const room = Math.abs(cam.x - C.x) < C.w && Math.abs(cam.z - C.z) < C.d && cam.y < C.y + C.roofY;
+      for (const q of C.parts) {      // what is hidden still throws its shadow, so no sun falls into the room
+        const see = !inside || (q.name === 'roof' ? room : ((cam.x - q.at[0]) * q.nx + (cam.z - q.at[1]) * q.nz) < .3); if (q.seen === see) continue; q.seen = see;
+        q.node.traverse(m => { if (!m.isMesh) return; if (!m.userData.look) m.userData.look = m.material; m.material = see ? m.userData.look : this.unseen; });
+      }
     }
-    return inside;
+    if (near && near !== this.lit) { this.lit = near; const L = near.light; U.uRoom.value.set(near.x, near.y - .02, near.z); U.uRoomSize.value.set(...L.size); U.uRoomDoor.value.set(...L.door, 0); U.uRoomWin.value.set(...L.win); }
+    return here;
   },
 
   /* ---- the thieves' camp ---- */

@@ -5,6 +5,8 @@
 const Wrecks = {
   /* What the parts are made of, in the order the models use: [surface, color]. A and B are the paint of this one car. */
   STUFF: [['rust', 'A'], ['rust', 'B'], ['rust', 0x86827a], ['rust', 0xb4b0a6], ['rust', 0x2e2c2b], ['glass', 0x8c877b], ['rubber', 0x3a3836], ['plain', 0x191715], ['canvas', 0x5a4030], ['rust', 0x7d1c14], ['rust', 0xb4691c], ['glass', 0xb8b2a0], ['rust', 0x6e5236], ['canvas', 0x5f6a52], ['canvas', 0x3b332b], ['canvas', 0x7a6a50], ['rubber', 0x2c2a28], ['rust', 0xd3cdbd]],
+  /* Some models use a color of their own for a part: the inside of the bus is pale green steel, and it has stayed dry, so there is less rust on it. */
+  OWN: { bus: { 14: ['rust', 0xa3ad97, .52] } }, stuff(name, i) { const o = this.OWN[name]; return o && o[i] || this.STUFF[i]; },
   shapes: {}, tones: {},
   bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; },
   /* Unpack one model. The models look toward -y with z up. In the valley they look toward +z with y up. */
@@ -12,8 +14,8 @@ const Wrecks = {
     if (this.shapes[name]) return this.shapes[name]; const D = WRECK_DATA[name], n = D.n, buf = this.bytes(D.data), P = new Int16Array(buf, 0, n * 3), N = new Int8Array(buf, n * 6, n * 3), Q = new Uint8Array(buf, n * 9, n * 3), at = n * 12, I = n > 65535 ? new Uint32Array(buf.slice(at)) : new Uint16Array(buf.slice(at));
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), kind = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const x = P[i] / 4096, y = P[n * 2 + i] / 4096, z = -P[n + i] / 4096, a = N[i] / 127, b = N[n * 2 + i] / 127, c = -N[n + i] / 127, s = this.STUFF[Q[i]]; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; nor[i * 3] = a; nor[i * 3 + 1] = b; nor[i * 3 + 2] = c; kind[i] = KIND[s[0]];
-      if (kind[i] > 14) uv[i * 2] = Q[n * 2 + i] / 255; else { const A = Math.abs(a), B = Math.abs(b), C = Math.abs(c); uv[i * 2] = A > B && A > C ? z : x; uv[i * 2 + 1] = B > A && B > C ? z : y; }
+      const x = P[i] / 4096, y = P[n * 2 + i] / 4096, z = -P[n + i] / 4096, a = N[i] / 127, b = N[n * 2 + i] / 127, c = -N[n + i] / 127, s = this.stuff(name, Q[i]); pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; nor[i * 3] = a; nor[i * 3 + 1] = b; nor[i * 3 + 2] = c; kind[i] = KIND[s[0]];
+      if (kind[i] > 14) uv[i * 2] = Q[n * 2 + i] / 255 * (s[2] || 1); else { const A = Math.abs(a), B = Math.abs(b), C = Math.abs(c); uv[i * 2] = A > B && A > C ? z : x; uv[i * 2 + 1] = B > A && B > C ? z : y; }
     }
     const f = (a, k) => new THREE.BufferAttribute(a, k); return this.shapes[name] = { n, I, stuff: Q.subarray(0, n), shade: Q.subarray(n, n * 2), pos: f(pos, 3), nor: f(nor, 3), uv: f(uv, 2), kind: f(kind, 1), groups: D.groups, box: D.box, snow: this.snow(D) };
   },
@@ -27,7 +29,7 @@ const Wrecks = {
   },
   /* One car. a, b: paint colors. o.parts: give back the named parts one by one, for a bus you can walk into. */
   make(name, a, b = 0xb9b4a8, o = {}) {
-    const S = this.unpack(name), id = name + a + b, col = this.tones[id] || (this.tones[id] = (() => { const T = this.STUFF.map(([, c]) => linear(c === 'A' ? a : c === 'B' ? b : c)), out = new Float32Array(S.n * 3); for (let i = 0; i < S.n; i++) { const t = T[S.stuff[i]], k = Math.pow(S.shade[i] / 255, 1.15); out[i * 3] = t.r * k; out[i * 3 + 1] = t.g * k; out[i * 3 + 2] = t.b * k; } return new THREE.BufferAttribute(out, 3); })());
+    const S = this.unpack(name), id = name + a + b, col = this.tones[id] || (this.tones[id] = (() => { const T = this.STUFF.map((_, i) => this.stuff(name, i)[1]).map(c => linear(c === 'A' ? a : c === 'B' ? b : c)), out = new Float32Array(S.n * 3); for (let i = 0; i < S.n; i++) { const t = T[S.stuff[i]], k = Math.pow(S.shade[i] / 255, 1.15); out[i * 3] = t.r * k; out[i * 3 + 1] = t.g * k; out[i * 3 + 2] = t.b * k; } return new THREE.BufferAttribute(out, 3); })());
     const g = new THREE.Group(), mat = o.mat || solidMat(), one = I => { const q = new THREE.BufferGeometry(); q.setAttribute('position', S.pos); q.setAttribute('normal', S.nor); q.setAttribute('color', col); q.setAttribute('uv', S.uv); q.setAttribute('aKind', S.kind); q.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(q, mat); m.castShadow = m.receiveShadow = true; return m; };
     if (o.parts) { g.parts = {}; for (const n in S.groups) { const [from, count] = S.groups[n], m = one(S.I.slice(from, from + count)); g.parts[n] = m; g.add(m); } } else g.add(one(S.I));
     if (S.snow) { const m = new THREE.Mesh(S.snow, solidMat()); m.castShadow = false; m.receiveShadow = true; g.add(m); g.snow = m; } g.box = S.box; return g;

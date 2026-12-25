@@ -191,7 +191,7 @@ const Dog = {
     b.limp = this.paw < .95 ? clamp(1 - this.paw + .25) : 0;
     const pant = this.tired > .22 && b.speed < 9 || this.happy > .55; b.mouthGoal = this.load ? .42 : pant ? .72 : 0; this.pant -= dt; if (pant && !this.load && this.pant < 0) { this.pant = .44; if (far(b.x, b.z, Sound.ear.x, Sound.ear.z) < 7) Sound.pant(b.x, b.z, this.size); }
     if (b.shake) b.shake = Math.max(0, b.shake - dt * .8);
-    if (U.uSnow.value > .4 && !Build.den.inside) { this.puff = (this.puff || 0) - dt; if (this.puff < 0 && b.root.visible) { this.puff = pant ? .45 : 2.2; FX.breath(b.x + Math.sin(b.yaw) * .5 * b.size, b.y + .6 * b.size * (1 - b.pose.lie * .5), b.z + Math.cos(b.yaw) * .5 * b.size, b.yaw, .6); } }
+    if (U.uSnow.value > .4 && !Build.room) { this.puff = (this.puff || 0) - dt; if (this.puff < 0 && b.root.visible) { this.puff = pant ? .45 : 2.2; FX.breath(b.x + Math.sin(b.yaw) * .5 * b.size, b.y + .6 * b.size * (1 - b.pose.lie * .5), b.z + Math.cos(b.yaw) * .5 * b.size, b.yaw, .6); } }
     b.update(dt);
   },
   shakeOff() { this.b.shake = .55; Sound.shake(this.b.x, this.b.z); },

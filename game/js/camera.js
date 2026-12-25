@@ -24,7 +24,7 @@ const Cam = {
       const p = val(o.pos, o.pos2), l = val(o.look, o.look2); c.position.set(p[0], p[1], p[2]); if (o.shaky) { c.position.x += noise(o.t * 9, 1) * o.shaky; c.position.y += noise(o.t * 9, 7) * o.shaky; } c.lookAt(l[0], l[1], l[2]); this.setFov(o.fov2 ? lerp(o.fov, o.fov2, u) : o.fov); this.seenAt = l;
       this.fresh = true; this.settle(c); return;
     }
-    const v = this.VIEW[kind], k = 1 - Math.exp(-dt * 6), inside = Build.den.inside, tall = part(1, .5, c.aspect);   // tall: a phone held upright needs more room
+    const v = this.VIEW[kind], k = 1 - Math.exp(-dt * 6), inside = !!Build.room, tall = part(1, .5, c.aspect);   // tall: a phone held upright needs more room
     // while the two of them are close together, come around to the side and look at both
     const held = kind !== 'dog' && kind !== 'pup' && G.time - Dog.heldAt < .3; this.hold = step(this.hold, held ? 1 : 0, dt * (held ? 1.5 : 2.2));
     if (held) { const a = headingTo(Man.b.x, Man.b.z, Dog.b.x, Dog.b.z), q = [a + Math.PI / 2 - .3, a - Math.PI / 2 + .3].sort((x, y) => Math.abs(turnGap(this.yaw, x)) - Math.abs(turnGap(this.yaw, y)))[0]; if (Input.idle > .5 || !this.held_) this.yaw += clamp(turnGap(this.yaw, q), -1.4, 1.4) * ease(2.6, dt); this.pitch += (.12 - this.pitch) * ease(2, dt); } this.held_ = held; const H = smooth(0, 1, this.hold);

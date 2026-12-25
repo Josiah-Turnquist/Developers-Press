@@ -134,11 +134,8 @@ const Road = {
     this.truck = this.car('buckettruck', 27.5, 262, Math.PI - .12, 0x3f6a78, 0xd8cfae); this.bus();
   },
 
-  /* ---- the school bus: a home for whoever fixes it ---- */
-  bus() {
-    const x = 101, z = -101, yaw = Math.PI / 2, y = landY(x, z); const g = this.car('bus', x, z, yaw, 0xc48a1c, 0xb0a890, { parts: true, free: true, sink: .02 }); g.rotation.set(0, yaw, 0); g.position.y = y - .02;
-    for (const s of [-1, 1]) { const n = Signs.board('bus'); n.position.set(s * 1.205, 1.34, -2.1); n.rotation.y = s * Math.PI / 2; g.add(n); } this.busBody = g;
-  },
+  /* ---- the school bus: a home for whoever fixes it (see bus.js) ---- */
+  bus() { const x = 101, z = -101, y = landY(x, z), g = this.car('bus', x, z, Math.PI / 2, 0xc48a1c, 0xb0a890, { parts: true, free: true, sink: .02 }); g.rotation.set(0, Math.PI / 2, 0); g.position.y = y - .02; Bus.build(g, x, z, y - .02); this.busBody = g; },
 
   /* ---- the gas station ---- */
   station() {
@@ -160,7 +157,7 @@ const Road = {
   },
   /* The shop behind the pumps: you can go in. */
   shop(k0, X, Y, Z, wall, red, con) {
-    const cx = -5.6, w = 2.9, d = 4.4, h = 3.0, g = new THREE.Group(), S = this.SHOP = { name: 'The Skyline', x: X + cx, z: Z, w: w - .1, d: d - .1, y: Y + .05, parts: [], group: g, roofY: h, door: { x: X + cx + w, z: Z + 2.6 } }; g.position.set(X + cx, Y + .035, Z); const C = { kind: 'concrete', worn: .18, vary: .05 }, T = { kind: 'rust', worn: .3, vary: .06 };
+    const cx = -5.6, w = 2.9, d = 4.4, h = 3.0, g = new THREE.Group(), S = this.SHOP = { name: 'The Skyline', x: X + cx, z: Z, w: w - .1, d: d - .1, y: Y + .05, parts: [], group: g, roofY: h, draft: .55, door: { x: X + cx + w, z: Z + 2.6, nx: 1, nz: 0 }, light: { size: [2.76, 3.1, 4.26, 0], door: [2.8, 2.6, .5], win: [2.8, -3.1, 2.8, .8], eyes: .3 } }; g.position.set(X + cx, Y + .035, Z); const C = { kind: 'concrete', worn: .18, vary: .05 }, T = { kind: 'rust', worn: .3, vary: .06 };
     const piece = (name, nx, nz, fn) => { const k = new Kit(391 + S.parts.length), s = new THREE.Group(); k.dry = name !== 'roof'; fn(k, s); s.add(k.mesh(name === 'roof' ? solidMat() : plainMat({ snow: .4 }))); g.add(s); S.parts.push({ name, nx, nz, node: s, at: [S.x + nx * w, S.z + nz * d] }); }, block = (k, x0, x1, y0, y1, z0, z1, c = wall) => k.box(x1 - x0, y1 - y0, z1 - z0, c, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, 0, 0, { ...C, sharp: 1 });
     // the glass front looks east, at the pumps. The door is in it, to the south.
     piece('front', 1, 0, (k, s) => {

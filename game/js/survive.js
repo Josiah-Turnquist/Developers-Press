@@ -51,7 +51,7 @@ const Survive = {
     const snap = d > 4 && Math.random() < .2, w = Wild.storms; Needs.air = this.air(d) + (snap ? .15 : 0); Wild.rabbitsMax = Math.max(2, 5 - Math.floor(d / 3)); Wild.fishMax = d < 6 ? 3 : d < 12 ? 2 : 1; w.chance = Math.min(.7, .22 + d * .04); w.long = Math.min(8, 3.5 + d * .3); w.power = Math.min(1, .72 + d * .03);
     Wild.wolfHour = d > 1 && Math.random() < Math.min(.85, .3 + d * .07) ? rand(18.6, 22.4) : undefined; Wild.wolfCount = Math.min(5, 2 + Math.floor(d / 4)); this.menAt = d > 2 && Math.random() < Math.min(.55, .18 + d * .05) ? rand(8.6, 15.4) : 99; if (d > 4) for (const s of Spots.list) if (s.type === 'berry') s.back = 999; return snap;
   },
-  woke(early) { if (early) { Story.note('The fire is out.'); if (!Build.den.inside && Clock.dark) Wolves.come(Wild.wolfCount); } else this.morning(true); },
+  woke(early) { if (early) { Story.note('The fire is out.'); if (!Build.room && Clock.dark) Wolves.come(Wild.wolfCount); } else this.morning(true); },
   morning(slept) {
     const d = Clock.day; if (d <= this.lastDay) return; this.lastDay = d; Clock.season = this.season(d); Clock.look = ''; Clock.show(slept ? 0 : 20); const snap = this.harder(d); if (snap) Story.note('The cold came down hard in the night. Stay close to a fire today.', .6); else if (this.DIARY[d]) Story.note(this.DIARY[d], .6); this.keep();
   },
