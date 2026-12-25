@@ -64,7 +64,7 @@ function bareLand(x, z) {
   const wall = smooth(riverHalf(x), riverHalf(x) + lerp(5, 15, o), d);
   return lerp(riverY(x) - lerp(2.6, .55, o), h, wall);
 }
-const flatY = FLATS.map(([x, z]) => bareLand(x, z));
+const flatY = FLATS.map(([x, z]) => bareLand(x, z)); flatY[9] = riverY(208) + .34;   // the gravel bar where the river spits him out stays dry
 
 function shapeLand(x, z) {
   let h = bareLand(x, z);
@@ -183,6 +183,13 @@ U.uMask.value.magFilter = U.uMask.value.minFilter = THREE.LinearFilter;
 U.uMask.value.needsUpdate = true;
 U.uHeights.value = new THREE.DataTexture(heights, ROW, ROW, THREE.RedFormat, THREE.FloatType);
 U.uHeights.value.needsUpdate = true;
+
+/* The height of the bare ground, worked out inside a drawing program. Used by the grass and the water. */
+const GLSL_LAND = `uniform highp sampler2D uHeights;
+      float hAt(ivec2 c){ return texelFetch(uHeights, clamp(c, ivec2(0), ivec2(${ROW - 1})), 0).r; }
+      float landAt(vec2 p){ vec2 g=(p+${HALF.toFixed(1)})/${CELL.toFixed(1)}; ivec2 c=ivec2(floor(g)); vec2 f=fract(g);
+        float a=hAt(c), b=hAt(c+ivec2(0,1)), e=hAt(c+ivec2(1,0)), d=hAt(c+ivec2(1,1));
+        return f.x+f.y<1. ? a+(e-a)*f.x+(b-a)*f.y : d+(b-d)*(1.-f.x)+(e-d)*(1.-f.y); }`;
 
 /* The same coloring is used by the ground and by the grass growing on it, so they blend. */
 const GLSL_GROUND = `

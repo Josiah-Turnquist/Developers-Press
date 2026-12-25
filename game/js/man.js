@@ -20,7 +20,7 @@ const Man = {
 
   dress(name = 'man') { this.toolName = ''; this.held = null; if (this.b) this.b.drop(); const b = this.b = new Person(name); G.scene.add(b.root); b.stepped = (f, x, z) => { if (this.b.root.visible) footfall(x, z, b.yaw, 0, b.speed, this.low ? .35 : .8); }; this.outfit = name; this.setHat(this.hatOn); this.wear(this.gear); return b; },
   setHat(on) { this.hatOn = on; this.b.hat.visible = on; },
-  put(x, z, yaw = 0) { this.b.put(x, z, yaw); this.vx = this.vz = 0; this.b.speed = 0; this.crumbs = []; this.stop(); return this; },
+  put(x, z, yaw = 0) { this.b.put(x, z, yaw); this.x = x; this.z = z; this.vx = this.vz = 0; this.b.speed = 0; this.crumbs = []; this.stop(); return this; },
   /* Back to normal: standing, hands free. */
   stop() { this.low = false; this.busy = 0; this.fixed = null; this.tool(''); this.pose('', this.carrying ? 'carry' : 'easy'); this.b.lookAt = null; },
   pose(stand = '', hands = 'easy') { this.b.stand(stand).hands(hands); return this; },

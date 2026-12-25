@@ -296,12 +296,9 @@ function sowGrass(scene, count, flower) {
     uniforms: { uSpan: { value: G.detail.grassSpan }, uAt: G.grassAt, uPic: { value: PICS.grass() } },
     vHead: `${GLSL_GROUND}
       attribute vec2 aOff; attribute vec4 aRnd; attribute float aTip;
-      uniform highp sampler2D uHeights; uniform float uSpan, uFlowers, uGrassTall, uSnow; uniform vec2 uAt; uniform vec3 uPush[3]; uniform vec3 uTrim, uStraw;
+      uniform float uSpan, uFlowers, uGrassTall, uSnow; uniform vec2 uAt; uniform vec3 uPush[3]; uniform vec3 uTrim, uStraw;
       varying vec3 vBlade, vTipColor; varying float vTip; varying vec2 vPic;
-      float hAt(ivec2 c){ return texelFetch(uHeights, clamp(c, ivec2(0), ivec2(${ROW - 1})), 0).r; }
-      float landAt(vec2 p){ vec2 g=(p+${HALF.toFixed(1)})/${CELL.toFixed(1)}; ivec2 c=ivec2(floor(g)); vec2 f=fract(g);
-        float a=hAt(c), b=hAt(c+ivec2(0,1)), e=hAt(c+ivec2(1,0)), d=hAt(c+ivec2(1,1));
-        return f.x+f.y<1. ? a+(e-a)*f.x+(b-a)*f.y : d+(b-d)*(1.-f.x)+(e-d)*(1.-f.y); }`,
+      ${GLSL_LAND}`,
     vNormal: 'objectNormal = vec3(0.,1.,0.);',
     vPlace: `{
       vec2 base = aOff*uSpan; vec2 w = base + uSpan*floor((uAt-base)/uSpan+.5);

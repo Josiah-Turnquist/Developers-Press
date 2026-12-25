@@ -54,7 +54,7 @@ const Sky = {
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { ...S, uSunDir: U.uSunDir, uSunGlow: U.uSunGlow, uTime: U.uTime, uDogEyes: U.uDogEyes },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix)*position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uLow,uSunDir,uSunGlow,uDisc,uCloudLit,uCloudDark; uniform float uDiscOn,uStars,uMoon,uCloud,uTime,uDogEyes,uAurora,uWhite;
+      fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uLow,uSunDir,uSunGlow,uDisc,uCloudLit,uCloudDark; uniform float uDiscOn,uStars,uMoon,uCloud,uTime,uDogEyes,uAurora,uWhite,uMtMist;
         ${GLSL_NOISE}${GLSL_DOG}
         float puffs(vec2 p){ p += vec2(softNoise(p*1.3+9.), softNoise(p*1.3-5.))*.55; float s = 0., a = .5; mat2 m = mat2(1.6,1.2,-1.2,1.6); for (int i = 0; i < 6; i++) { s += a*softNoise(p); p = m*p + 3.7; a *= .5; } return s; }
         void main(){
@@ -74,6 +74,7 @@ const Sky = {
             vec3 cc = mix(uCloudLit, mix(uCloudDark,uCloudLit,lit), mix(.35,1.,thick)); cc += uSunGlow*pow(s,9.)*(1.-thick)*2.; c = mix(c, cc, cl*mix(.72,.96,thick)); }
           c = mix(c, uDisc, smoothstep(.99955,.99972,s)*uDiscOn*(1.-cl*.75)*(1.-uMoon));
           if (uMoon > .5) { float m = smoothstep(.99935,.9995,s); c = mix(c, uDisc*(.86+.14*softNoise(d.xy*150.)), m*(1.-cl*.6)); }
+          c = mix(c, mix(uLow, uMid, .34)*.965, uMtMist*(1.-smoothstep(.10, .44, h+(softNoise(d.xz*5.)-.5)*.10)));   // in thick air the peaks fade into the cloud
           c = mix(c, uLow, uWhite); if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
           gl_FragColor = vec4(c + (hash1(gl_FragCoord.xy*.37)-.5)*.008, 1.);
         }`,
@@ -147,17 +148,18 @@ const Sky = {
       key: 'water',
       vHead: 'attribute vec2 aSide; varying vec2 vSide;', vPlace: 'vSide = aSide;',
       fHead: `varying vec2 vSide; uniform vec3 uWaterDeep, uWaterSky; uniform float uIce; uniform sampler2D uBed, uDrift;
+        ${GLSL_LAND}
         float chop(vec2 p, float run){ float t = uTime; return softNoise(vec2(p.x*.55-t*1.5*run, p.y*1.25+t*.12))*.50 + softNoise(vec2(p.x*1.5-t*2.7*run+4., p.y*2.7-t*.22))*.30 + softNoise(vec2(p.x*3.9-t*4.4*run, p.y*5.6+t*.5))*.20; }
         float cracks(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)), q = c + vec2(hash1(i+c), hash1(i+c+7.3)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b)-sqrt(a); }`,
       fNormal: `float icy = uIce, glint = 0.; {
-        vec2 p = vGround.xz; float run = vSide.y, away = length(vViewPosition), shore = vSide.x; vec3 toMe = normalize(cameraPosition-vGround), up;
+        vec2 p = vGround.xz; float run = vSide.y, away = length(vViewPosition), depth = vGround.y-landAt(p)+(softNoise(p*1.1)-.5)*.05+(softNoise(p*4.3)-.5)*.02; vec3 toMe = normalize(cameraPosition-vGround), up;
         if (uIce < .5) {
           float h = chop(p, run), k = (run > .5 ? .55 : .22)/(1.+away*.012); up = normalize(vec3((h-chop(p+vec2(.09,0.), run))*k*7., 1., (h-chop(p+vec2(0.,.09), run))*k*7.));
-          float deep = smoothstep(1.02, .45, shore); vec4 bed = texture2D(uBed, p*.13+up.xz*.05); vec3 c = mix(uWaterDeep*2.1+vec3(.05,.045,.02)*bed.b, uWaterDeep*(.55+.3*h), deep);
-          float lace = softNoise(vec2(p.x*3.-uTime*3.*run, p.y*4.1))*.42+softNoise(vec2(p.x*8.-uTime*5.*run, p.y*9.))*.34+softNoise(vec2(p.x*21.-uTime*8.*run, p.y*24.))*.24*(1.-smoothstep(6.,26.,away))+.12*smoothstep(6.,26.,away), rapid = smoothstep(.60,.86, softNoise(vec2(p.x*.24-uTime*1.0, p.y*1.05+sin(p.x*.1)*2.))*.62+h*.42)*run, edge = smoothstep(.86,1.02, shore+(h-.5)*.20)*mix(.30,.72,run), foam = clamp(rapid*smoothstep(.30,.62,lace)+edge*smoothstep(.36,.66,lace), 0., 1.);
-          c = mix(c, vec3(.70,.78,.80), foam*.85); float fres = .03+.97*pow(1.-max(dot(up, toMe), 0.), 5.); totalEmissiveRadiance += mix(uWaterSky, uHaze, .35)*fres*.62*(1.-foam); c *= 1.-fres*.8; diffuseColor = vec4(c, mix(.62, .97, max(deep, foam))); glint = (1.-foam)*1.0;
+          float deep = smoothstep(.10, 1.25, depth); vec4 bed = texture2D(uBed, p*.13+up.xz*.05); vec3 c = mix(uWaterDeep*2.1+vec3(.05,.045,.02)*bed.b, uWaterDeep*(.55+.3*h), deep);
+          float lace = softNoise(vec2(p.x*3.-uTime*3.*run, p.y*4.1))*.42+softNoise(vec2(p.x*8.-uTime*5.*run, p.y*9.))*.34+softNoise(vec2(p.x*21.-uTime*8.*run, p.y*24.))*.24*(1.-smoothstep(6.,26.,away))+.12*smoothstep(6.,26.,away), rapid = smoothstep(.60,.86, softNoise(vec2(p.x*.24-uTime*1.0, p.y*1.05+sin(p.x*.1)*2.))*.62+h*.42)*run, edge = smoothstep(.22,.04, depth+(h-.5)*.16)*mix(.30,.72,run), foam = clamp(rapid*smoothstep(.30,.62,lace)+edge*smoothstep(.36,.66,lace), 0., 1.);
+          c = mix(c, vec3(.70,.78,.80), foam*.85); float fres = .03+.97*pow(1.-max(dot(up, toMe), 0.), 5.); totalEmissiveRadiance += mix(uWaterSky, uHaze, .35)*fres*.62*(1.-foam); c *= 1.-fres*.8; diffuseColor = vec4(c, mix(.62, .97, max(deep, foam))*smoothstep(-.01, .07, depth)); glint = (1.-foam)*smoothstep(.0, .08, depth);
         } else {
-          float big = softNoise(p*.16+9.)*.6+softNoise(p*.47)*.4, d1 = texture2D(uDrift, p*mat2(.045,.027,-.027,.045)).b, d2 = texture2D(uDrift, p*.19).b, dust = smoothstep(.44,.62, big*.62+d1*.34+d2*.16-.02+.35*smoothstep(.72,1.,shore));
+          float big = softNoise(p*.16+9.)*.6+softNoise(p*.47)*.4, d1 = texture2D(uDrift, p*mat2(.045,.027,-.027,.045)).b, d2 = texture2D(uDrift, p*.19).b, dust = smoothstep(.44,.62, big*.62+d1*.34+d2*.16-.02+.5*smoothstep(.40,.06,depth));
           float web = cracks(p*.27), fine = cracks(p*.95+3.), line = (1.-smoothstep(.0,.030+.0012*away, web))*.85 + (1.-smoothstep(.0,.05+.002*away, fine))*.32*smoothstep(.45,.7,softNoise(p*.21)), milk = softNoise(p*.8+4.)*.6+softNoise(p*2.7)*.4, bubble = smoothstep(.80,.86,softNoise(p*11.))*smoothstep(.5,.75,softNoise(p*.9+17.));
           vec3 ice = mix(vec3(.045,.125,.155), vec3(.20,.36,.42), smoothstep(.25,.85,milk)); ice = mix(ice, vec3(.62,.74,.80), clamp(line+bubble*.5,0.,1.)*.8);
           up = normalize(vec3((softNoise(p*1.9)-.5)*.05, 1., (softNoise(p*1.9+8.)-.5)*.05)); vec3 sn = normalize(vec3(texture2D(uDrift, p*.19).x-.5, 1.7, texture2D(uDrift, p*.19).y-.5)); up = normalize(mix(up, sn, dust));
@@ -176,7 +178,7 @@ const Sky = {
     };
     const pos = [], side = [], idx = [], across = 8, len = 140;
     for (let i = 0; i <= len; i++) {
-      const x = -HALF + i / len * HALF * 2, w = riverHalf(x) + 9;
+      const x = -HALF + i / len * HALF * 2, w = riverHalf(x) + 9 + 8 * riverOpen(x);
       for (let j = 0; j <= across; j++) {
         const u = j / across * 2 - 1;
         pos.push(x, riverY(x), riverZ(x) + u * w); side.push(clamp(Math.abs(u) * w / (riverHalf(x) + 1.5)), 1);
@@ -263,7 +265,7 @@ const Sky = {
     this.dome.position.copy(cam.position);
     const gust = this.now.wind + this.storm, o = this.offset;
     o.x += dt * (.5 + gust * 2.4 + this.storm * 3); o.z += dt * (.25 + gust * 1.1 + this.storm); o.y -= dt * (1.1 + this.storm * 1.5);
-    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = Math.max(smooth(.0035, .0125, G.scene.fog.density), 1 - Math.exp(-(((G.scene.fog.density - this.now.fog) * 420) ** 2)));
+    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = Math.max(1 - Math.exp(-((Math.max(0, G.scene.fog.density - .0026) * 385) ** 2)), 1 - Math.exp(-(((G.scene.fog.density - this.now.fog) * 420) ** 2)));
     // fresh snow settles on whoever stays out in it, and melts next to a fire or indoors
     const w = Story.who, warm = Build.den.inside || (w && FX.heatAt(w.x, w.z) > .08), lie = warm ? 0 : part(.12, .8, F.uAmount.value) * part(.2, .6, this.now.snow), D = WEAR.uDust; D.value = this.cut ? lie : step(D.value, lie, dt * (lie > D.value ? .022 : warm ? .12 : .015)); this.cut = false;
     this.flakes.material.uniforms.uOffset.value.copy(o); this.leaves.material.uniforms.uOffset.value.set(o.x * .5, o.y * .7, o.z * .5);

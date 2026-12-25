@@ -213,7 +213,7 @@ class Person {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.turning = 0; this.phase = 0; this.t = Math.random() * 40; this.moving = 0; this.running = 0; this.air = 0; this.airSpeed = 0;
     this.stance = {}; this.stanceGoal = {}; for (const s in STANCES) this.stance[s] = this.stanceGoal[s] = 0;
     this.arms = {}; this.armsGoal = {}; for (const a in ARMS) this.arms[a] = this.armsGoal[a] = 0; this.arms.easy = this.armsGoal.easy = 1;
-    this.held = []; this.lie = 0; this.lieGoal = 0; this.lookAt = null; this.lookYaw = 0; this.lookPitch = 0; this.throwT = -1; this.flinch = 0; this.cold = 0; this.stepped = null; this.limp = 0;
+    this.held = []; this.lie = 0; this.lieGoal = 0; this.sprawl = 0; this.lookAt = null; this.lookYaw = 0; this.lookPitch = 0; this.throwT = -1; this.flinch = 0; this.cold = 0; this.stepped = null; this.limp = 0;
     this.bone.head.rotation.order = this.bone.neck.rotation.order = 'YXZ';
     const r = this.rest, d = (a, b) => [b.y - a.y, b.z - a.z], ang = v => Math.atan2(v[1], -v[0]);
     const u = d(r.legUL, r.legLL), l = d(r.legLL, r.footL);
@@ -246,7 +246,8 @@ class Person {
     const hipY = .98 - drop - m * lerp(.02, .075, run) + bob - this.flinch * .1, fwd = lean + m * lerp(.05, .27, run) + this.flinch * .4;
     this.root.position.set(this.x, this.y + this.air, this.z); this.root.rotation.y = this.yaw;
     this.lie += (this.lieGoal - this.lie) * ease(3, dt);
-    this.tip.rotation.x = -Math.PI / 2 * this.lie; this.tip.position.set(0, .13 * this.lie, .8 * this.lie);
+    let feetY = 0, tilt = 0; if (this.lie > .02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = groundY(this.x + s * .8, this.z + c * .8), h = groundY(this.x - s, this.z - c); feetY = clamp(f - this.y, -.4, .4); tilt = Math.atan(clamp((h - f) / 1.8, -.6, .6)); }   // lie along the slope
+    this.tip.rotation.x = (tilt - Math.PI / 2) * this.lie; this.tip.position.set(0, (.13 - .04 * this.sprawl + feetY) * this.lie, .8 * this.lie);
     B.hips.position.set(0, hipY, -fwd * .1 - (this.stance.sit > .1 ? .1 * this.stance.sit : 0));
     B.hips.rotation.set(fwd * .35, -sw * lerp(.1, .2, run), clamp(-this.turning * v * .012, -.12, .12) + sw * .03);
     B.belly.rotation.set(fwd * .33 + breath, sw * lerp(.08, .16, run), 0);
@@ -286,6 +287,11 @@ class Person {
       const P = B['legU' + f].position, ry = W.y - P.y, rz = W.z - P.z, D = clamp(Math.hypot(ry, rz), .1, G_.l1 + G_.l2 - .002), dir = Math.atan2(rz, -ry), a = Math.acos(clamp((G_.l1 ** 2 + D * D - G_.l2 ** 2) / (2 * G_.l1 * D), -1, 1)), au = dir + a;
       const al = Math.atan2(Math.sin(dir) * D - Math.sin(au) * G_.l1, Math.cos(dir) * D - Math.cos(au) * G_.l1), ux = G_.a1 - au, lx = G_.a2 - al - ux;
       B['legU' + f].rotation.set(ux, 0, clamp((W.x - side * .11) / .84, -.5, .5) + side * .05 * this.stance.sit); B['legL' + f].rotation.x = lx; B['foot' + f].rotation.x = fold - B.hips.rotation.x - ux - lx;
+    }
+    // flat out, the way a river leaves someone: one knee up, one arm flung out, head to the side
+    const flat = this.lie * this.sprawl; if (flat > .01) {
+      B.legUR.rotation.x -= .60 * flat; B.legLR.rotation.x += 1.12 * flat; B.footR.rotation.x += .18 * flat; B.legUL.rotation.x += .07 * flat; B.legUL.rotation.z += .16 * flat; B.legUR.rotation.z -= .12 * flat; B.footL.rotation.x += .30 * flat;
+      B.armUL.rotation.x = lerp(B.armUL.rotation.x, .16, flat); B.armUL.rotation.z += 1.25 * flat; B.armLL.rotation.x = lerp(B.armLL.rotation.x, -.12, flat); B.armUR.rotation.x = lerp(B.armUR.rotation.x, .12, flat); B.armUR.rotation.z -= .42 * flat; B.armLR.rotation.x = lerp(B.armLR.rotation.x, -.22, flat); B.neck.rotation.y += .42 * flat; B.head.rotation.y += .34 * flat;
     }
     if (this.reachWait.length || this.held.length || this.touch) { this.root.updateWorldMatrix(false, false); for (const [f, bone, x, y, z, out, w] of this.reachWait) { B[bone].updateWorldMatrix(true, false); this.reach(f, spotV.set(x, y, z).applyMatrix4(B[bone].matrixWorld), w, out); } this.reachWait.length = 0; const T = this.touch; if (T) { const w = (this.arms[T.as] || 0) / sum; if (w > .02) for (const f of ['L', 'R']) if (T[f]) this.reach(f, T[f](), w, T.out); if (w < .01 && this.handsPose !== T.as) this.touch = null; } }
     if (this.held.length) this.steady(dt);
