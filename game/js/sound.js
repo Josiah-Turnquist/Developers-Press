@@ -113,6 +113,8 @@ const Sound = {
   strike(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .4, 0, 8), t = this.t; this.hiss(o, t, { f: 3600, f2: 5600, len: .22, v: .6, q: .8, in: .02 }); this.hiss(o, t + .2, { f: 700, len: .7, v: .4, q: .5, in: .1 }); },
   sizzle(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .14, 0, 7); this.hiss(o, this.t, { type: 'highpass', f: 3500, len: 2.4, v: .6, in: .4 }); },
 
+  snore(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .34, .05, 10), t = this.t; this.tone(o, t, { wave: 'sawtooth', pitch: [[0, 62], [.7, 88], [1.1, 70]], loud: [[.4, .5], [.9, .45], [1.15, 0]], shake: [24, 14], formants: [[300, 2, 1.3], [700, 3, .5]] }); this.hiss(o, t + 1.5, { f: 900, f2: 500, len: .9, v: .22, q: .8, in: .2 }); },
+
   /* ---- trouble ---- */
   shot(x, z) {
     if (!this.ctx) return; const o = this.spot(x, z, 1.15, .75, 60), t = this.t;

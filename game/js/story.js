@@ -77,12 +77,12 @@ const Story = {
   near(spot, r) { const p = typeof spot === 'function' ? spot() : spot; return far(this.who.x, this.who.z, p.x, p.z) < r; },
   /* Walk somewhere. lines: [how much of the way (0 to 1), words]. */
   *reach(text, spot, r = 2.5, o = {}) {
-    this.goal(text, { ...spot, r }, o.small); const total = Math.max(1, far(this.who.x, this.who.z, spot.x, spot.z)), lines = (o.lines || []).slice(); if (o.via) this.hint = { to: spot, via: o.via }; let best = 0;
+    this.goal(text, { ...spot, r }, o.small); const total = Math.max(1, far(this.who.x, this.who.z, spot.x, spot.z)), lines = (o.lines || []).slice(); this.hint = { to: spot, via: o.via, ...o.hint }; let best = 0;
     yield dt => { const d = far(this.who.x, this.who.z, spot.x, spot.z); best = Math.max(best, 1 - d / total); while (lines.length && best >= lines[0][0]) this.note(lines.shift()[1]); if (o.each) o.each(dt, d); return d < r && (!o.also || o.also()); }; if (!o.stay) { Hud.mark(null); }
   },
   /* Wait for the player to press the use button at a spot. */
   *use(label, at, o = {}) {
-    let done = false; const p = typeof at === 'function' ? at() : at; if (o.goal) this.goal(o.goal, o.mark === false ? null : { x: p.x, z: p.z, y: p.y, up: o.up, r: 1 }, o.small); this.hint = { to: at, press: 'use', hold: o.hold };
+    let done = false; const p = typeof at === 'function' ? at() : at; if (o.goal) this.goal(o.goal, o.mark === false ? null : { x: p.x, z: p.z, y: p.y, up: o.up, r: 1 }, o.small); this.hint = { to: at, press: 'use', hold: o.hold, ...o.hint };
     const a = Acts.add({ label, at, r: 1.9, first: true, who: Game.as, ...o, fn: () => { done = true; } }); yield () => done || (o.or && o.or()); a.off(); Hud.act(''); this.hint = null; if (o.goal) Hud.mark(null); Sound.tick();
   },
   /* Wait until the player gives a command. want: the command's button, shown brighter until then. */

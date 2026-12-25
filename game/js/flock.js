@@ -15,7 +15,7 @@ const Flock = {
     return this.all;
   },
   clear() { for (const s of this.all) s.b.drop(); this.all = []; this.road = null; this.pen = null; this.gate = null; this.letOut = false; this.threats = []; this.brave = 1; },
-  loose() { return this.all.filter(s => !s.penned && !s.hold); },
+  loose() { return this.all.filter(s => (this.letOut || !s.penned) && !s.hold); },
   get penned() { return this.all.reduce((a, s) => a + (s.penned ? 1 : 0), 0); },
   center(list) { let x = 0, z = 0; for (const s of list) { x += s.x; z += s.z; } return { x: x / list.length, z: z / list.length }; },
   get mabel() { return this.all.find(s => s.lead); },
@@ -77,7 +77,7 @@ const Flock = {
   /* Where the dog should be next to bring the loose sheep to the man (or into the pen if he is standing by the gate). */
   plan(b, man) {
     let L = this.loose().filter(s => far(s.x, s.z, man.x, man.z) < 115 || far(s.x, s.z, b.x, b.z) < 50); if (!L.length) return null;
-    const near = this.gate && this.gate.goal > .5 && this.pen && far(man.x, man.z, this.gate.x, this.gate.z) < 17, c = this.center(L), limit = 1.5 * Math.sqrt(L.length) + 2.4;
+    const near = !this.letOut && this.gate && this.gate.goal > .5 && this.pen && far(man.x, man.z, this.gate.x, this.gate.z) < 17, c = this.center(L), limit = 1.5 * Math.sqrt(L.length) + 2.4;
     let tx = man.x, tz = man.z; const way = near && this.around({ x: c.x, z: c.z }); if (way) { tx = way.x; tz = way.z; } else if (near) { const ahead = far(c.x, c.z, this.pen.x0 - 9, this.gate.z); tx = ahead > 9 && c.x < this.pen.x0 - 5 ? this.pen.x0 - 9 : this.pen.x0 + 7; tz = this.gate.z; }
     else if (far(c.x, c.z, man.x, man.z) < 5.5) return null;
     // the sheep that is farthest from the others comes first

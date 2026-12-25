@@ -44,12 +44,12 @@ class Thief {
       if (this.alert >= 1) Thieves.spot(this);
     }
     if (this.state === 'round') { const p = this.route[this.leg]; if (this.wait > 0) { this.wait -= dt; this.halt(dt); b.lookAt = null; if (p[3] !== undefined) this.face(b.x + Math.sin(p[3]), b.z + Math.cos(p[3]), dt, 3); } else if (this.step(dt, p[0], p[1], this.o.walk || 1.25, .5) < .8) { this.wait = p[2] || .01; if (this.wait > .02) this.leg = this.leg; this.nextLeg = true; } if (this.nextLeg && this.wait <= 0) { this.nextLeg = false; if (this.oneWay && this.leg === this.route.length - 1) this.gone = true; this.leg = (this.leg + 1) % this.route.length; } if (this.hung > 4) { this.hung = 0; if (this.oneWay && this.leg === this.route.length - 1) this.gone = true; this.leg = (this.leg + 1) % this.route.length; } }
-    else if (this.state === 'check' || this.state === 'lured') { const q = this.last, d = this.step(dt, q.x, q.z, this.state === 'lured' ? 1.9 : 1.1, this.state === 'lured' ? 2 : 4); this.face(q.x, q.z, dt, 4); if ((d < 4.5 && this.t > 4) || this.t > (this.state === 'lured' ? 16 : 7)) { if (this.alert < .4) this.set(this.route ? 'round' : this.o.state || 'idle'); else this.t = 3; } }
+    else if (this.state === 'check' || this.state === 'lured') { const q = this.last, d = this.step(dt, q.x, q.z, this.state === 'lured' ? 1.9 : 1.1, this.state === 'lured' ? 2 : 4); this.face(q.x, q.z, dt, 4); if ((d < 4.5 && this.t > 4) || this.t > (this.state === 'lured' ? Thieves.lure : 7)) { if (this.alert < .4) this.set(this.route ? 'round' : this.o.state || 'idle'); else this.t = 3; } }
     else if (this.state === 'chase') this.chase(dt, m);
     else if (this.state === 'aim') { this.halt(dt); this.face(m.x, m.z, dt, 9); b.lookAt = null; if (this.t > this.hold) this.fire(m); }
     else if (this.state === 'told') { const q = this.goal; if (q) { const d = this.step(dt, q.x, q.z, q.speed || 1.3, .4); if (d < .7) { if (q.face) this.face(q.face.x, q.face.z, dt); if (q.then) { const f = q.then; q.then = null; f(this); } } } else this.halt(dt); if (this.look) this.face(this.look.x, this.look.z, dt); }
     else if (this.state !== 'sleep') this.halt(dt); else b.speed = 0;
-    const g = groundY(b.x, b.z); b.y += (g - b.y) * ease(16, dt); if (Math.abs(g - b.y) > 2) b.y = g;
+    const g = groundY(b.x, b.z) - (this.sunk || 0); b.y += (g - b.y) * ease(16, dt); if (Math.abs(g - b.y) > 2) b.y = g;
     const near = far(b.x, b.z, G.camera.position.x, G.camera.position.z); b.root.visible = near < 190; if (b.root.visible) b.update(dt);
     if (this.light) { this.lamp.getWorldPosition(tmpV); this.light.x = tmpV.x; this.light.y = tmpV.y - .2; this.light.z = tmpV.z; this.light.on = b.root.visible; }
   }
@@ -73,14 +73,14 @@ class Thief {
 }
 
 const Thieves = {
-  all: [], watch: false, shoot: true, keep: 17, ease: 1, turn: 0, fired: 0, warn: 3, lastHit: -9, canLose: false, brave: false, onHit: null, onShot: null, onLost: null, onSpot: null, quiet: false, grab: false, onGrab: null,
+  all: [], watch: false, shoot: true, keep: 17, ease: 1, turn: 0, fired: 0, warn: 3, lastHit: -9, canLose: false, brave: false, onHit: null, onShot: null, onLost: null, onSpot: null, quiet: false, grab: false, onGrab: null, lure: 16, loud: 34,      // lure: how long a noise keeps them looking. loud: how far off they hear it
   add(outfit, o) { const t = new Thief(outfit, o); this.all.push(t); return t; },
-  clear() { for (const t of this.all) t.drop(); this.all = []; this.watch = false; this.shoot = true; this.keep = 17; this.ease = 1; this.fired = 0; this.warn = 3; this.lastHit = -9; this.onHit = this.onShot = this.onLost = this.onSpot = this.onGrab = null; this.quiet = this.grab = this.canLose = this.brave = false; },
+  clear() { for (const t of this.all) t.drop(); this.all = []; this.watch = false; this.shoot = true; this.keep = 17; this.ease = 1; this.fired = 0; this.warn = 3; this.lastHit = -9; this.onHit = this.onShot = this.onLost = this.onSpot = this.onGrab = null; this.quiet = this.grab = this.canLose = this.brave = false; this.lure = 16; this.loud = 34; },
   /* One of them is sure he saw you. */
   spot(t) { if (this.onSpot) { const f = this.onSpot; this.onSpot = null; f(t); return; } this.wake(); },
   wake() { this.watch = false; for (const t of this.all) if (t.state !== 'told') { t.set('chase'); t.cool = rand(.8, 2.6); } },
   /* A bark in the dark: whoever is on his feet nearby goes to look. */
-  hear(x, z) { let n = 0; for (const t of this.all) if (['round', 'idle', 'check', 'lured'].includes(t.state) && far(t.x, t.z, x, z) < 34) { t.last = { x: lerp(t.x, x, .82), z: lerp(t.z, z, .82) }; t.set('lured'); t.t = 0; n++; } return n; },
+  hear(x, z) { let n = 0; for (const t of this.all) if (['round', 'idle', 'check', 'lured'].includes(t.state) && far(t.x, t.z, x, z) < this.loud) { t.last = { x: lerp(t.x, x, .82), z: lerp(t.z, z, .82) }; t.set('lured'); t.t = 0; n++; } return n; },
   say() {},
   update(dt) {
     this.turn -= dt; for (const t of this.all) t.update(dt); if (this.all.some(t => t.gone)) { for (const t of this.all) if (t.gone) t.drop(); this.all = this.all.filter(t => !t.gone); }

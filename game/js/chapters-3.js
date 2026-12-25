@@ -1,1 +1,126 @@
 'use strict';
+/* Chapters 7 and 8: into the camp and out again, and what came after. */
+
+/* ---- chapter 7 ---- */
+/* Spots around the camp: the brush we start from, the box with the key, the man who sleeps, the gate, the brush by the gate, and the far side. */
+const RAID = { nest: { x: 195.1, z: -235.6 }, key: { x: 209.2, z: -253.4 }, snore: { x: 211.9, z: -254.3 }, gate: { x: 236.1, z: -256 }, east: { x: 248.9, z: -235.1 }, west: { x: 204, z: -264 } };
+/* The camp at night, set up from nothing. open: is the pen open? */
+function campNight(S, o) {
+  S.scene({ season: 'winter', hour: 'night', sky: { aurora: .85, wind: .35 }, bandana: true, burnt: true, broken: true, ...o });
+  S.live({ air: .16, hunger: .03, man: { health: 85, warm: 78, food: 55 }, dog: { health: 94, warm: 88, food: 55 }, pack: { wood: 3, food: 3, cord: 1, dogCoat: true } });
+  S.fire(218, -251.6, { size: 1.25, camp: false }); Build.gates.corral.set(!!o.open, true); Dog.trust = Math.max(Dog.trust, 88);
+  Flock.make([[240, -263, 12, 5]], { lead: 10, black: 11 }); Flock.pen = Build.CORRAL; Flock.gate = Build.gates.corral; for (const s of Flock.all) s.penned = true;
+}
+/* The box, and the key on top of it. */
+function keyBox(S, withKey) { const k = RAID.key, y = groundY(k.x, k.z); S.box = S.prop(Thing.box(), k.x, k.z, .4); S.key = withKey ? S.prop(Thing.key(), k.x, k.z, .8, y + .36) : null; }
+/* Standing guard in front of the pen, with a lamp. */
+function guardGate(t) { t.route = [[233.6, -252.9, 11, .35], [241.5, -252.7, 7, -.1]]; t.leg = 0; t.wait = 0; t.nextLeg = false; t.alert = t.alertDog = 0; t.set('round'); }
+/* While you play as the dog, the man stays down in the brush. */
+const stayDown = dt => { Man.steer(dt, 0, 0); Man.low = true; Man.b.stand('crouch'); };
+/* A hole in the river ice with pieces floating in it. */
+function brokenIce(S, x, z, r) {
+  const k = new Kit(77), n = 22, rim = i => { const q = r * (.8 + .32 * ((i % n) * 7 % 5) / 5), a = i % n / n * TAU; return [Math.cos(a) * q * 1.35, .03, Math.sin(a) * q]; };
+  for (let i = 0; i < n; i++) { const p = rim(i); k.face([[0, .03, 0], rim(i + 1), p], 0x12303d, { vary: .05 }); k.lump(.36, 0xdfeaf2, p[0], .04, p[2], { detail: 0, flat: .35, rough: .2 }); }
+  for (let i = 0; i < 18; i++) { const a = i * 2.4, q = r * .85 * Math.sqrt((i + .5) / 18); k.box(.5 + k.r() * .9, .12, .4 + k.r() * .8, 0xdfeaf2, Math.cos(a) * q * 1.3, .05, Math.sin(a) * q, (k.r() - .5) * .35, k.r() * TAU, (k.r() - .5) * .35, { vary: .08 }); }
+  return S.prop(new THREE.Mesh(k.shape(), plainMat({ twoSided: 1 })), x, z, 0, waterY(x, z));
+}
+
+CHAPTERS.push({
+  title: 'Take Them Back', line: 'That night. Three rifles up there, and none down here.', about: 'Steal the key, open the pen, and run for the river.', music: 'sneak',
+  scenes: [
+    { // ---- the key
+      set(S) {
+        const N = RAID.nest; campNight(S, { man: [N.x, N.z, 2.15], dog: [N.x + 1.2, N.z + .9, 2.15], yaw: 2.15 }); Man.low = true; keyBox(S, true);
+        S.men = [Thieves.add('thief1', { x: 218, z: -255.1, yaw: 0, state: 'sit', range: 12 }), Thieves.add('thief2', { x: 226, z: -247, yaw: -1.4, lamp: true, range: 13, walk: 1.15, route: [[233.5, -252.6, 6, 0], [226.5, -246.6, 1.5], [214.5, -243.4, 1.5], [209.8, -243.2, 5, -2], [214.5, -243.4, 1], [226.5, -246.6, 1]] }), Thieves.add('thief3', { x: RAID.snore.x, z: RAID.snore.z, yaw: 1.2, state: 'sleep', gun: false })];
+      },
+      *run(S) {
+        const N = RAID.nest, K = RAID.key, D = Dog.b, m = Man.b, [a, b, c] = S.men, y = groundY(212, -252); S.freeze(); Man.put(N.x - 1.4, N.z + 1.2, 2.15); Man.low = true; Man.b.stand('crouch').snap(); const s0 = S.by(m, .35, 1.05); Dog.put(s0.x, s0.z, 2.15); Dog.set('task', { pose: 'sit', ears: 1, look: () => new V3(218, y + 1, -252) });
+        S.shot({ pos: [199.5, y + 2.3, -240.6], pos2: [201, y + 2, -241.8], look: [221, y + .9, -256], secs: 13, fov: 42 }); yield* S.tell('I waited for dark. Then I waited for them to get tired.', 'The pen had a lock on it. The key sat on a box next to the one who snored.');
+        const q = S.by(m, 1.1, 3.1); S.shot({ pos: [q.x, m.y + 1.2, q.z], look: () => [lerp(m.x, D.x, .4), m.y + .88, lerp(m.z, D.z, .4)], secs: 8, fov: 42 }); Man.b.hands('point'); yield 1; Dog.set('task', { pose: 'sit', ears: 1, look: () => Dog.headOf(m) }); yield* S.say('I pointed at the box. {n} looked at the box, and then at me, like I was being slow.'); Man.b.hands('easy');
+        Cam.end(); S.freeze(false); S.swap('dog'); S.allow('low'); Man.auto = stayDown; let wake = 0, stirred = false, snore = 1, seen = false; Thieves.grab = true; Dog.ears.push((x, z) => { Thieves.hear(x, z); if (far(x, z, c.x, c.z) < 9) wake += .6; });
+        Thieves.onGrab = (w, t) => {
+          if (w === 'caught') S.fail('They got a rope on {him}. Stay out of the light, and go slow near the one who sleeps.');
+          if (w === 'seen') { Music.play('chase'); if (!seen) S.say_("'Hey! That is that dog!'"); seen = true; Hud.pop('Run! Get out of sight'); } if (w === 'lost') { if (!Thieves.all.some(o => o.state === 'grab')) Music.play('sneak'); if (t === c) t.tell(RAID.snore.x, RAID.snore.z, 1.6, { then: () => { t.set('sleep'); t.b.lieGoal = 1; wake = 0; } }); }
+        };
+        S.onTick = dt => {
+          if (c.state !== 'sleep') return; snore -= dt; if (snore < 0) { snore = 3.4; if (wake < .4) Sound.snore(c.x, c.z); } const d = gap(D, c.b); wake = Math.max(0, wake + dt * (d < 5.5 && D.speed > 2.6 ? 1.15 : -.25));
+          if (wake > .5 && !stirred) { stirred = true; S.say_('He stopped snoring. {n} stopped breathing.'); } if (wake < .1) stirred = false; if (wake > 1.25) { c.set('idle'); c.alertDog = 1; }
+        };
+        Scent.add('key', [[N.x + 1, N.z], [198, -246], [202, -255], [206, -256], [K.x, K.z]], 0x7fb4ff); S.note('Nobody ever looks down.', 5);
+        yield* S.use('Take the key', K, { who: 'dog', r: 1.5, up: .7, goal: 'Steal the key', small: 'Get low with C. Do not run near the one who sleeps', hint: { via: [[N.x + 1, N.z], [198, -246], [202, -255], [206, -256], [K.x, K.z]], low: true, run: false } }); if (S.failing) return;
+        S.unprop(S.key); Dog.bite(Thing.key()); Sound.click(D.x, D.z); Scent.remove('key'); S.note('Iron, at ten below zero. That can not have tasted good.', .2);
+        yield* S.reach('Take it back to him', N, 2.2, { small: 'The same way you came', hint: { via: [[K.x, K.z], [206, -256], [202, -255], [198, -246], [N.x, N.z]], low: true, run: false } }); if (S.failing) return;
+        S.onTick = null; Thieves.grab = false; S.freeze(); S.goal(''); Music.play('sneak'); yield* S.cut(() => { Dog.bite(null); Dog.ears = []; S.swap('man'); Cam.back = 0; Man.auto = null; Man.put(N.x - 1.4, N.z + 1.2, 2.6); Man.low = true; m.stand('crouch').hands('reach'); m.snap(); const e = S.by(m, 1.05, .35); Dog.put(e.x, e.z, m.yaw + Math.PI - .3); Dog.set('task', { pose: 'sit', look: () => Dog.headOf(m) }); D.setPose('sit'); Dog.happy = 1; const h = S.by(m, .8, 3.1); S.shot({ pos: [h.x, m.y + 1.15, h.z], look: () => [lerp(m.x, D.x, .4), m.y + .85, lerp(m.z, D.z, .4)], secs: 8, fov: 42 }); }, .5);
+        yield* S.say('Over the years {he} has brought me a boot, a dead bird, and half a skunk. This was better.'); Cam.end(); S.freeze(false);
+      },
+    },
+    { // ---- the gate
+      set(S) {
+        const N = RAID.nest; campNight(S, { man: [N.x, N.z, 2.15], dog: [N.x + .9, N.z - .5, 2.15], yaw: 2.15, cmds: ['low'] }); Man.low = true; keyBox(S, false);
+        S.men = [Thieves.add('thief1', { x: 218, z: -255.1, yaw: 0, state: 'sit', range: 12 }), Thieves.add('thief2', { x: 233.6, z: -252.9, yaw: .3, lamp: true, range: 18, route: [[233.6, -252.9, 11, .35]] }), Thieves.add('thief3', { x: RAID.snore.x, z: RAID.snore.z, yaw: 1.2, state: 'sleep', gun: false })];
+      },
+      *run(S) {
+        const N = RAID.nest, E = RAID.east, W = RAID.west, g = RAID.gate, D = Dog.b, m = Man.b, [a, b, c] = S.men; S.allow('low'); Man.low = true; Dog.set('stay', { x: D.x, z: D.z }); Dog.patience = 1e9; for (const t of S.men) { t.alert = t.alertDog = 0; if (t !== c) t.range = 17; } if (c.state !== 'sleep') { c.b.put(RAID.snore.x, RAID.snore.z, 1.2); c.set('sleep'); c.b.lieGoal = 1; c.b.snap(); } if (a.state !== 'sit') { a.b.put(218, -255.1, 0); a.set('sit'); } guardGate(b);
+        const seen = () => S.fail('They saw me. Stay low, and stay wide of the light.'); Thieves.shoot = false; Thieves.grab = false; Thieves.watch = true; Thieves.onSpot = seen; Thieves.lure = 26; Thieves.loud = 50;
+        S.note('The other one had parked himself in front of the gate, with a lamp and a rifle.', .3); yield* S.reach('Get to the brush by the gate', E, 1.6, { small: 'Go around the light, not through it', via: [[N.x, N.z], [203, -227], [216, -223], [230, -224], [242, -229], [E.x, E.z]], hint: { low: () => far(m.x, m.z, E.x, E.z) < 9 }, lines: [[.45, '{n} stayed put. {He} hated it, but {he} stayed put.']] }); if (S.failing) return; Man.low = true;
+        yield* S.say('He was not going to move on his own.'); S.allow('low', 'swap'); yield* S.until_('Be {n}', () => Game.as === 'dog', { small: 'Press Q', want: 'swap', hint: { press: 'swap' } }); if (S.failing) return; S.allow('low'); Man.auto = stayDown; Man.low = true;
+        yield* S.reach('Get to the far side of the camp', W, 2.6, { small: 'Behind the tents. Stay out of the light', via: [[N.x, N.z], [193.5, -246], [195, -257], [199, -264], [W.x, W.z]] }); if (S.failing) return;
+        let n = 0; const loud = (x, z) => { n++; if (n === 1) { S.say_("'You hear that?'"); a.set('idle'); a.look = null; } if (n === 2) S.say_("'That is a dog.'"); if (n === 3) S.say_("'We do not have a dog.'"); if (n > 1) { a.last = { x, z }; } Thieves.hear(x, z); };
+        Dog.ears.push(loud); yield* S.barks(3, 'Make some noise', 'Press F to bark'); yield 1; S.note('The one who snored slept through all of it.', .6);
+        // while you are the man, he keeps them busy on his own
+        const spots = [[200, -271], [194, -266], [205, -275], [197, -260]]; let k = 0, next = 0; S.onTick = dt => { if (Game.as !== 'man') return; next -= dt; if (next < 0) { next = rand(3, 4.4); const q = spots[k++ % spots.length]; Dog.set('task', { x: q[0], z: q[1], speed: 7, stop: .5, ears: 1, face: b.b }); Dog.bark(1); Hud.hear(D.x, D.z); } };
+        S.allow('low', 'swap'); yield* S.until_('Be the man again', () => Game.as === 'man', { small: 'Press Q. {n} will keep them busy', want: 'swap', hint: { press: 'swap' } }); if (S.failing) return; S.allow('low'); Man.auto = null; Man.low = true;
+        yield* S.use('Hold to unlock the gate', { x: g.x, z: g.z + 1.3 }, { hold: 1.8, r: 1.9, up: 1.2, goal: 'Unlock the gate', small: 'Be quick. They will get tired of looking', during: dt => { Man.busy = .12; Man.pose('', 'reach'); if (Math.random() < dt * 5) Sound.click(g.x, g.z); }, hint: { run: false } }); if (S.failing) return;
+        S.onTick = null; Dog.ears = []; Thieves.watch = false; S.freeze(); S.goal(''); Build.gates.corral.set(true); Sound.gate(g.x, g.z); yield .9; const y = groundY(240, -262), M = Flock.mabel;
+        yield* S.cut(() => { Man.put(g.x + .3, g.z + 2.6, Math.PI); Man.b.snap(); Dog.put(240, -267.6, 0); Dog.set('task', { pose: 'stalk', ears: 1 }); const L = Flock.all; L.forEach((s, i) => { const u = i / 11, w = (i % 3) * 1.25; s.x = 235 + u * 7.5; s.z = -260.6 - w - u * .8; s.vx = s.vz = 0; s.fear = 0; s.graze = false; s.b.strike(''); s.b.put(s.x, s.z, headingTo(s.x, s.z, m.x, m.z) + rand(-.2, .2)); }); M.x = 236.4; M.z = -259.5; M.b.put(M.x, M.z, headingTo(M.x, M.z, m.x, m.z)); S.lamp(236.5, y + 2.1, -255.2, 7, 0xffd9a0, 10); S.shot({ pos: [236.9, y + 1.62, -254.7], pos2: [236.8, y + 1.5, -255.3], look: [237.6, y + .55, -261], secs: 9, fov: 46 }); }, .5);
+        yield* S.say('Twelve sheep turned around and looked at me.'); const h = S.by(m, 1.7, -.35); S.shot({ pos: [h.x, m.y + 1.5, h.z], look: () => [m.x, m.y + 1.42, m.z], secs: 5, fov: 34 }); Man.b.hands('whistle'); yield* S.say('I put a finger to my lips.'); Man.b.hands('easy'); S.shot({ pos: [M.x + .5, y + 1, M.z + 1.75], look: () => [M.x, y + .72, M.z], secs: 4, fov: 38 }); Sound.bell(M.x, M.z, 1.6); yield .35; Sound.bell(M.x, M.z, 1.5); Sound.baa(M.x, M.z, .86); M.b.mouthGoal = 1; yield* S.say('Mabel rang her bell.'); M.b.mouthGoal = 0;
+      },
+    },
+    { // ---- twelve sheep and three rifles
+      music: 'chase',
+      set(S) {
+        const g = RAID.gate; campNight(S, { open: true, man: [g.x + .3, g.z + 2.6, .1], dog: [240, -267.6, 0] }); S.men = [Thieves.add('thief1', { x: 204, z: -262, yaw: 1.4, state: 'idle' }), Thieves.add('thief2', { x: 201, z: -266, yaw: 1.4, lamp: true, state: 'idle' }), Thieves.add('thief3', { x: RAID.snore.x, z: RAID.snore.z, yaw: 1.4, state: 'idle' })];
+      },
+      *run(S) {
+        const M = S.men, R = TRAIL.out, road = R.slice(0, R.findIndex(q => q[1] > 14)), g = RAID.gate, FORD = PLACE.ford, near = p => { let k = 0, best = 1e9; road.forEach((q, i) => { const d = far(q[0], q[1], p.x, p.z); if (d < best) { best = d; k = i; } }); return k; }; Cam.end(); S.freeze(false); Man.low = false; Man.auto = null; Man.stop(); Man.b.yaw = .1; Cam.behind(Man.b, 0); S.allow('call', 'stay', 'bring');
+        Thieves.watch = Thieves.grab = false; Thieves.keep = 26; Thieves.ease = 2.4; Thieves.warn = 4; Thieves.fired = 0; Thieves.brave = true; Thieves.shoot = true; underFire(S, 9, 'Keep them moving, and stay ahead of the rifles.'); Flock.letOut = true; Flock.road = road; Flock.roadPull = 1; for (const s of Flock.all) s.penned = false; Thieves.onShot = () => { for (const s of Flock.all) s.fear = Math.max(s.fear, rand(.6, 1)); };
+        if (gap(Dog.b, { x: 240, z: -267.6 }) > 3) Dog.put(240, -267.6, 0); Dog.set('stay', { x: Dog.x, z: Dog.z }); Dog.patience = 1e9; Dog.bark(1); S.note('{n} came over the back fence like it was not there.'); let t = 0; S.onTick = dt => { t += dt; Flock.threats = M.filter(q => q.state === 'chase' || q.state === 'aim').map(q => ({ x: q.x, z: q.z, reach: 12, power: .9 })); if (t > 3.2 && t - dt <= 3.2) { S.say_("'The sheep! He is after the sheep!'"); for (const q of M) { if (q.state === 'sleep') q.b.lieGoal = 0; q.set('chase'); q.cool = rand(1.5, 4); } } };
+        yield* S.order('two', 'Get them moving', { small: 'Press 2. {n} knows the work', or: () => t > 14 }); if (Dog.mode !== 'bring' && !Dog.pending) Dog.order('bring'); const lines = [[.12, 'There is no quiet way to move twelve sheep.'], [.4, 'They shot at the noise. There was plenty of noise.'], [.72, 'I had a lot of plans about that river. Every one of them started with the ice holding.']];
+        const ahead = () => { const L = Flock.all, k = near(Flock.center(L)), q = road[Math.min(road.length - 1, k + 3)]; return { x: q[0], z: q[1] }; }, end = near({ x: FORD.x, z: FORD.z - 20 }); let best = 0, tick = 0;
+        yield dt => {
+          tick -= dt; if (tick < 0) { tick = .5; const c = Flock.center(Flock.all), k = near(c), n = Flock.all.filter(s => far(s.x, s.z, Man.x, Man.z) < 42).length; best = Math.max(best, k / end); while (lines.length && best > lines[0][0]) S.note(lines.shift()[1]); Hud.goal('Get them down to the river', `Lead the way. ${n} of 12 with you`); Hud.mark({ x: FORD.x, z: FORD.z - 14, r: 8 }); S.hint = { to: ahead, stop: 2, press: () => (Dog.mode === 'bring' || Dog.pending ? '' : 'two'), run: true }; if (Dog.mode === 'follow' && !Dog.pending && Flock.loose().length) Dog.order('bring'); for (const s of Flock.all) s.fear = Math.max(s.fear, near(s) < k - 5 ? .85 : .5); }
+          return Man.z > FORD.z - 24 && Flock.all.filter(s => s.z > FORD.z - 34).length >= 11;
+        };
+      },
+    },
+    { // ---- the ice
+      set(S) {
+        const F = PLACE.ford; campNight(S, { open: true, man: [F.x + 1, F.z - 18, 0], dog: [F.x - 1, F.z - 34, 0] }); Flock.make([[F.x, F.z - 25, 12, 5]], { lead: 10, black: 11 }); S.men = [0, 1, 2].map(i => Thieves.add('thief' + (i + 1), { x: F.x - 6 + i * 5, z: F.z - 62 - i * 3, yaw: 0, state: 'idle', lamp: i === 1 }));
+      },
+      *run(S) {
+        const M = S.men, F = PLACE.ford, R = TRAIL.out, road = R.slice(0, R.findIndex(q => q[1] > 14)), D = Dog.b; S.allow('call', 'stay', 'bring'); Man.auto = null; Flock.pen = null; Flock.letOut = true; Flock.road = road; Flock.roadPull = 1.1; for (const s of Flock.all) s.penned = false; Thieves.watch = false; Thieves.keep = 26; Thieves.ease = 2.6; Thieves.warn = 6; Thieves.fired = 0; Thieves.brave = true; Thieves.shoot = true; underFire(S, 9, 'Get everybody over the ice, and do not stop.'); for (const t of M) if (t.state !== 'aim') t.set('chase');
+        let moan = 0, t = 0; S.onTick = dt => { t += dt; moan -= dt; Flock.threats = M.map(q => ({ x: q.x, z: q.z, reach: 12, power: .9 })); if (moan < 0 && Math.abs(Man.z - F.z) < 13) { moan = rand(1.1, 2.2); Sound.ice(Man.x + rand(-6, 6), Man.z - 4, .55); } if (Dog.mode === 'follow' && !Dog.pending && Flock.loose().length) Dog.order('bring'); if (t > 14) for (const s of Flock.all) if (s.z < F.z + 9) s.fear = Math.max(s.fear, .7); };
+        if (Dog.mode !== 'bring') Dog.order('bring'); S.note('It talked the whole way over. I did not like what it was saying.', 1); S.goal('Get everybody over the ice', { x: F.x, z: F.z + 16, r: 5 }, 'All twelve, and then some distance'); S.hint = { to: { x: F.x - 1, z: F.z + 17 }, run: true };
+        Thieves.onShot = () => { for (const s of Flock.all) s.fear = Math.max(s.fear, rand(.5, .9)); }; yield () => Man.z > F.z + 13 && Flock.all.filter(s => s.z > F.z + 8.5).length >= (t > 40 ? 8 : 11); S.freeze(); S.goal(''); S.onTick = null; Hud.mark(null); Thieves.shoot = false; Flock.threats = [];
+        const y = waterY(F.x, F.z), hole = brokenIce(S, F.x, F.z - 2, 4.4), h = groundY(F.x - 7, F.z + 15); hole.visible = false; for (const s of Flock.all) if (s.z < F.z + 9) { s.x = F.x + rand(-4, 4); s.z = F.z + rand(13, 20); s.b.put(s.x, s.z, 0); }
+        yield* S.cut(() => { M.forEach((q, i) => { q.b.put(F.x - 2.6 + i * 2.5, F.z - 17 - i * 1.7, 0); q.vx = q.vz = 0; q.tell(F.x - 2.2 + i * 2.1, F.z + 9, 5.2); }); S.lamp(F.x + 2, y + 5, F.z + 2, 14, 0xa9c2f0, 22); S.shot({ pos: [F.x - 6.4, h + 1.35, F.z + 13.6], pos2: [F.x - 5.6, h + 1.2, F.z + 12.4], look: [F.x + .2, y + .7, F.z - 3], secs: 16, fov: 40, shaky: .012 }); }, .35);
+        S.say_("'There he is! Go! Go!'"); yield () => M[0].z > F.z - 4.4; Sound.ice(F.x, F.z, 1.7); Sound.crack(F.x, F.z, 1.3); Cam.kick = 1; yield .45; Sound.ice(F.x, F.z, 1.8); hole.visible = true; Music.play('open'); for (const q of M) { q.sunk = 1.02; q.tell(clamp(q.x, F.x - 3, F.x + 3), clamp(q.z, F.z - 4.4, F.z + .6), 1); q.look = { x: q.x + rand(-2, 2), z: q.z + 4 }; if (q.gun) q.gun.visible = false; q.b.hands('up'); q.b.cold = 1; Sound.splash(q.x, q.z, 1.2); FX.splash(q.x, y, q.z, 34, 1.5); } yield 1.2;
+        yield* S.say('Twelve sheep, a dog and a man had just walked over that ice. It had about had enough.'); for (const q of M) { q.look = null; q.tell(q.x + rand(-1, 1), F.z - 34, 1.15); q.b.hands('fold'); } S.onTick = dt => { for (const q of M) { q.b.cold = 1; if (q.z < F.z - 6) q.sunk = step(q.sunk || 0, 0, dt * .55); if (q.state === 'told' && q.b.handsPose !== 'fold') q.b.hands('fold'); } };
+        yield* S.tell('It is only waist deep there. Nobody drowned.', 'But I had made that walk myself, soaked, in the cold. I knew just how bad they wanted a fire.'); const p = S.by(Man.b, 3.3, 1.2); Dog.put(Man.x + .9, Man.z - .4, Man.b.yaw); Dog.set('task', { pose: 'sit', look: () => Dog.headOf(Man.b) }); S.shot({ pos: [p.x, Man.b.y + 1.25, p.z], look: () => [Man.x + .3, Man.b.y + 1.05, Man.z], secs: 6, fov: 42 }); yield* S.say('They went up. We went home.');
+      },
+    },
+    { // ---- home
+      fresh: true, later: 'Sunup', music: 'home',
+      set(S) {
+        S.scene({ season: 'winter', hour: 'dawn', sky: { snow: .92 }, burnt: true, broken: true, bandana: true, man: [47, 196, -1.4], dog: [50, 194.5, -1.4], cmds: ['bring', 'stay', 'call', 'go'], yaw: -1.4 }); S.live({ air: .2, hunger: .03, man: { health: 70, warm: 55, food: 45 }, dog: { health: 85, warm: 65, food: 45 }, pack: { wood: 3, food: 3, dogCoat: true } });
+        Flock.make([[38, 198, 12, 3.6]], { lead: 10, black: 11 }); Flock.pen = Build.PEN; Flock.gate = Build.gates.pen; Flock.road = [[44, 196], [32, 197], [22, 201], [16, 208], [15, 216], [18, 222], [24, 222], [30, 222]]; Flock.roadPull = .8; Build.gates.pen.set(true, true); for (const s of Flock.all) s.penned = false; Needs.onDown = () => S.fail('Almost. Get them in, and then get warm.');
+      },
+      *run(S) {
+        S.note('It took all night. Nobody lay down, not even Mabel.', .4); S.note('The house was black sticks. But the barn was standing, and so was the pen.', .4); yield* penThem(S, 12, 'Put them back where they belong', { tips: [[25, 'I stood by the gate. {He} did the rest. Same as ever.']] });
+        yield* S.use('Close the gate', { x: 28.6, z: 222 }, { goal: 'Close the gate', r: 2.6 }); Build.gates.pen.set(false); Sound.gate(30, 222); Man.act(.7, '', 'reach'); yield* S.say('Twelve.'); yield* S.say('I counted again. I just like how it sounds.'); Dog.come(); yield* S.hold(2.5, 'Hold {n}', 'Hold G next to {him}'); S.freeze(); S.goal('');
+        yield* S.cut(() => { Needs.stop(); Man.put(26.2, 212.6, -2.2); Man.wear(false); Man.pose('sit', 'warm'); Man.b.snap(); Man.busy = 99; const q = S.by(Man.b, .35, -.8); Dog.put(q.x, q.z, Man.b.yaw + .25); Dog.set('task', { pose: 'lie', look: null }); Dog.b.setPose('lie'); const h = S.by(Man.b, 3.4, 1.7), y = groundY(26, 212); S.shot({ pos: [h.x, y + 1.05, h.z], pos2: [h.x - .3, y + 1.15, h.z - .3], look: [27.6, y + .85, 214.6], secs: 16, fov: 42 }); }, 1);
+        yield* S.tell('We lived in the barn until the thaw. Twelve sheep put out a lot of heat.', 'In April I walked back up there. They had cleared out and left the tents.', 'I took the tents.');
+      },
+    },
+  ],
+});

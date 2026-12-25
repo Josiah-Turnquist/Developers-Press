@@ -12,7 +12,8 @@ const Paths = {
   clear(ax, az, bx, bz, small = false) {
     const d = far(ax, az, bx, bz), n = Math.max(1, Math.ceil(d / 1.1)), steep = small ? 1.5 : 1.12; let h = groundY(ax, az);
     for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = groundY(x, z); if (Math.abs(y - h) > steep * d / n || waterDepth(x, z) > .45) return false; h = y; }
-    for (const w of WALLS) if (w.on && !(small && w.small) && crossing(ax, az, bx, bz, w)) return false;
+    const m = (small ? .3 : .55) / (d || 1), sx = (bz - az) * m, sz = (ax - bx) * m;      // shoulders: leave some room on both sides
+    for (const w of WALLS) if (w.on && !(small && w.small)) for (const k of [0, 1, -1]) if (crossing(ax + sx * k, az + sz * k, bx + sx * k, bz + sz * k, w)) return false;
     return true;
   },
   /* Gives a list of [x, z] points, or null when there is no way. */
@@ -47,7 +48,8 @@ const Paths = {
     tight.reached = reached; return tight;
   },
   slopeOk(ax, az, bx, bz, small) { const d = far(ax, az, bx, bz), n = 6, steep = small ? 1.5 : 1.12; let h = iceOn ? groundY(ax, az) : landY(ax, az); for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = iceOn ? groundY(x, z) : landY(x, z); if (Math.abs(y - h) > steep * d / n) return false; if (!iceOn && waterY(x, z) - landY(x, z) > .45) return false; h = y; } return true; },
-  fenced(ax, az, bx, bz, small) { for (const w of WALLS) if (w.on && !(small && w.small)) { if (Math.min(w.x1, w.x2) > Math.max(ax, bx) + 1 || Math.max(w.x1, w.x2) < Math.min(ax, bx) - 1 || Math.min(w.z1, w.z2) > Math.max(az, bz) + 1 || Math.max(w.z1, w.z2) < Math.min(az, bz) - 1) continue; if (crossing(ax, az, bx, bz, w)) return true; } return false; },
+  /* Is there a fence on the way? The line is made a little longer at both ends, so a way never ends right on top of a fence. */
+  fenced(ax, az, bx, bz, small) { const L = far(ax, az, bx, bz) || 1, ex = (bx - ax) / L * .6, ez = (bz - az) / L * .6; ax -= ex; az -= ez; bx += ex; bz += ez; for (const w of WALLS) if (w.on && !(small && w.small)) { if (Math.min(w.x1, w.x2) > Math.max(ax, bx) + 1 || Math.max(w.x1, w.x2) < Math.min(ax, bx) - 1 || Math.min(w.z1, w.z2) > Math.max(az, bz) + 1 || Math.max(w.z1, w.z2) < Math.min(az, bz) - 1) continue; if (crossing(ax, az, bx, bz, w)) return true; } return false; },
 };
 
 /* Walks along a found path, one point after another. next() gives the spot to head for right now. */
