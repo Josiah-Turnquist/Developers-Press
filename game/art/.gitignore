@@ -1,0 +1,9 @@
+out/
+outq/
+tex/
+texq/
+ttf/
+node_modules/
+package*.json
+venv/
+__pycache__/
