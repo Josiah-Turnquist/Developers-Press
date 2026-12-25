@@ -1,5 +1,5 @@
 'use strict';
-/* Chapters 1 and 2: the pup, and his first flock. */
+/* Chapters 1 to 3: the pup, his first flock, and the night the two of them had to run. */
 
 /* Split one log at the chopping block. */
 function* splitLog(S, goal, small) {
