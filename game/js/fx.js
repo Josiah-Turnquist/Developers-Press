@@ -39,6 +39,9 @@ const FX = {
   blaze(x, y, z) { this.puff(false, x, y, z, { size: rand(1.2, 2.2), grow: rand(.6, 1.05), life: rand(7, 12), v: [rand(2.2, 3.2), rand(1.4, 2.4), rand(-.3, .3)], drag: .07, color: 0x3a1c0c, color2: 0x0a0a0e, alpha: .68, windy: .8 }); return this.soft.list[this.soft.list.length - 1]; },
   dust(x, y, z, n = 1, snow = U.uSnow.value > .5) { for (let i = 0; i < n; i++) this.puff(false, x + rand(-.1, .1), y + .06, z + rand(-.1, .1), { size: rand(.12, .24), grow: .5, life: rand(.4, .8), v: [rand(-.5, .5), rand(.2, .7), rand(-.5, .5)], drag: 2, color: snow ? 0xf2f6fb : 0xb59b74, alpha: snow ? .4 : .26 }); },
   splash(x, y, z, n = 14, power = 1) { for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(.4, 1.6) * power; this.puff(false, x, y + .05, z, { size: rand(.05, .13), life: rand(.5, .9), v: [Math.cos(a) * s, rand(1.4, 3.6) * power, Math.sin(a) * s], fall: 9.8, color: 0xe2f0f6, alpha: .75, floor: y }); } },
+  /* A ring that spreads out on the water. */
+  ripple(x, z, power = 1) { if (iceOn) return; const L = U.uRings.value, r = L[this.ringAt = ((this.ringAt || 0) + 1) % L.length]; r.set(x, z, .1, power); },
+  rings(dt) { let any = 0; const fade = Math.exp(-1.15 * dt); for (const r of U.uRings.value) if (r.w) { r.z += dt * .85; r.w *= fade; if (r.w < .03) r.w = 0; else any = 1; } U.uRinged.value = any; },
   chips(x, y, z, color = 0x8a6b4a, n = 9) { for (let i = 0; i < n; i++) this.puff(false, x, y, z, { size: rand(.05, .12), life: rand(.35, .7), v: [rand(-1.8, 1.8), rand(1, 3.4), rand(-1.8, 1.8)], fall: 9.8, color, alpha: .95 }); this.dust(x, y, z, 4); },
   flash(x, y, z) { this.puff(true, x, y, z, { size: 1.5, life: .09, color: 0xffd58a, alpha: 1 }); this.puff(true, x, y, z, { size: .5, life: .12, color: 0xffffff, alpha: 1 }); for (let i = 0; i < 4; i++) this.smoke(x, y, z, .5); },
   breath(x, y, z, yaw, big = 1) { this.puff(false, x, y, z, { size: .07 * big, grow: .3 * big, life: .9, v: [Math.sin(yaw) * .5, .12, Math.cos(yaw) * .5], drag: 1.6, color: 0xeef3f8, alpha: .28 }); },
@@ -121,7 +124,7 @@ const FX = {
     list.sort((a, b) => a.d / Math.sqrt(a.s.power) - b.d / Math.sqrt(b.s.power));
     const night = lerp(.28, 1, part(2.6, 1, Sky.now.sunPower));
     this.lights.forEach((l, i) => { const e = list[i]; if (!e || e.d > 70) { l.intensity = 0; return; } l.position.set(e.s.x, e.s.y, e.s.z); l.color.set(e.s.color); l.distance = e.s.reach; l.intensity = e.s.power * e.f * night; });
-    this.prints.update(dt); this.story.update(0);
+    this.prints.update(dt); this.story.update(0); this.rings(dt);
   },
   send(c, n, pix) {
     const g = c.m.geometry; g.setDrawRange(0, n); c.m.visible = n > 0; c.m.material.uniforms.uPix.value = pix;

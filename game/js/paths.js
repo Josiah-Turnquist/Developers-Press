@@ -49,6 +49,12 @@ const Paths = {
   },
   /* The same, but through the river where it is shallow, if there is no dry way. */
   wet(ax, az, bx, bz, small) { const dry = this.find(ax, az, bx, bz, small); if (dry && dry.reached !== false) return dry; this.wade = .62; const w = this.find(ax, az, bx, bz, small); this.wade = .45; return w && w.reached !== false ? w : dry; },
+  /* For a dog who is in the river between cliffs: along the middle of it to the nearest low bank. */
+  swim(p, to) {
+    if (!this.banks_) { this.banks_ = []; for (let x = -372; x <= 372; x += 4) for (const s of [1, -1]) for (let q = -1; q < 6; q += .5) { const z = riverZ(x) + s * (riverHalf(x) + q), up = landY(x, z) - riverY(x); if (up < .02 || up > .7) continue; if (landY(x, z + s * 5) - riverY(x) < 4.2) this.banks_.push([x, z]); break; } }
+    if (Math.abs(p.z - riverZ(p.x)) > riverHalf(p.x) + 3) return null; let best = null, w = 1e9; for (const q of this.banks_) { const c = Math.abs(q[0] - p.x) + .5 * far(q[0], q[1], to.x, to.z); if (c < w) { w = c; best = q; } } if (!best) return null;
+    const out = [[p.x, p.z]], n = Math.ceil(Math.abs(best[0] - p.x) / 5); for (let i = 1; i < n; i++) { const x = lerp(p.x, best[0], i / n); out.push([x, riverZ(x)]); } out.push(best); return out;
+  },
   slopeOk(ax, az, bx, bz, small) { const d = far(ax, az, bx, bz), n = 6, steep = small ? 1.5 : 1.12; let h = iceOn ? groundY(ax, az) : landY(ax, az); for (let i = 1; i <= n; i++) { const x = lerp(ax, bx, i / n), z = lerp(az, bz, i / n), y = iceOn ? groundY(x, z) : landY(x, z); if (Math.abs(y - h) > steep * d / n) return false; if (!iceOn && waterY(x, z) - landY(x, z) > this.wade) return false; h = y; } return true; },
   /* Is there a fence on the way? The line is made a little longer at both ends, so a way never ends right on top of a fence. */
   fenced(ax, az, bx, bz, small) { const L = far(ax, az, bx, bz) || 1, ex = (bx - ax) / L * .6, ez = (bz - az) / L * .6; ax -= ex; az -= ez; bx += ex; bz += ez; for (const w of WALLS) if (w.on && !(small && w.small)) { if (Math.min(w.x1, w.x2) > Math.max(ax, bx) + 1 || Math.max(w.x1, w.x2) < Math.min(ax, bx) - 1 || Math.min(w.z1, w.z2) > Math.max(az, bz) + 1 || Math.max(w.z1, w.z2) < Math.min(az, bz) - 1) continue; if (crossing(ax, az, bx, bz, w)) return true; } return false; },

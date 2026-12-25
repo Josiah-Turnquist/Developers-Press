@@ -11,7 +11,7 @@ function footfall(x, z, yaw, kind, speed, vol) {
   const s = surfaceAt(x, z); Sound.step(x, z, s, vol * lerp(.55, 1.1, part(1, 6, speed)));
   if (s === 'snow' || s === 'dirt') FX.prints.add(x, z, yaw, kind);
   if (speed > 3.8 && (s === 'snow' || s === 'dirt')) FX.dust(x, groundY(x, z), z, 1);
-  if (s === 'water') FX.splash(x, waterY(x, z), z, 4, .6);
+  if (s === 'water') { FX.splash(x, waterY(x, z), z, 4, .6); FX.ripple(x, z, .9); }
 }
 
 const Man = {

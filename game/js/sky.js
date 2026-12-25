@@ -153,17 +153,18 @@ const Sky = {
     const mat = paint(new THREE.MeshLambertMaterial({ transparent: true }), {
       key: 'water',
       vHead: 'attribute vec2 aSide; varying vec2 vSide;', vPlace: 'vSide = aSide;',
-      fHead: `varying vec2 vSide; uniform vec3 uWaterDeep, uWaterSky; uniform float uIce; uniform sampler2D uBed, uDrift;
+      fHead: `varying vec2 vSide; uniform vec3 uWaterDeep, uWaterSky; uniform float uIce, uRinged; uniform sampler2D uBed, uDrift; uniform vec4 uRings[12];
         ${GLSL_LAND}
         float chop(vec2 p, float run){ float t = uTime; return softNoise(vec2(p.x*.55-t*1.5*run, p.y*1.25+t*.12))*.50 + softNoise(vec2(p.x*1.5-t*2.7*run+4., p.y*2.7-t*.22))*.30 + softNoise(vec2(p.x*3.9-t*4.4*run, p.y*5.6+t*.5))*.20; }
         float cracks(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)), q = c + vec2(hash1(i+c), hash1(i+c+7.3)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b)-sqrt(a); }`,
       fNormal: `float icy = uIce, glint = 0.; {
         vec2 p = vGround.xz; float run = vSide.y, away = length(vViewPosition), depth = vGround.y-landAt(p)+(softNoise(p*1.1)-.5)*.05+(softNoise(p*4.3)-.5)*.02; vec3 toMe = normalize(cameraPosition-vGround), up;
         if (uIce < .5) {
-          float h = chop(p, run), k = (run > .5 ? .55 : .22)/(1.+away*.012); up = normalize(vec3((h-chop(p+vec2(.09,0.), run))*k*7., 1., (h-chop(p+vec2(0.,.09), run))*k*7.));
+          float h = chop(p, run), k = (run > .5 ? .55 : .22)/(1.+away*.012); vec2 rg = vec2(0.); float crest = 0.; if (uRinged > .5) for (int i = 0; i < 12; i++) { vec4 r = uRings[i]; if (r.w < .02) continue; vec2 v = p-r.xy; float d = length(v), o = d-r.z, e = r.w*exp(-o*o*26.)*smoothstep(0., .12, d); rg += v/max(d, .01)*e*sin(o*17.); crest += e*max(0., cos(o*17.)); }
+          up = normalize(vec3((h-chop(p+vec2(.09,0.), run))*k*7.+rg.x*.42, 1., (h-chop(p+vec2(0.,.09), run))*k*7.+rg.y*.42));
           float deep = smoothstep(.10, 1.25, depth); vec4 bed = texture2D(uBed, p*.13+up.xz*.05); vec3 c = mix(uWaterDeep*2.1+vec3(.05,.045,.02)*bed.b, uWaterDeep*(.55+.3*h), deep);
           float lace = softNoise(vec2(p.x*3.-uTime*3.*run, p.y*4.1))*.42+softNoise(vec2(p.x*8.-uTime*5.*run, p.y*9.))*.34+softNoise(vec2(p.x*21.-uTime*8.*run, p.y*24.))*.24*(1.-smoothstep(6.,26.,away))+.12*smoothstep(6.,26.,away), rapid = smoothstep(.60,.86, softNoise(vec2(p.x*.24-uTime*1.0, p.y*1.05+sin(p.x*.1)*2.))*.62+h*.42)*run, edge = smoothstep(.22,.04, depth+(h-.5)*.16)*mix(.30,.72,run), foam = clamp(rapid*smoothstep(.30,.62,lace)+edge*smoothstep(.36,.66,lace), 0., 1.);
-          c = mix(c, vec3(.70,.78,.80), foam*.85); float fres = .03+.97*pow(1.-max(dot(up, toMe), 0.), 5.); totalEmissiveRadiance += mix(uWaterSky, uHaze, .35)*fres*.62*(1.-foam); c *= 1.-fres*.8; diffuseColor = vec4(c, mix(.62, .97, max(deep, foam))*smoothstep(-.01, .07, depth)); glint = (1.-foam)*smoothstep(.0, .08, depth);
+          c = mix(c, vec3(.70,.78,.80), foam*.85); c += vec3(.10,.13,.14)*min(crest, 1.2)*(1.-foam); float fres = .03+.97*pow(1.-max(dot(up, toMe), 0.), 5.); totalEmissiveRadiance += mix(uWaterSky, uHaze, .35)*fres*.62*(1.-foam); c *= 1.-fres*.8; diffuseColor = vec4(c, mix(.62, .97, max(deep, foam))*smoothstep(-.01, .07, depth)); glint = (1.-foam)*smoothstep(.0, .08, depth);
         } else {
           float big = softNoise(p*.16+9.)*.6+softNoise(p*.47)*.4, d1 = texture2D(uDrift, p*mat2(.045,.027,-.027,.045)).b, d2 = texture2D(uDrift, p*.19).b, dust = smoothstep(.44,.62, big*.62+d1*.34+d2*.16-.02+.5*smoothstep(.40,.06,depth));
           float web = cracks(p*.27), fine = cracks(p*.95+3.), line = (1.-smoothstep(.0,.030+.0012*away, web))*.85 + (1.-smoothstep(.0,.05+.002*away, fine))*.32*smoothstep(.45,.7,softNoise(p*.21)), milk = softNoise(p*.8+4.)*.6+softNoise(p*2.7)*.4, bubble = smoothstep(.80,.86,softNoise(p*11.))*smoothstep(.5,.75,softNoise(p*.9+17.));
@@ -175,7 +176,7 @@ const Sky = {
       fLight: `
       #if NUM_DIR_LIGHTS > 0
         if (glint > .01) { vec3 R = reflect(-directLight.direction, normal); float s = max(dot(R, normalize(vViewPosition)), 0.); totalEmissiveRadiance += directLight.color*glint*(icy > .5 ? pow(s, 160.)*.8+pow(s, 14.)*.035 : pow(s, 260.)*1.6+pow(s, 30.)*.05); }
-      #endif`, uniforms: { uBed: { value: TILES.rock() }, uDrift: { value: TILES.drift() } },
+      #endif`, uniforms: { uBed: { value: TILES.rock() }, uDrift: { value: TILES.drift() }, uRings: U.uRings, uRinged: U.uRinged },
     });
     const strip = (pts, side) => {
       const g = new THREE.BufferGeometry();

@@ -18,6 +18,7 @@ const U = {
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
   uHeights: { value: null }, uMask: { value: null },
   uPush: { value: [new V3(0, -99, 0), new V3(0, -99, 0), new V3(0, -99, 0)] },
+  uRings: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRinged: { value: 0 },        // rings on the water: x, z, how wide, how strong. uRinged: are there any
   uBright: { value: 1 }, uHaze: { value: shown(0xd7e3e0) },               // how open the camera is, and the color of far away things
 };
 

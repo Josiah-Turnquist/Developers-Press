@@ -29,7 +29,7 @@ class Beast {
     for (const p in POSES) this.pose[p] = this.poseGoal[p] = 0;
     this.lookYaw = 0; this.lookPitch = 0; this.lookAt = null; this.tilt = 0; this.tiltGoal = 0;
     this.mouth = 0; this.mouthGoal = 0; this.wiggle = 0; this.ears = 0; this.earsGoal = 0; this.limp = 0; this.shake = 0; this.dig = 0; this.barkKick = 0; this.nod = 0; this.dangle = 0;
-    this.scale = 1; this.lean = 0; this.stepped = null;
+    this.scale = 1; this.lean = 0; this.stepped = null; this.swim = 0; this.swimGoal = 0;      // swim: 1 = off the bottom, legs paddling
     for (const n of ['neck', 'head']) this.bone[n].rotation.order = 'YXZ';
     const r = this.rest, leg = (u, l, p, toe) => {
       const a = r[u], b = r[l], w = r[p], v = (m, n) => [n.y - m.y, n.z - m.z], ang = ([y, z]) => Math.atan2(z, -y), L = ([y, z]) => Math.hypot(y, z), s1 = v(a, b), s2 = v(b, w);
@@ -54,11 +54,12 @@ class Beast {
   update(dt) {
     this.t += dt;
     const k = this.size, v = this.speed / Math.sqrt(k), t = this.t, r = this.rest, B = this.bone;
-    this.moving += (part(.02, .35, v + Math.abs(this.turning) * .14 * k) - this.moving) * ease(12, dt);
-    const gaitGoal = v < 1.75 ? 0 : v < 4.6 ? 1 : 2;
+    this.swim += (this.swimGoal - this.swim) * ease(this.swimGoal ? 8 : 5, dt); const wet = this.swim < .004 ? 0 : this.swim;
+    this.moving += (Math.max(wet, part(.02, .35, v + Math.abs(this.turning) * .14 * k)) - this.moving) * ease(12, dt);
+    const gaitGoal = wet > .4 ? 1 : v < 1.75 ? 0 : v < 4.6 ? 1 : 2;
     this.gait += clamp(gaitGoal - this.gait, -dt * 5, dt * 5);
     const g = this.gait, g3 = (a, b, c) => (g < 1 ? lerp(a, b, g) : lerp(b, c, g - 1));
-    const stride = g3(.52 + .16 * v, .74 + .13 * v, 1.25 + .17 * v), duty = g3(.66, .46, .28), go = Math.max(v, Math.abs(this.turning) * .16);
+    const stride = g3(.52 + .16 * v, .74 + .13 * v, 1.25 + .17 * v), duty = g3(.66, .46, .28), go = Math.max(v, Math.abs(this.turning) * .16, wet * 1.5);
     const was = this.phase;
     this.phase = (this.phase + dt * go / stride) % 1;
     const ph = this.phase, m = this.moving, run = clamp(g - 1), trot = clamp(1 - Math.abs(g - 1));
@@ -79,13 +80,14 @@ class Beast {
     let hip = (P.hip * legScale + bob - run * m * .036 * Math.cos((ph - .17) * TAU) - run * .02) * k, chest = (P.chest * legScale + bob + breath * still - run * m * .04 * Math.cos((ph - .62) * TAU) - run * .03) * k;
     const flex = run * m * .2 * Math.cos((ph - .93) * TAU);
     if (this.dig) chest -= .1 * k * this.dig;
+    if (wet) { hip -= .085 * k * wet; chest -= .02 * k * wet; }                       // the back end hangs lower in the water
 
     // the ground under the hips and under the shoulders
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), sc = this.scale, gy = this.y;
     const yAt = (lx, lz) => groundY(this.x + (lx * c + lz * s) * sc, this.z + (-lx * s + lz * c) * sc) / sc;
     let gh = 0, gc = 0;
     if (!this.dangle && !this.air) { gh = clamp(yAt(0, r.pelvis.z) - gy / sc, -.35 * k, .35 * k); gc = clamp(yAt(0, r.chest.z) - gy / sc, -.35 * k, .35 * k); }
-    this.gh = lerp(this.gh || 0, gh, ease(14, dt)); this.gc = lerp(this.gc || 0, gc, ease(14, dt));
+    if (wet) { gh *= 1 - wet; gc *= 1 - wet; } this.gh = lerp(this.gh || 0, gh, ease(14, dt)); this.gc = lerp(this.gc || 0, gc, ease(14, dt));
     hip += this.gh; chest += this.gc;
 
     this.root.position.set(this.x, gy + this.air, this.z); this.root.rotation.y = this.yaw; this.root.scale.setScalar(sc);
@@ -109,7 +111,7 @@ class Beast {
     this.tilt += (this.tiltGoal - this.tilt) * ease(7, dt);
     this.barkKick = Math.max(0, this.barkKick - dt * 5.5);
     const down = clamp(this.pose.sniff + this.pose.sleep + this.pose.graze), chew = this.nod * Math.sin(t * 9) * .1;
-    const neckW = P.neck + (run * .5 + trot * .12) * m * (1 - down) + this.lookPitch * .3 * (1 - down) - this.barkKick * .3 + bob * 2 + chew, headW = P.head + this.lookPitch * .7 * (1 - down) + run * m * .04 * Math.sin(ph * TAU) - this.barkKick * .35 + breath * still * 2 + chew;
+    const neckW = P.neck + (run * .5 + trot * .12) * m * (1 - down) + this.lookPitch * .3 * (1 - down) - this.barkKick * .3 + bob * 2 + chew - wet * .12, headW = P.head - wet * .12 + this.lookPitch * .7 * (1 - down) + run * m * .04 * Math.sin(ph * TAU) - this.barkKick * .35 + breath * still * 2 + chew;
     B.neck.rotation.set(neckW - bodyPitch, this.lookYaw * .48, 0);
     B.head.rotation.set(headW - neckW, this.lookYaw * .52, this.tilt + sh * .9);
     this.mouth += (this.mouthGoal - this.mouth) * ease(9, dt);
@@ -137,6 +139,7 @@ class Beast {
       if (this.air) { const rise = clamp(this.airSpeed * .2, -1, 1); z += (isF ? .13 : -.15 * Math.max(0, rise) + .08) * k; lift += (isF ? .1 + .05 * rise : .05) * k; fold += isF ? .6 : .9; }
       if (this.barkKick && isF) lift += .02 * k * this.barkKick;
       let y = lift; if (!this.air && !this.dangle) y += this.fast ? lerp(this.gh, this.gc, isF ? 1 : 0) : clamp(yAt(x, z) - gy / sc, -.4 * k, .4 * k);
+      if (wet) { const a = q * TAU, up = -Math.sin(a); y = lerp(y, (isF ? .17 + .10 * up : .12 + .06 * up) * k, wet); z = lerp(z, L.toe + ((isF ? .10 : -.09) + (isF ? .15 : .13) * Math.cos(a)) * k, wet); fold = lerp(fold, .3 + .85 * Math.max(0, up), wet); }      // paws go round: forward up high, then a push down and back
       if (this.dangle) { y = lerp(y, (isF ? .19 : .2) * k, this.dangle); z = lerp(z, (isF ? .27 : -.12) * k, this.dangle); fold = .9; }
       if (m > .5 && !stance !== this[n + 'up']) { this[n + 'up'] = !stance; if (stance && this.stepped) this.stepped(n, x, z); }
       const cf = Math.cos(fold), sf = Math.sin(fold), wy = y - (L.paw[0] * cf - L.paw[1] * sf), wz = z - (L.paw[0] * sf + L.paw[1] * cf);

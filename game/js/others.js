@@ -123,7 +123,7 @@ const Radio = {
   ],
   SHORT: [['Still here.', 'Still talking.'], ['No news today. That is good news.'], ['The bulb is on.'], ['I made soup. That is the news.'], ['I think the raccoons have a leader now.']],
   at() { return Bus.at(-.40, -1.95); },
-  start(o) { Object.assign(this, { heard: 0, n: 0, playing: false, ...o }); Acts.add({ who: 'man', r: 1.5, rank: 4, at: () => this.at(), on: () => Bus.inside && !!Bus.fixed.radio && Clock.on && this.heard !== Clock.day && !Wild.busy && !this.playing, label: 'Listen to the radio', place: () => { const p = Bus.at(-.84, -1.85, .8); return { x: p.x, z: p.z, y: p.y, up: .85 }; }, fn: () => this.listen() }); },
+  start(o) { Object.assign(this, { heard: 0, n: 0, playing: false, ...o }); Acts.add({ who: 'man', r: .95, rank: 2, at: () => this.at(), on: () => Bus.inside && !!Bus.fixed.radio && Clock.on && this.heard !== Clock.day && !Wild.busy && !this.playing, label: 'Listen to the radio', place: () => { const p = Bus.at(-.84, -1.85, .8); return { x: p.x, z: p.z, y: p.y, up: .85 }; }, fn: () => this.listen() }); },
   copy() { return { heard: this.heard, n: this.n }; },
   /* Her words, one line after another. They stop when he walks away. */
   listen() {

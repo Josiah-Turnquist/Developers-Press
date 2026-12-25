@@ -15,14 +15,14 @@ function handsOn(b, as) {
 
 const Dog = {
   b: null, x: 0, z: 0, stage: 'grown', size: 1, trust: 45, mode: 'follow', t: 0, spot: null, frozen: false, hop: 0, tired: 0, paw: 1, scared: 0, happy: 0,
-  off: { side: 1.1, ahead: -.7 }, next: 0, idle: 'look', idleT: 0, stuck: 0, dodge: 0, dodgeT: 0, dodgeWay: 1, sniffing: 0, barked: -9, pant: 0, load: null, then: null, called: 0, low: false, voice: 0,
+  off: { side: 1.1, ahead: -.7 }, out_: null, bank_: null, next: 0, idle: 'look', idleT: 0, stuck: 0, dodge: 0, dodgeT: 0, dodgeWay: 1, sniffing: 0, barked: -9, pant: 0, load: null, then: null, called: 0, low: false, voice: 0,
 
   /* stage: pup, teen, grown or old */
   make(stage) {
     this.stage = stage; const pup = stage === 'pup', yaw = this.b ? this.b.yaw : 0, x = this.b ? this.b.x : 0, z = this.b ? this.b.z : 0, tied = this.b && this.b.bandana && this.b.bandana.visible;
     if (this.b) this.b.drop();
     const b = this.b = new DogBody(pup ? 'pup' : 'grown', Game.dogInfo); G.scene.add(b.root);
-    b.scale = stage === 'teen' ? .8 : 1; this.prize = false; this.sees_ = null; b.tone.uOld.value = stage === 'old' ? 1 : 0; this.size = pup ? .5 : stage === 'teen' ? .85 : stage === 'old' ? 1.12 : 1;
+    b.scale = stage === 'teen' ? .8 : 1; this.prize = false; this.sees_ = null; b.tone.uOld.value = stage === 'old' ? 1 : 0; this.soaked = b.tone.uWetDog.value = b.swim = b.swimGoal = 0; this.size = pup ? .5 : stage === 'teen' ? .85 : stage === 'old' ? 1.12 : 1;
     b.stepped = (n, lx, lz) => { if (!b.root.visible) return; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), px = b.x + lx * c + lz * s, pz = b.z - lx * s + lz * c, w = surfaceAt(px, pz); if (w === 'snow' || (w === 'dirt' && !pup)) FX.prints.add(px, pz, b.yaw, pup ? 2 : 1); if (b.speed > 5 && (w === 'snow' || w === 'dirt')) FX.dust(px, b.y, pz, 1); if (w === 'water') FX.splash(px, waterY(px, pz), pz, 2, .5); if (far(px, pz, Sound.ear.x, Sound.ear.z) < 9 && (n[0] === 'f' || b.speed < 4)) Sound.step(px, pz, w, pup ? .1 : .17); };
     b.put(x, z, yaw); this.load = null; this.paw = 1; this.scared = 0; this.tired = 0; if (tied && !pup) b.tie(); this.set('follow'); return b;
   },
@@ -31,7 +31,7 @@ const Dog = {
   get old() { return this.stage === 'old'; }, get pup() { return this.stage === 'pup'; },
   get trot() { return (this.pup ? 2.9 : this.old ? 1.75 : 4.6) * lerp(.36, 1, this.paw); }, get sprint() { return (this.pup ? 5.2 : this.old ? 2.3 : 10.2) * lerp(.24, 1, this.paw); },
 
-  set(mode, spot = null) { this.mode = mode; this.spot = spot; this.t = 0; this.stuck = 0; this.dodgeT = 0; this.then = null; this.b.lookAt = null; if (mode !== 'stay') this.b.strike(''); return this; },
+  set(mode, spot = null) { this.mode = mode; this.spot = spot; this.t = 0; this.out_ = this.bank_ = null; this.stuck = 0; this.dodgeT = 0; this.then = null; this.b.lookAt = null; if (mode !== 'stay') this.b.strike(''); return this; },
   /* Story moments: go somewhere, take a pose, then maybe do something. */
   task(o) { this.set('task', o); this.then = o.then || null; this.there = false; return this; },
   /* Come back to the man, all the way. */
@@ -78,7 +78,7 @@ const Dog = {
     if (sp > .4) { if (far(ox, oz, b.x, b.z) < b.speed * dt * .35) this.stuck += dt; else this.stuck = Math.max(0, this.stuck - dt * .5); if (this.stuck > .35 && this.dodgeT <= 0) { this.dodgeWay = -this.dodgeWay; this.dodge = this.dodgeWay * rand(.8, 1.5); this.dodgeT = rand(.4, .9); } } else this.stuck = 0;
     return d;
   },
-  shift(dt) { const b = this.b; if (b.speed > .02) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .22 * b.size / .94 + .02, { climb: b.air ? 1.5 : this.pup ? .5 : .85, wade: this.pup ? .2 : 1.9, small: true }); },
+  shift(dt) { const b = this.b; if (b.speed > .02) walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .22 * b.size / .94 + .02, { climb: b.air ? 1.5 : this.pup ? .5 : .85, wade: this.pup ? .2 : 9, small: true }); },
   /* How deep the water has to be before he has to swim. */
   get afloat() { return this.pup || !this.b ? 9 : .42 * this.b.size / .94; }, swims: false,
   face(x, z, dt, rate = 5) { const b = this.b, r = clamp(turnGap(b.yaw, headingTo(b.x, b.z, x, z)) * rate, -5, 5); if (Math.abs(r) > .25) { b.yaw += r * dt; b.turning += (r * .5 - b.turning) * ease(12, dt); } else b.turning *= Math.exp(-10 * dt); },
@@ -152,7 +152,8 @@ const Dog = {
   follow(dt, b, m) {
     if (this.still_ > 0) { this.still_ -= dt; return; }
     const d = gap(b, m), moving = m.speed > .35, crumbs = Man.crumbs; b.earsGoal = d < 3 ? .1 : .5; if (this.prize && d < 1.9) Wild.give(); if (Wild.on && !this.pup && !this.old) { const n = this.notice(dt, b, d, moving); if (n) return; }
-    if (d > 58 && !this.seen()) { const c = crumbs[Math.max(0, crumbs.length - 9)]; if (c) this.put(c.x, c.z, headingTo(c.x, c.z, m.x, m.z)); return; }
+    if (d > 58 && !this.seen()) { this.out_ = null; const c = crumbs[Math.max(0, crumbs.length - 9)]; if (c) this.put(c.x, c.z, headingTo(c.x, c.z, m.x, m.z)); return; }
+    if (!this.pup && this.snag(dt, b, m, d, moving)) return;
     if (moving) {
       if (b.posed) b.strike(''); this.idle = 'look'; this.idleT = 0; this.next -= dt;
       if (this.next < 0) { this.next = rand(3, 7); const r = Math.random(); this.off = this.old ? { side: rand(-1.4, 1.4), ahead: rand(-3, -1.4) } : r < .42 ? { side: pick([-1.15, 1.15]), ahead: rand(-.8, .3) } : r < .74 ? { side: rand(-1.8, 1.8), ahead: rand(3, 6) } : { side: rand(-6, 6), ahead: rand(1, 4) }; if (Man.low) this.off = { side: 1, ahead: -.8 }; }
@@ -174,6 +175,15 @@ const Dog = {
     this.halt(dt); if (this.idle === 'sit' || this.idle === 'lie') { if (b.posed !== this.idle) b.strike(this.idle); } else if (this.idle === 'look' && b.posed) b.strike('');
     if (this.idle === 'play') { b.wiggle = 1; if (this.idleT < .6) b.strike(''); }
     if (Math.abs(turnGap(b.yaw, headingTo(b.x, b.z, m.x, m.z))) > 1.3) this.face(m.x, m.z, dt, 3); b.lookAt = this.headOf(m);
+  },
+  /* Trouble while he follows. Water: he does not sit down in it, he gets out on the nearest bank and waits there. A cliff in the way: he looks for a way around, or swims along until there is a bank he can climb. */
+  snag(dt, b, m, d, moving) {
+    const deep = waterDepth(b.x, b.z); if (this.out_) { const p = this.out_.pts[this.out_.pts.length - 1]; if (d < 4 || (deep < .03 && far(b.x, b.z, p[0], p[1]) < 1.6) || (!this.swims && gap(m, this.out_.to) > 16)) { this.out_ = null; return false; } const q = this.out_.next(b); if (b.posed) b.strike(''); b.lookAt = null; this.go(dt, q.x, q.z, this.sprint * .8, .2); return true; }
+    if ((this.swims || !moving) && d > 6) { const L = this.low_ || (this.low_ = { d: 1e9, t: 0 }); if (d < L.d - .5) { L.d = d; L.t = 0; } else if ((L.t += dt) > 3.5) { L.d = 1e9; L.t = -8; const way = (deep > .05 && Paths.swim(b, m)) || Paths.find(b.x, b.z, m.x, m.z, true); if (way && way.reached !== false) { this.out_ = new Route(way); this.out_.to = { x: m.x, z: m.z }; } } } else this.low_ = null;
+    if (moving || (deep < .06 && !(waterDepth(m.x, m.z) > .15 && d < 16))) { this.bank_ = null; return false; }
+    if (deep < .06) { if (this.bank_ !== true) { this.bank_ = true; b.strike('sit'); } this.halt(dt); if (Math.abs(turnGap(b.yaw, headingTo(b.x, b.z, m.x, m.z))) > 1.1) this.face(m.x, m.z, dt, 3); b.lookAt = this.headOf(m); return true; }      // the man is standing in the water: wait for him here
+    this.bankT = (this.bankT || 0) - dt; if (!this.bank_ || this.bank_ === true || this.bankT < 0) { this.bankT = 1.5; let best = null, w = 1e9; for (let r = 1; r < 15; r += 1) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r; if (waterDepth(x, z) > .01 || Math.abs(groundY(x, z) - waterY(b.x, b.z)) > .9) continue; const c = r + far(x, z, m.x, m.z) * .7; if (c < w) { w = c; best = { x, z }; } } this.bank_ = best; }
+    if (!this.bank_) return false; if (b.posed) b.strike(''); b.lookAt = null; this.go(dt, this.bank_.x, this.bank_.z, 2.6, .1); return true;
   },
   /* A rabbit close by: he freezes and stares at it. That is your sign. Something buried: he goes to dig. */
   notice(dt, b, d, moving) {
@@ -202,7 +212,7 @@ const Dog = {
   update(dt) {
     const b = this.b; if (!b) return;
     if (b.air) { b.air += this.hop * dt; b.airSpeed = this.hop; this.hop -= 12.5 * dt; if (b.air <= 0) { b.air = 0; b.airSpeed = 0; FX.dust(b.x, b.y, b.z, 2); Sound.step(b.x, b.z, surfaceAt(b.x, b.z), .4); } }
-    if (this.mode !== 'carried' && this.mode !== 'lap') { this.paddle(dt, b); const g = this.swims ? Math.max(groundY(b.x, b.z), waterY(b.x, b.z) - this.afloat + Math.sin(G.time * 5.2) * .012) : groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; }
+    if (this.mode !== 'carried' && this.mode !== 'lap') { this.paddle(dt, b); const g = this.swims ? Math.max(groundY(b.x, b.z), waterY(b.x, b.z) - this.afloat - .03 * b.size + Math.sin(G.time * 5.2) * .012) : groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; } else b.swimGoal = 0;
     this.x = b.x; this.z = b.z; this.tired = clamp(this.tired + (b.speed > 6 ? dt * .09 : -dt * .05)); this.happy = Math.max(0, this.happy - dt * .035); this.scared = Math.max(0, this.scared - dt * .12);
     const want = this.happy > .35 && this.mode !== 'bring' ? this.happy : 0; if (!this.frozenWiggle) b.wiggle += (want * (b.speed > 3 ? .4 : 1) - b.wiggle) * ease(3, dt);
     b.limp = this.paw < .95 ? clamp(1 - this.paw + .25) : 0;
@@ -214,7 +224,9 @@ const Dog = {
   /* In water. Deep enough and he swims, only his back and his head showing. Back on land he shakes it all out. */
   paddle(dt, b) {
     const deep = b.root.visible ? waterDepth(b.x, b.z) : 0; this.swims = deep > this.afloat; if (deep > .18 && !this.pup) this.soaked = Math.min(1, (this.soaked || 0) + dt * (this.swims ? 1.4 : .4)); else if (this.soaked > .5) { this.dryT_ = (this.dryT_ || 0) + dt; if (this.dryT_ > .5) { this.dryT_ = 0; this.soaked = .34; this.shakeOff(); } } else this.soaked = Math.max(0, (this.soaked || 0) - dt * .012);
-    if (this.swims) { if (b.posed) b.strike(''); this.rippleT = (this.rippleT || 0) - dt; if (this.rippleT < 0) { this.rippleT = b.speed > .4 ? .34 : .9; const y = waterY(b.x, b.z), s = Math.sin(b.yaw), c = Math.cos(b.yaw); FX.splash(b.x + s * .42, y, b.z + c * .42, b.speed > .4 ? 4 : 2, .32); if (far(b.x, b.z, Sound.ear.x, Sound.ear.z) < 22) Sound.splash(b.x, b.z, .09); } }
+    b.swimGoal = this.swims ? 1 : 0; const wet = b.tone.uWetDog; wet.value += (clamp(this.soaked * 1.5) - wet.value) * ease(this.soaked > .4 ? 3 : .6, dt);
+    if (deep > .04 && (b.speed > .3 || this.swims) && (this.rippleT = (this.rippleT || 0) - dt) < 0) { this.rippleT = this.swims ? (b.speed > .4 ? .2 : .55) : .3; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), q = (this.swims ? .30 : .1) * b.size; FX.ripple(b.x + s * q, b.z + c * q, this.swims ? 1 : .6); }
+    if (this.swims) { if (b.posed) b.strike(''); this.splashT = (this.splashT || 0) - dt; if (this.splashT < 0) { this.splashT = b.speed > .4 ? .34 : .9; const y = waterY(b.x, b.z), s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = rand(-.1, .1); FX.splash(b.x + s * .36 + c * l, y, b.z + c * .36 - s * l, b.speed > .4 ? 3 : 1, .24); if (far(b.x, b.z, Sound.ear.x, Sound.ear.z) < 22) Sound.splash(b.x, b.z, .09); } }
   },
   soaked: 0,
   shakeOff() { this.b.shake = .55; Sound.shake(this.b.x, this.b.z); },
