@@ -218,6 +218,7 @@ function buildPlants(scene) {
     const px = x + (r() - .5) * gapOf * .95, pz = z + (r() - .5) * gapOf * .95, roll = r(), roll2 = r(), size = r(), turn = r() * TAU, tone = .82 + r() * .32;
     const w = woods(px, pz), tg = trailGap(px, pz);
     if (tg < 2.6 || CLEAR.some(([cx, cz, cr], i) => i !== 3 && i !== 8 && far(px, pz, cx, cz) < cr * .8) || Math.hypot(px, pz) > HALF * 1.12) continue;
+    if (roadGap(px, pz) < 7.4 && pz < ROAD.south + 16) continue;             // nothing grows on the highway but grass
     const y = landY(px, pz), steep = Math.hypot(landY(px + 1.5, pz) - landY(px - 1.5, pz), landY(px, pz + 1.5) - landY(px, pz - 1.5)) / 3;
     if (roll < w * w * .56 && steep < .95) {
       const grove = noise(px * .013 + 20, pz * .013) + (pz > 0 ? .12 : -.12);

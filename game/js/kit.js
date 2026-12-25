@@ -7,7 +7,7 @@ const SHAPES = {};
 const shapeOnce = (name, make) => SHAPES[name] || (SHAPES[name] = make());
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new V3(), tmpC = new THREE.Color();
 
-const KIND = { plain: 0, plank: 1, log: 2, end: 3, stone: 4, canvas: 5, rope: 6, metal: 7, straw: 8, paint: 9, bark: 10, coal: 11, snow: 12, ice: 13, chink: 14 };
+const KIND = { plain: 0, plank: 1, log: 2, end: 3, stone: 4, canvas: 5, rope: 6, metal: 7, straw: 8, paint: 9, bark: 10, coal: 11, snow: 12, ice: 13, chink: 14, rust: 15, concrete: 16, rubber: 17, glass: 18 };      // rust: painted metal that has been out in the weather for years
 /* Some colors always mean the same stuff. */
 const KIND_OF = { 0x8c877e: 'stone', 0x7d776d: 'stone', 0x5d5850: 'stone', 0x6b5a48: 'stone', 0xb9ab8f: 'chink', 0xa58a5c: 'rope', 0xb09566: 'rope', 0xc9a94f: 'straw', 0x8d4438: 'paint', 0x7d3a30: 'paint', 0xcfc2aa: 'paint', 0x1d1a18: 'coal', 0x2b2724: 'coal', 0x3a342f: 'coal', 0x55504b: 'stone', 0xb08a3c: 'metal', 0xb9923f: 'metal', 0x9da3a8: 'metal' };
 
@@ -19,9 +19,9 @@ class Kit {
 
   tone(color, o = {}) { const vary = o.vary === undefined ? .1 : o.vary, shade = 1 + (this.r() - .5) * vary; tmpC.set(color); return [tmpC.r * shade, tmpC.g * shade, tmpC.b * shade]; }
   /* One corner point. p and n are in the piece's own space, m moves it into place. */
-  dot(m, p, n, uv, c, kind) { tmpV.set(p[0], p[1], p[2]).applyMatrix4(m); this.pos.push(tmpV.x, tmpV.y, tmpV.z); tmpV.set(n[0], n[1], n[2]).applyMatrix3(this.q).normalize(); this.nor.push(tmpV.x, tmpV.y, tmpV.z); this.uv.push(uv[0], uv[1]); this.col.push(c[0], c[1], c[2]); this.kind.push(kind + (this.dry ? 32 : 0)); }
+  dot(m, p, n, uv, c, kind) { if (kind > 14) uv = [this.worn + (this.rim || 0), uv[1]]; tmpV.set(p[0], p[1], p[2]).applyMatrix4(m); this.pos.push(tmpV.x, tmpV.y, tmpV.z); tmpV.set(n[0], n[1], n[2]).applyMatrix3(this.q).normalize(); this.nor.push(tmpV.x, tmpV.y, tmpV.z); this.uv.push(uv[0], uv[1]); this.col.push(c[0], c[1], c[2]); this.kind.push(kind + (this.dry ? 32 : 0)); }
   start(m) { const full = new THREE.Matrix4().copy(this.base); if (m) full.multiply(m); this.q.getNormalMatrix(full); return full; }
-  kindOf(color, o, usual) { return KIND[o && o.kind || KIND_OF[color] || usual]; }
+  kindOf(color, o, usual) { this.worn = o && o.worn !== undefined ? o.worn : .30; return KIND[o && o.kind || KIND_OF[color] || usual]; }
 
   place(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
     return new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
@@ -37,11 +37,11 @@ class Kit {
       const u = (a + 1) % 3, v = (a + 2) % 3, n = [0, 0, 0]; n[a] = s; const P = (i, j) => { const p = [0, 0, 0]; p[a] = s * S[a]; p[u] = i * (S[u] - b); p[v] = j * (S[v] - b); return p; }, A = P(-1, -1), B = P(1, -1), C = P(1, 1), D = P(-1, 1);
       for (const p of s > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) put(p, n, a);
     }
-    if (b > 0) for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const i of [-1, 1]) for (const j of [-1, 1]) {
+    this.rim = .30; if (b > 0) for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const i of [-1, 1]) for (const j of [-1, 1]) {
       const nu = [0, 0, 0], nv = [0, 0, 0]; nu[u] = i; nv[v] = j; const P = (t, side) => { const p = [0, 0, 0]; p[a] = t * (S[a] - b); p[u] = i * (side ? S[u] - b : S[u]); p[v] = j * (side ? S[v] : S[v] - b); return p; }, A = P(-1, 0), B = P(1, 0), C = P(1, 1), D = P(-1, 1);
       for (const [p, n, ax] of i * j > 0 ? [[A, nu, u], [C, nv, v], [B, nu, u], [A, nu, u], [D, nv, v], [C, nv, v]] : [[A, nu, u], [B, nu, u], [C, nv, v], [A, nu, u], [C, nv, v], [D, nv, v]]) put(p, n, ax);
     } }
-    return this;
+    this.rim = 0; return this;
   }
   /* A round pole from one point to another. Thick ones are never perfectly round or straight. */
   pole(a, b, r1, r2, color, sides = 6, o = {}) {
@@ -123,13 +123,14 @@ function plainMat(o = {}) {
   const name = 'plain' + JSON.stringify(o); if (MATS[name]) return MATS[name];
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: o.twoSided ? THREE.DoubleSide : THREE.FrontSide }); if (o.glow) m.emissive = linear(o.glow);
   return MATS[name] = paint(m, {
-    key: name, nearFade: o.nearFade, uniforms: { uWood: { value: TILES.wood() }, uBark: { value: TILES.bark() }, uRockTile: { value: TILES.rock() }, uWeave: { value: TILES.weave() }, uFolds: { value: TILES.folds() } },
+    key: name, nearFade: o.nearFade, uniforms: { uWood: { value: TILES.wood() }, uBark: { value: TILES.bark() }, uRockTile: { value: TILES.rock() }, uWeave: { value: TILES.weave() }, uFolds: { value: TILES.folds() }, uRust: { value: TILES.rust() } },
     vHead: 'attribute float aKind; varying vec2 vGrain; varying float vStuff, vDry; uniform float uSnow, uIce;',
     vPlace: `vGrain = uv; vDry = step(31.5, aKind); vStuff = aKind - 32.*vDry;
       if (aKind > 11.5 && aKind < 12.5) { float up = smoothstep(.12, 1., uSnow)*${(o.snow ? 1 : 0).toFixed(1)}; transformed.y += uv.x*up; if (up < .02) transformed *= 0.; }
-      if (aKind > 12.5 && aKind < 13.5) { if (uSnow < .5) transformed *= 0.; }`,
-    fHead: `uniform sampler2D uWood, uBark, uRockTile, uWeave, uFolds; uniform float uIce; varying vec2 vGrain; varying float vStuff, vDry;
-      ${GLSL_PRESS}`,
+      if (aKind > 12.5 && aKind < 13.5) { if (uSnow < .5) transformed *= 0.; }
+      ${o.thin ? `transformed += objectNormal*max(0., length((modelMatrix*vec4(transformed,1.)).xyz-cameraPosition)*${(.00062 * o.thin).toFixed(6)} - .028);   // thin steel far away stays wide enough to see` : ''}`,
+    fHead: `uniform sampler2D uWood, uBark, uRockTile, uWeave, uFolds, uRust; uniform vec3 uWaterSky; uniform float uIce; varying vec2 vGrain; varying float vStuff, vDry;
+      ${GLSL_PRESS}${GLSL_SIDES}`,
     fNormal: `
       float shiny = 0., rough = .5; {
       int k = int(vStuff + .5); vec3 c = diffuseColor.rgb, n = normalize(normal); vec2 g = vGrain; float stain = softNoise(vGround.xz*1.1 + vGround.y*1.7);
@@ -153,11 +154,26 @@ function plainMat(o = {}) {
         vec4 t = texture2D(uBark, k == 11 ? g*vec2(2.,2.6) : g*vec2(1.,1.3)); rough = t.b; c *= .40+.95*t.b+.3*(t.a-.5); n = pressed(n, g, (t.xy-.5)*2., k == 11 ? 1.0 : .85); if (k == 11) shiny = .16*smoothstep(.5,.9,t.b);
       } else if (k == 12) c = uSnowTint*(.97+.05*softNoise(vGround.xz*9.));
       else if (k == 13) { shiny = .9; c = mix(vec3(.55,.70,.80), vec3(.80,.90,.96), clamp(g.y,0.,1.)); }
-      else if (k == 14) { rough = softNoise(vGround.xy*19.+vGround.z*17.); c *= (.66+.44*rough)*(.74+.4*stain); }
+      else if (k > 14) {
+        vec3 wn = normalize((vec4(normal,0.)*viewMatrix).xyz), q3 = vGround, tn = wn; float low = softNoise(q3.xz*.8+q3.y*1.1)*.50 + softNoise(q3.zy*2.1+q3.x*1.7+4.)*.32 + softNoise(q3.xy*5.3+q3.z*3.9)*.18, upright = 1.-abs(wn.y);
+        if (k == 15) {                                                        // painted metal: chalky paint, runs, and rust that starts where g.x says it is worn
+          vec2 a = layTile(uRust, q3*.83, tn, 0.), b = layTile(uRust, q3*3.3+.4, tn, 0.); float eat = g.x*.95 + (low-.5)*1.25 + (a.x-.5)*.75 + (b.x-.5)*.35, r = smoothstep(.50,.57,eat), lift = smoothstep(.41,.50,eat)*(1.-r);
+          vec3 rust = mix(vec3(.040,.019,.012), vec3(.205,.086,.034), clamp(a.y*.95+b.y*.62-.30, 0., 1.))*mix(1.15, .62, smoothstep(.62,1.05,eat)), coat = c*(.78+.34*low)*(.88+.22*b.y); float chalk = .34*smoothstep(.3,.8,low) + .22*max(wn.y,0.); coat = mix(coat, vec3(dot(coat,vec3(.36,.5,.14)))*1.16+.012, chalk);
+          float run = smoothstep(.52,.90, softNoise(vec2(dot(q3.xz,vec2(9.3,7.7)), q3.y*.8)))*upright; coat = mix(coat, coat*vec3(.62,.42,.30), run*smoothstep(.10,.55,g.x+low*.5-.1)*.85); coat = mix(coat, min(coat*1.45+.05, vec3(.75)), lift*.8);
+          c = mix(coat, rust, r); rough = mix(.5, b.x, r); shiny = .40*(1.-r)*(1.-chalk*1.6); if (r > .02) { tn = wn; layTile(uRust, q3*.83, tn, .42*r); layTile(uRust, q3*3.3+.4, tn, .42*r); n = normalize((viewMatrix*vec4(tn,0.)).xyz); }
+        } else if (k == 16) {                                                 // concrete: pitted, stained where water runs down, green low on the wall
+          vec2 a = layTile(uRockTile, q3*.41, tn, .22), b = layTile(uRust, q3*1.9, tn, .16); n = normalize((viewMatrix*vec4(tn,0.)).xyz); rough = b.x; float run = smoothstep(.45,.85, softNoise(vec2(dot(q3.xz,vec2(4.3,3.7)), q3.y*.35)))*upright;
+          c *= (.66+.34*a.y+.22*b.y)*(.80+.30*low); c = mix(c, c*vec3(.50,.47,.42), run*.62); c = mix(c, vec3(.10,.115,.055)*(.6+.8*b.x), smoothstep(.62,.9,low+(a.x-.5)*.6)*.42*g.x*2.); c *= 1.-.62*smoothstep(.052,.0,abs(a.x-.33))*step(.52,low);
+        } else if (k == 17) {                                                 // old tire: gray, dusty, cracked
+          vec2 b = layTile(uRust, q3*4.7, tn, .2); n = normalize((viewMatrix*vec4(tn,0.)).xyz); c *= .7+.5*b.y; c = mix(c, vec3(.17,.145,.115)*(.7+.5*b.y), (.22+.5*max(wn.y,0.))*(.6+.6*low));
+        } else {                                                              // dirty glass with the sky in it
+          float f = pow(1.-max(dot(normal, normalize(vViewPosition)),0.), 3.), dust = clamp(.30+.75*low*low+.25*softNoise(vec2(dot(q3.xz,vec2(11.,9.)), q3.y*1.3)), 0., 1.); c = mix(vec3(.010,.013,.015), c, dust*.8); totalEmissiveRadiance += uWaterSky*(.05+.42*f)*(1.-dust*.75)*(.6+.6*wn.y+.4*softNoise(q3.xz*.7+q3.y)); shiny = .75*(1.-dust*.7);
+        }
+      } else if (k == 14) { rough = softNoise(vGround.xy*19.+vGround.z*17.); c *= (.66+.44*rough)*(.74+.4*stain); }
       ${o.snow ? `
       if (k != 12 && k != 13) { vec3 un = normalize((vec4(n,0.)*viewMatrix).xyz), hn = normalize((vec4(normal,0.)*viewMatrix).xyz); float patchy = softNoise(vGround.xz*1.7 + vGround.y);
         float lie = smoothstep(.62-.26*uSnow, .84-.26*uSnow, hn.y*.7+un.y*.3 + (patchy-.5)*.30 + (.5-rough)*.24)*smoothstep(1.-uSnow*2.2, 1.2-uSnow*2.2, patchy);
-        lie = max(lie, smoothstep(.60,.86, dot(hn, normalize(vec3(-.80,.22,-.46))) + (.5-rough)*.5 + (patchy-.5)*.7)*smoothstep(.4,1.,uSnow)*.55);
+        lie = max(lie, smoothstep(.60,.86, dot(hn, normalize(vec3(-.80,.22,-.46))) + (.5-rough)*.5 + (patchy-.5)*.7)*smoothstep(.4,1.,uSnow)*(k > 14 ? .55*smoothstep(.52,.80,patchy) : .55));
         lie *= ${o.snow.toFixed(2)}*(1.-vDry); c = mix(c, uSnowTint, lie); n = normalize(mix(n, normal, lie*.7)); shiny *= 1.-lie; }` : ''}
       diffuseColor.rgb = c; normal = n; }`,
     fLight: `

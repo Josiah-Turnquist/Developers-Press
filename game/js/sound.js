@@ -139,7 +139,7 @@ const Sound = {
   mark() { if (!this.ctx) return; const o = this.spot(null, 0, .16, .02), t = this.t; this.hiss(o, t, { f: 2700, f2: 3900, len: .13, v: .5, q: 3, in: .02 }); this.tone(o, t + .02, { pitch: [[0, 1750], [.05, 2350], [.12, 1900]], loud: [[.02, .10], [.12, 0]] }); },
   clunk() { if (!this.ctx) return; const o = this.spot(null, 0, .5, .03), t = this.t; this.tone(o, t, { pitch: [[0, 190], [.05, 88]], loud: [[.002, .8], [.07, 0]] }); this.hiss(o, t, { f: 2100, len: .03, v: .8, q: .8 }); this.hiss(o, t + .07, { f: 900, len: .045, v: .6, q: .9 }); },
   clink() { if (!this.ctx) return; const o = this.spot(null, 0, .22, .05), t = this.t; for (const [d, f, v] of [[0, 3150, .5], [0, 5230, .3], [.05, 3420, .28], [.05, 5800, .16]]) this.tone(o, t + d, { pitch: [[0, f], [.1, f * .995]], loud: [[.002, v], [.13, 0]] }); },
-  wind() { if (!this.ctx) return; const o = this.spot(null, 0, .20, .02), t = this.t; this.tone(o, t, { wave: 'sawtooth', pitch: [[0, 210], [.5, 640], [1.5, 760], [1.75, 240]], loud: [[.1, .22], [1.5, .18], [1.75, 0]], low: 1500, shake: [31, 40] }); this.hiss(o, t, { f: 1800, f2: 3200, len: 1.7, v: .3, q: 1.4, in: .2 }); },
+  rewind() { if (!this.ctx) return; const o = this.spot(null, 0, .20, .02), t = this.t; this.tone(o, t, { wave: 'sawtooth', pitch: [[0, 210], [.5, 640], [1.5, 760], [1.75, 240]], loud: [[.1, .22], [1.5, .18], [1.75, 0]], low: 1500, shake: [31, 40] }); this.hiss(o, t, { f: 1800, f2: 3200, len: 1.7, v: .3, q: 1.4, in: .2 }); },
   snapshot() { if (!this.ctx) return; const o = this.spot(null, 0, .5, .03), t = this.t; this.hiss(o, t, { f: 3300, len: .025, v: .9, q: .7 }); this.hiss(o, t + .055, { f: 1700, len: .04, v: .8, q: .7 }); this.tone(o, t + .10, { wave: 'sawtooth', pitch: [[0, 96], [.1, 128], [.55, 122]], loud: [[.04, .16], [.5, .14], [.6, 0]], low: 700, shake: [47, 12] }); },
   paper() { if (!this.ctx) return; const o = this.spot(null, 0, .3, .02), t = this.t; for (let i = 0; i < 4; i++) this.hiss(o, t + i * .05 + Math.random() * .02, { f: 2600 + Math.random() * 1500, len: .06 + Math.random() * .05, v: .4, q: .6, in: .01 }); },
   gulp() { if (!this.ctx) return; const o = this.spot(null, 0, .4, .03), t = this.t; for (let i = 0; i < 3; i++) this.tone(o, t + i * .24, { pitch: [[0, 230], [.05, 150], [.12, 330]], loud: [[.02, .4], [.08, .3], [.14, 0]] }); },
@@ -148,7 +148,7 @@ const Sound = {
   /* ---- sounds that never stop: wind, river, crickets ---- */
   beds() {
     const c = this.ctx, loop = (type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = rand(.8, 1); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.main); s.start(); return { g, b }; };
-    this.wind = loop('bandpass', 420, .7); this.gust = loop('bandpass', 900, 2.2); this.river = loop('lowpass', 780, .3); this.flame = loop('lowpass', 260, .4);
+    this.bed = {}; this.bed.wind = loop('bandpass', 420, .7); this.bed.gust = loop('bandpass', 900, 2.2); this.bed.river = loop('lowpass', 780, .3); this.bed.flame = loop('lowpass', 260, .4);
     const o = c.createOscillator(), a = c.createGain(), m = c.createOscillator(), w = c.createGain(); o.frequency.value = 4300; m.type = 'square'; m.frequency.value = 17; w.gain.value = .5; a.gain.value = .5; m.connect(w); w.connect(a.gain); this.cricket = c.createGain(); this.cricket.gain.value = 0; o.connect(a); a.connect(this.cricket); this.cricket.connect(this.main); o.start(); m.start();
     this.bird = 3; this.pop = 0; this.chirp = 0;
   },
@@ -156,10 +156,10 @@ const Sound = {
     const c = this.ctx; if (!c) return;
     this.ear.x = cam.x; this.ear.z = cam.z; this.ear.yaw = yaw;
     const n = Sky.now, t = U.uTime.value, now = c.currentTime, set = (p, v) => p.setTargetAtTime(v, now, .25), blow = (n.wind + Sky.storm * 1.2) * (indoors ? .32 : 1), swell = .6 + .4 * Math.sin(t * .37) * Math.sin(t * .23 + 1);
-    set(this.wind.g.gain, .05 * blow * swell + Sky.storm * .1 * (indoors ? .4 : 1)); set(this.wind.b.frequency, 330 + 220 * swell + Sky.storm * 160); set(this.gust.g.gain, Sky.storm * .06 * (.5 + .5 * Math.sin(t * .8)) * (indoors ? .4 : 1));
-    const rd = Math.max(0, riverGap(cam.x, cam.z)); set(this.river.g.gain, (n.ice > .6 ? .012 : .19) / (1 + Math.pow(rd / 11, 1.6)));
+    set(this.bed.wind.g.gain, .05 * blow * swell + Sky.storm * .1 * (indoors ? .4 : 1)); set(this.bed.wind.b.frequency, 330 + 220 * swell + Sky.storm * 160); set(this.bed.gust.g.gain, Sky.storm * .06 * (.5 + .5 * Math.sin(t * .8)) * (indoors ? .4 : 1));
+    const rd = Math.max(0, riverGap(cam.x, cam.z)); set(this.bed.river.g.gain, (n.ice > .6 ? .012 : .19) / (1 + Math.pow(rd / 11, 1.6)));
     let fire = 0; for (const f of FX.fires) fire = Math.max(fire, f.level / (1 + Math.pow(far(cam.x, cam.z, f.x, f.z) / 5, 2)));
-    set(this.flame.g.gain, fire * .2); this.pop -= dt * (.5 + fire); if (this.pop < 0 && fire > .06) { this.pop = rand(.05, .5); const o = this.spot(null, 0, .16 * fire, .05); this.hiss(o, this.t, { f: rand(1200, 4200), len: rand(.012, .05), v: .9, q: 1.5, in: .001 }); }
+    set(this.bed.flame.g.gain, fire * .2); this.pop -= dt * (.5 + fire); if (this.pop < 0 && fire > .06) { this.pop = rand(.05, .5); const o = this.spot(null, 0, .16 * fire, .05); this.hiss(o, this.t, { f: rand(1200, 4200), len: rand(.012, .05), v: .9, q: 1.5, in: .001 }); }
     const warm = n.snow < .3, night = n.stars > .5; this.chirp += dt; set(this.cricket.gain, warm && night && Math.sin(this.chirp * 1.9) > -.2 ? .009 : 0);
     this.bird -= dt; if (this.bird < 0) { this.bird = rand(1.5, 7); if (warm && !night && n.sunPower > 2 && Sky.storm < .2) { const o = this.spot(null, 0, .05, .3), f = rand(2700, 4300), k = Math.floor(rand(2, 6)), b = this.t; for (let i = 0; i < k; i++) this.tone(o, b + i * rand(.1, .16), { pitch: [[0, f * rand(.9, 1.1)], [.05, f * rand(1.05, 1.3)], [.09, f * .95]], loud: [[.012, .8], [.09, 0]] }); } }
     Music.tick();

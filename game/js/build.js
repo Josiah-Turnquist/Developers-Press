@@ -53,13 +53,13 @@ function windowAt(k, group, x, y, z, turn, w = .8, h = .7, lift = 0) {
 }
 
 const Build = {
-  gates: {}, fires: {}, all: null,
+  gates: {}, fires: {}, all: null, rooms: [],      // rooms: places with a roof that you can walk into
 
   put(kit, x, y, z, turn = 0, mat = solidMat()) { const m = kit.mesh(mat); m.position.set(x, y, z); m.rotation.y = turn; this.all.add(m); return m; },
 
   make(scene) {
     this.all = new THREE.Group(); scene.add(this.all);
-    this.home(); this.barn(); this.pen(); this.bridge(); this.log(); this.oldCabin(); this.camp(); this.odds();
+    this.home(); this.barn(); this.pen(); this.bridge(); this.log(); this.oldCabin(); this.camp(); this.odds(); Road.build(scene);
   },
 
   /* ---- home ---- */
@@ -209,7 +209,7 @@ const Build = {
   /* ---- the old trapper's cabin, with an inside ---- */
   oldCabin() {
     const X = 40, Z = -206, Y = landY(X, Z), w = 3.3, d = 2.6, h = 2.3, rise = 1.35, g = new THREE.Group(), kits = {}, C = this.den = { x: X, z: Z, w, d, y: Y + .12, group: g, parts: [] };
-    g.position.set(X, Y + .1, Z); this.all.add(g); U.uRoom.value.copy(g.position);
+    g.position.set(X, Y + .1, Z); this.all.add(g); this.rooms.push(C);
     const part_ = (name, nx, nz, fn) => { const k = new Kit(81 + C.parts.length), s = new THREE.Group(); k.dry = name !== 'roof'; fn(k, s); s.add(k.mesh(name === 'roof' ? solidMat() : plainMat({}))); g.add(s); C.parts.push({ name, nx, nz, node: s, at: [X + nx * w, Z + nz * d] }); return s; };
     // the door side faces south (+z), toward the trail
     part_('front', 0, 1, (k, s) => { logWall(k, w, d, -w, d, h, [[2.75, 3.85, 0, 1.95], [.9, 1.7, .9, 1.55]]); windowAt(k, s, w - 1.3, 1.22, d, 0, .8, .66); k.box(.12, 2, .24, WOOD.dark, .55, 1, d); k.box(.12, 2, .24, WOOD.dark, -.55, 1, d); k.box(1.3, .12, .26, WOOD.dark, 0, 2, d); });
