@@ -73,7 +73,7 @@ const Hud = {
   card(title, line, pic) {
     const c = $('card'); c.classList.toggle('pic', !!pic); if (!title) { c.style.opacity = 0; return; } const day = /^Day (\d+)$/.exec(title), side = el('div', 'side'), r = this.rem, tall = innerHeight > innerWidth;
     const b = el('b', '', title), tape = el('div', 'cass ' + (pic ? 'run' : 'wind'), el('i'), el('i'), b); if (title.length > 16) b.style.fontSize = Math.max(.55, 16 / title.length) * 3.7 + 'rem';
-    if (day && +day[1] < 61) side.append(Ink.tally(+day[1])); if (line) side.append(...this.lines(this.fill(line), (tall ? 32 : 52) * r, `${(tall ? 2.4 : 2.75) * r}px Pen`).map(ribbon));
+    if (day && +day[1] < 61) side.append(Ink.tally(+day[1])); if (line) side.append(...this.lines(this.fill(line), (tall ? 30 : 50) * r, `${(tall ? 2.4 : 2.75) * r}px Pen`).map(ribbon));
     c.textContent = ''; c.append(el('h2', 'sr', title), el('div', '', tape, side.children.length ? side : '')); c.style.opacity = 1; if (!pic) Sound.rewind();
   },
 

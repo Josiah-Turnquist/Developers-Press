@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scraps style guide</title>
+<meta name="claude:search" content="The style guide for the screens of Scraps, a survival game about a man and his Australian shepherd after the power went out. It shows the rules, the letters, the colors, every piece of tape, cardboard and paper and what each one is for, all of it live to press. Built from the game's own menu pieces. Also known as the GUI guide, UI kit or design system for the game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="game.css">
+<style>
+/* This page is laid out like a page, but every piece on it is the game's own piece from game.css. Only the layout is here. */
+:root { color-scheme: light; --gut: 3.6rem; --way: 25rem; }
+html { font-size: clamp(8.4px, calc(4.6px + .42vw), 11.4px); height: auto; scroll-behavior: smooth; }
+@media (orientation: portrait) { html { font-size: clamp(8.4px, calc(4.6px + .42vw), 11.4px); } }
+html, body { height: auto; overflow: visible; touch-action: auto; user-select: text; -webkit-user-select: text; }
+body { overflow-x: clip; background: #3f5253; }
+* { min-width: 0; }
+a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%; height: auto; } h3 { font: 3rem/1.02 var(--marker); }
+[id] { scroll-margin-top: 2rem; }
+
+/* what everything lies on. It stays put while the page slides over it, the same as in the game */
+.band { position: relative; isolation: isolate; overflow-x: clip; padding: 5.4rem var(--gut) 7rem calc(var(--way) + var(--gut)); }
+.band > .in { max-width: 108rem; margin: 0 auto; }
+.lies { position: absolute; inset: 0; z-index: -1; background: #4f6868; } .lies::before { content: ""; position: sticky; display: block; top: 0; height: 100vh; max-height: 100%; background: url("pictures/box/hood.webp") 50% 50% / cover; }
+.lies::after { content: ""; position: absolute; inset: 0 0 auto; height: 4rem; background: linear-gradient(rgba(14, 12, 9, .55), rgba(14, 12, 9, 0)); }
+.tarp > .lies { background: #4a4c39; } .tarp > .lies::before { background-image: url("pictures/box/tarp.webp"); } .wall > .lies { background: #c09449; } .wall > .lies::before { background-image: url("pictures/box/wall.webp"); } .icebox > .lies { background: #565b5d; } .icebox > .lies::before { background-image: url("pictures/box/icebox.webp"); }
+#top > .lies::after { display: none; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 1.6rem 4rem; margin: 0 0 4rem 1rem; } .top .aside { flex: 1 1 26rem; max-width: 58rem; font: 2.3rem/1.16 var(--pen); color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .6); } :is(.wall, .icebox) .top .aside { position: relative; isolation: isolate; flex: 0 1 auto; padding: 1.1rem 2.6rem 1rem 2.4rem; color: var(--ink); text-shadow: none; } :is(.wall, .icebox) .top .aside::before { content: ""; position: absolute; z-index: -1; inset: -24% -2.2rem; border: 0 solid transparent; border-width: 0 3.4rem; border-image: url("pictures/box/strip.webp") 0 7% fill / 0 3.4rem stretch; }
+.plate { margin-left: .4rem; }
+
+/* the way around: strips nailed to his pole, or one row of them on a small window */
+.way { position: fixed; z-index: 20; left: 0; top: 0; bottom: 0; width: var(--way); display: flex; flex-direction: column; align-items: flex-start; gap: clamp(.5rem, calc((100vh - 52rem) / 12), 1.7rem); padding: 1.6rem 0 1rem 2.2rem; isolation: isolate; }
+.way::before { content: ""; position: absolute; z-index: -1; left: 6.4rem; top: -4rem; bottom: -4rem; width: 13rem; background: url("pictures/box/pole.webp") 50% 0 / 100% auto; filter: drop-shadow(1.1rem .5rem 1.2rem rgba(0, 0, 0, .5)); }
+.way::after { content: ""; position: absolute; z-index: -1; left: 5.9rem; top: 47rem; width: 13.9rem; height: 3.7rem; background: url("pictures/box/tapes.webp") 0 0 / 100% 100%; } .way > a:first-child { flex: none; width: 23.6rem; margin: 0 0 .6rem -1.4rem; transition: transform .16s; } .way > a:first-child:is(:hover, :focus) { transform: rotate(-1.6deg) scale(1.05); } .way img { display: block; width: 100%; filter: drop-shadow(.2rem .4rem .4rem rgba(0, 0, 0, .45)); }
+.way .tape { flex: none; min-height: 3.5rem; padding: .3rem 1.9rem .1rem 1.5rem; font-size: 2.15rem; white-space: nowrap; } .way .tape::before { inset: -.95rem -.85rem; border-width: 0 3.6rem; border-image-width: 0 3.6rem; } .way .tape:nth-child(even) { margin-left: 1.6rem; } .way .tape:nth-child(3n) { margin-left: .5rem; }
+
+/* the first look */
+.first { min-height: min(100vh, 78rem); display: grid; align-items: center; padding-top: 3rem; padding-bottom: 5rem; }
+.first > .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 3rem 4rem; align-items: center; width: 100%; }
+.first h1.plate { min-height: 9.4rem; padding: 1rem 7.4rem .7rem; font-size: 5.6rem; } .first .plate::before { border-width: 0 8.6rem; border-image-width: 0 8.6rem; }
+.first .torn { margin: 3.6rem 0 0 1rem; width: 46rem; max-width: 100%; } .torn { position: relative; isolation: isolate; padding: 1.8rem 3.4rem 1.7rem 2.8rem; font: 3rem/1.1 var(--marker); transform: rotate(-.8deg); } .torn::before { content: ""; position: absolute; z-index: -1; inset: -1.2rem -1.5rem -1.3rem; background: url("pictures/box/strip.webp") 0 0 / 100% 100%; }
+.first .paper { margin: 4.4rem 0 0 1.4rem; width: 45rem; max-width: 100%; padding: 2.6rem 3rem 2.6rem 5.6rem; font: 2.2rem/1.32 var(--pen); transform: rotate(.6deg); } .first .paper p + p { margin-top: 1.1rem; }
+.pile { position: relative; width: 100%; max-width: 54rem; aspect-ratio: 54 / 56; justify-self: center; }
+.pile > * { position: absolute; } .pile .sheet { left: 3%; top: 1%; width: 72%; transform: rotate(-7deg); } .pile .pola { left: 20%; top: 5%; width: 56%; --tilt: 3deg; } .pile .pola > b { font-size: 2.7rem; } .pile .cass { left: 34%; top: 60%; width: 58%; transform: rotate(-8deg); filter: drop-shadow(.4rem .8rem .9rem rgba(0, 0, 0, .3)); } .pile .cass b { font-size: 2.6rem; }
+.pile .pencil { left: 13.5%; top: 47%; width: 5.4%; transform: rotate(24deg); } .pile .can { left: -3%; top: 50%; width: 21%; transform: rotate(-8deg); } .pile .roll { left: 71%; top: 30%; width: 22%; transform: rotate(12deg); } .pile .heart { left: 82%; top: 5%; font-size: 6rem; color: var(--red); transform: rotate(9deg); } .pile .m1 { left: 9%; top: 85%; width: 11%; } .pile .m2 { left: 20.5%; top: 88%; width: 9%; } .pile .c1 { left: 80%; top: 50%; width: 12%; } .pile .c2 { left: 90%; top: 57%; width: 11%; transform: rotate(40deg); }
+.pile .keys { left: 78%; top: 16%; display: flex; gap: .5rem; transform: rotate(-6deg); } .pile .keys .cap { font-size: 2.2rem; height: 4rem; min-width: 4.2rem; }
+
+/* the rules: two sheets off the yellow pad */
+.pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 4.6rem; align-items: stretch; } .pads .paper { padding: 3.2rem 3.2rem 3.4rem 3rem; } .pads .paper:nth-child(1) { transform: rotate(-.5deg); } .pads .paper:nth-child(2) { transform: rotate(.6deg); margin-top: 1.6rem; }
+.pads ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; } .pads li { display: grid; grid-template-columns: 4.4rem 1fr; gap: 0 2rem; } .pads li > .ink { width: 4rem; height: 4rem; } .pads p { font: 2.15rem/1.26 var(--pen); margin-top: .5rem; }
+
+/* same job, two ways */
+.pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5rem 5.4rem; } .pair h3 { color: var(--chalk); font-size: 2.7rem; margin-bottom: 1.4rem; } .pair p { margin-top: 1.9rem; max-width: 44rem; font: 2.15rem/1.24 var(--pen); color: var(--chalk); }
+.vs { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); gap: 2rem 2.6rem; align-items: center; min-height: 13.4rem; } .vs > div { display: grid; justify-items: start; align-items: center; } .wrong { position: relative; } .wrong > .ink { position: absolute; left: min(74%, 170px); top: 50%; width: 12rem; height: 12rem; margin: -6rem; color: var(--red); }
+.plain { width: 100%; max-width: 230px; color: #fff; font: 500 13px/1.4 system-ui, sans-serif; } .plain small { font-size: 13px; opacity: .8; }
+.plain.box { padding: 12px 14px; border-radius: 12px; background: rgba(12, 16, 24, .58); border: 1px solid rgba(255, 255, 255, .14); } .plain.box .t { letter-spacing: .14em; font-size: 13px; opacity: .75; } .plain.box u { display: block; height: 5px; margin-top: 8px; border-radius: 9px; background: linear-gradient(90deg, #6aa8ff 33%, rgba(255, 255, 255, .2) 0); }
+.plain.pill { padding: 13px 10px; border-radius: 99px; text-align: center; font-weight: 700; letter-spacing: .08em; background: linear-gradient(#7aa2ff, #3a5bff); box-shadow: 0 8px 22px rgba(58, 91, 255, .5); }
+.plain.bars { display: grid; gap: 8px; } .plain.bars div { display: grid; grid-template-columns: 54px 1fr 36px; align-items: center; gap: 8px; } .plain.bars u { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--c) var(--v), rgba(255, 255, 255, .22) 0); }
+.pair .strip-only .tape { min-width: 0; } .pair .who .pola { width: 11.4rem; } .pair .todo { min-width: 0; max-width: 100%; padding: 1.7rem 3.4rem 1.6rem 2rem; font-size: 2.6rem; } .pair .todo .tally { width: auto; height: 2.4rem; margin-top: .7rem; } .pair .todo .tally .no { opacity: .25; }
+
+/* things to press */
+.press { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.4rem 5rem; } .press > div { display: grid; gap: 1.6rem; justify-items: start; align-content: start; } .press p, .cap-text { font: 2.1rem/1.22 var(--pen); color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .55); max-width: 46rem; margin-left: .6rem; }
+.hands { margin-top: 5.6rem; display: grid; grid-template-columns: 1.02fr 1fr; gap: 3.6rem 5rem; align-items: start; } .hands .card { padding: 2.8rem 3.4rem 5.4rem; } .hands h3 { margin-bottom: 1.6rem; } .hands p { font: 2.1rem/1.24 var(--pen); } .hands .row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.6rem 1.8rem; margin: 1.4rem 0 2rem; } .hands .spine { width: 38rem; max-width: 100%; } .hands .known { display: grid; grid-template-columns: auto 1fr; gap: 1.6rem 2.4rem; align-items: center; } .hands .known > div { display: flex; gap: 1.6rem; align-items: center; }
+.hands .chipp { width: 9.4rem; height: 11.6rem; } .hands .chipp > i { position: absolute; left: 4%; top: 3%; width: 92%; height: 63%; } .hands .marb > i { width: 6.4rem; height: 6.4rem; margin: 0; } .hands .knob { width: 5rem; height: 6.2rem; background: url("pictures/box/knob.webp") 50% / 100% 100%; } .hands .keys { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem 2rem; align-items: center; } .hands .keys > div { display: flex; gap: .8rem; justify-content: flex-end; } .hands .cap { font-size: 1.95rem; height: 3.5rem; min-width: 3.7rem; } .hands .cap.round { width: 3.9rem; }
+
+/* the same for the other big ones */
+.hands .card::before, .sizes .card::before, .never::before, .where::before { inset: -1.8rem -2.4rem -1.4rem -2rem; border: 0 solid transparent; border-width: 5.6rem 2.6rem; background: none; border-image: url("pictures/box/card2.webp") 13.6% 4% 13.6% 4% fill / 5.6rem 2.6rem stretch; }
+
+/* letters */
+.letters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.4rem 4.2rem; } .letters h3 { margin: 0 0 .7rem; } .letters p { font: 2.15rem/1.26 var(--pen); } .letters .napkin { margin-top: 2.2rem; padding: 2.2rem 2.4rem 2.6rem; } .letters .show { height: 21rem; display: grid; place-items: center; } .letters .m { font: 10rem/.86 var(--marker); transform: rotate(-3deg); white-space: nowrap; } .letters .note { width: 92%; height: 100%; padding: 2.6rem 2rem 2rem 4.6rem; font: 2.65rem/1.3 var(--pen); transform: rotate(1.2deg); } .letters .plate { font-size: 3.6rem; padding: .7rem 5rem .5rem; }
+.sizes { margin-top: 5rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3rem 5rem; align-items: start; } .sizes .card { padding: 2.8rem 3.6rem 5.4rem 3.4rem; } table { width: 100%; border-collapse: collapse; } td, th { padding: .55rem .8rem .35rem 0; text-align: left; vertical-align: baseline; font: 2.1rem/1.15 var(--pen); border-bottom: .16rem solid rgba(29, 26, 22, .22); } td.n { font: 800 1.75rem/1.2 var(--road); white-space: nowrap; text-align: right; padding-right: 0; } tr:last-child td { border-bottom: 0; } .sizes .note-side { display: grid; gap: 1.4rem; font: 2.25rem/1.28 var(--pen); padding: 3rem 3.2rem 3.4rem; transform: rotate(.6deg); }
+
+/* colors: paint chips from the hardware store */
+.paint { margin-top: 6.4rem; } .chips2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(16.6rem, 1fr)); gap: 2.6rem 2rem; } .sw { position: relative; isolation: isolate; aspect-ratio: 232 / 316; } .sw > i { position: absolute; left: 4%; top: 3%; width: 92%; height: 48%; } .sw::after { content: ""; position: absolute; z-index: -1; inset: 0; background: #ece6d6; box-shadow: .3rem .5rem 1rem rgba(0, 0, 0, .4); } .sw > div { position: absolute; left: 7%; right: 5%; top: 55%; display: grid; gap: .4rem; } .sw b { font: 2.2rem/1 var(--marker); } .sw code { font: 800 1.55rem/1 var(--road); letter-spacing: .03em; } .sw span { font: 1.78rem/1.12 var(--pen); } .sw:nth-child(odd) { transform: rotate(-.8deg); } .sw:nth-child(even) { transform: rotate(.7deg); }
+.reads { margin-top: 4.4rem; } .reads > p.torn { margin-bottom: 3rem; max-width: 76rem; padding: 1.4rem 3rem 1.3rem 2.6rem; font: 2.25rem/1.22 var(--pen); } .reads ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 1.4rem; } .reads li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.4rem .9rem; font: 2.1rem/1.05 var(--marker); box-shadow: .2rem .3rem .6rem rgba(0, 0, 0, .35); } .reads li b { font: 800 1.8rem/1 var(--road); }
+
+/* the box of things */
+.things { display: grid; grid-template-columns: repeat(auto-fill, minmax(21.4rem, 1fr)); gap: 3.4rem 2.6rem; } .things > div { display: grid; grid-template-rows: 13rem auto auto; justify-items: center; text-align: center; gap: .9rem; align-content: start; } .things .pic { display: grid; place-items: center; width: 100%; height: 13rem; } .things img { max-width: 92%; max-height: 13rem; object-fit: contain; filter: drop-shadow(.2rem .4rem .5rem rgba(0, 0, 0, .35)); } .things p { font: 2rem/1.18 var(--pen); color: var(--chalk); max-width: 24rem; } .things .flag { font-size: 2.1rem; }
+.light { margin-top: 5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.6rem 4rem; } .light p { font: 2.15rem/1.24 var(--pen); color: var(--chalk); } .light h3 { color: var(--chalk); margin-bottom: .5rem; font-size: 2.6rem; }
+
+/* the working window */
+.stage { position: relative; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; background: #1a1916 url("guide/road.webp") 50% 50% / cover; } .print-frame { position: relative; padding: 1.1rem; background: #ece6d6; box-shadow: .5rem .9rem 2rem rgba(0, 0, 0, .45); transform: rotate(-.3deg); } .print-frame > .bit { top: -1.2rem; } .stage #hud, .stage #talk { pointer-events: none; }
+.stage #talk { transition: opacity .25s; } .tries { margin: 3.4rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem 2.6rem; } .tries .tape { width: 100%; gap: 1rem; font-size: 2.35rem; min-height: 5.4rem; padding: .5rem 1rem .3rem 1.8rem; } .tries .tape small { font-size: 1.85rem; white-space: nowrap; } .stage #snap { width: 20rem; }
+.times { margin-top: 4.4rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem 4rem; } .times p { font: 2.15rem/1.24 var(--pen); color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .55); } .times h3 { font-size: 2.6rem; color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .55); margin-bottom: .5rem; }
+
+/* his drawings */
+.sheet2 { padding: 3.4rem 3.6rem 7.4rem; } .card.sheet2::before { inset: -2rem -3.6rem -1.8rem -3.4rem; border: 0 solid transparent; border-width: 3rem 3rem 8.4rem; background: none; border-image: url("pictures/box/card3.webp") 4% 5% 11% 5% fill / 3rem 3rem 8.4rem 3rem stretch; } .drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: 1.7rem .8rem; } .drawings div { display: grid; justify-items: center; gap: .3rem; font: 1.72rem/1 var(--pen); color: #3f3019; } .drawings .ink { width: 4.6rem; height: 4.6rem; color: var(--ink); } .sheet2 > p { margin: 2.6rem 0 0; font: 2.15rem/1.26 var(--pen); max-width: 86rem; }
+
+/* his words */
+.words { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 4rem 5rem; align-items: start; padding: 0 2rem; } .say { display: grid; gap: 1.9rem; } .say > div { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.4rem; align-items: center; } .say .flag { justify-self: start; white-space: normal; font-size: 2.3rem; } .say .out { justify-self: start; padding: 5px 13px; border-radius: 9px; background: rgba(12, 16, 24, .72); font: 500 14.5px/1.3 system-ui, sans-serif; color: #fff; } .say .strike { color: #e2402f; height: 1.4rem; } .say .strike path { stroke-width: .24rem; } .words .paper { padding: 3.6rem 3.2rem 3.8rem 6.4rem; transform: rotate(.7deg); } .words ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.35rem; font: 2.25rem/1.24 var(--pen); }
+
+/* every screen */
+.screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem 4.6rem; } figure { margin: 0; } figure .print-frame { transform: rotate(var(--t, -.5deg)); } figure img { display: block; width: 100%; height: auto; } figure:nth-child(3n) { --t: .7deg; } figure:nth-child(3n + 1) { --t: -.8deg; } figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: .7rem 1.6rem; margin: 1.9rem .8rem 0; font: 2.1rem/1.22 var(--pen); color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .6); } figcaption .flag { text-shadow: none; font-size: 2.2rem; } figcaption span:last-child { flex: 1 1 26rem; }
+.phones { margin-top: 6rem; } .phones h3 { color: var(--chalk); text-shadow: 0 .1rem .3rem rgba(0, 0, 0, .55); margin-bottom: 2.6rem; } .phones > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3rem; } .phones img { display: block; width: 100%; height: auto; }
+
+/* never */
+.never { padding: 3.6rem 4rem 5.6rem; } .never ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.9rem 4rem; font: 2.5rem/1.1 var(--marker); white-space: nowrap; } .never li > span { position: relative; display: inline-block; } .never .strike { color: var(--red); }
+
+/* adding something */
+.add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: 5rem 5.4rem; align-items: start; } .ask { padding: 3.4rem 3.4rem 3.8rem 3.6rem; transform: rotate(-.7deg); } .ask ol { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 1.5rem; font: 2.3rem/1.22 var(--pen); } .ask li { display: grid; grid-template-columns: 2.8rem 1fr; gap: 1.3rem; } .ask li .ink { width: 2.7rem; height: 2.7rem; }
+.slips { display: grid; gap: 5rem; } .slip { position: relative; } .slip .paper { padding: 2.6rem 2.6rem 2.8rem; } .slip pre { margin: .9rem 0 0; overflow-x: auto; white-space: pre; font: 600 14px/1.55 ui-monospace, Menlo, Consolas, monospace; } .slip h3 { font-size: 2.4rem; padding-right: 9rem; } .slip .tape { position: absolute; z-index: 2; right: 1.4rem; top: .6rem; min-height: 3.6rem; font-size: 2rem; padding: .25rem 1.6rem .1rem 1.4rem; } .slip .tape::before { inset: -.95rem -.85rem; border-width: 0 3.4rem; border-image-width: 0 3.4rem; }
+.where { padding: 2.8rem 3.4rem 5.4rem; margin-top: 5rem; } .where td:first-child { font: 800 1.8rem/1.2 var(--road); white-space: nowrap; padding-right: 2.4rem; }
+.end2 { display: flex; flex-wrap: wrap; align-items: center; gap: 3rem 6rem; margin-top: 7rem; } .end2 .pola { width: 26rem; --tilt: -4deg; } .end2 p { font: 3.6rem/1.1 var(--marker); color: var(--chalk); text-shadow: 0 .1rem .4rem rgba(0, 0, 0, .55); max-width: 46rem; }
+
+/* a window beside a chat, or a tablet */
+@media (max-width: 1099px) {
+  :root { --way: 0rem; --gut: 2.6rem; }
+  .way { position: relative; width: auto; bottom: auto; flex-direction: row; align-items: center; gap: 2.6rem; overflow-x: auto; padding: 1.5rem 2.6rem 1.4rem; scrollbar-width: none; background: url("pictures/box/pole.webp") 50% 50%; background: #2c2a25; } .way::before, .way::after { display: none; } .way > a:first-child { width: 17rem; margin: -.4rem 0 0; } .way .tape:nth-child(n) { margin-left: 0; }
+  .first { min-height: 0; padding-top: 4.4rem; }
+}
+@media (max-width: 860px) {
+  .pads, .pairs, .sizes, .hands, .words, .add, .times, .light { grid-template-columns: minmax(0, 1fr); } .pairs { gap: 4.4rem; } .never ul { font-size: 2.2rem; gap: 1.8rem 2rem; } .pile .pola > b { font-size: 2.1rem; } .pads .paper:nth-child(2) { margin-top: 0; } .letters { grid-template-columns: minmax(0, 1fr); gap: 4.4rem; } .letters .show { height: auto; justify-items: start; } .letters .m { font-size: 8.4rem; margin-left: 1.6rem; } .letters .note { width: 40rem; max-width: 100%; height: auto; } .tries { grid-template-columns: repeat(2, minmax(0, 1fr)); } .first h1.plate { font-size: 4.6rem; padding: .9rem 6rem .6rem; min-height: 8rem; }
+}
+@media (max-width: 620px) {
+  :root { --gut: 2rem; }
+  .band { padding-top: 4.4rem; padding-bottom: 5.4rem; } .first > .in, .press, .screens, .never ul { grid-template-columns: minmax(0, 1fr); } .first h1.plate { font-size: 3.7rem; padding: .7rem 4.9rem .5rem; min-height: 6.6rem; } .first .plate::before { border-width: 0 6.4rem; border-image-width: 0 6.4rem; } .plate { font-size: 3.1rem; padding: .7rem 4.6rem .5rem; } .top { margin: 0 0 3.2rem .4rem; }
+  .first .paper { margin-left: 1rem; width: auto; } .pile { max-width: 40rem; } .pile .pola > b { font-size: 2rem; } .pile .cass b { font-size: 2rem; } .pads .paper { padding: 2.8rem 2.2rem 3rem 2rem; } .pads li { grid-template-columns: 3.6rem 1fr; gap: 0 1.4rem; } .pads li > .ink { width: 3.4rem; height: 3.4rem; }
+  .vs { grid-template-columns: minmax(0, 1fr); gap: 2.6rem; } .chips2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .things { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 1.4rem; } .things .pic img { max-height: 11rem; } .phones > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .say > div { grid-template-columns: minmax(0, 1fr); gap: .9rem; } .say .out { margin-left: 1.4rem; } .words { padding: 0; } .words .paper { padding-left: 5.4rem; }
+  .stage { aspect-ratio: 4 / 5; } .stage #goal, .stage #done { max-width: 27rem; } .stage #cmds { display: none; } .hands .card, .sheet2, .never, .sizes .card, .where { padding-left: 2.2rem; padding-right: 2rem; } .never ul { font-size: 2.5rem; } .drawings { grid-template-columns: repeat(5, minmax(0, 1fr)); } .where td:first-child { white-space: normal; } .hands .keys { grid-template-columns: minmax(0, 1fr); gap: .9rem; } .hands .keys > div { justify-content: flex-start; margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<nav class="way" aria-label="Parts of this guide">
+  <a href="#top"><img src="pictures/box/logo.webp" alt="Scraps" width="1500" height="382"></a>
+  <a class="tape" href="#rules">The rules</a>
+  <a class="tape" href="#ways">Two ways</a>
+  <a class="tape" href="#press">Pressing</a>
+  <a class="tape" href="#letters">Letters</a>
+  <a class="tape" href="#colors">Colors</a>
+  <a class="tape" href="#things">The things</a>
+  <a class="tape" href="#moves">Moving</a>
+  <a class="tape" href="#drawings">Drawings</a>
+  <a class="tape" href="#words">Words</a>
+  <a class="tape" href="#screens">Screens</a>
+  <a class="tape" href="#never">Never</a>
+  <a class="tape" href="#add">Adding</a>
+</nav>
+
+<main>
+
+<header class="band first" id="top"><div class="lies"></div><div class="in">
+  <div>
+    <h1 class="plate">How Scraps looks</h1>
+    <p class="torn">Everything on the screen is something he found, fixed or wrote on. None of it is new.</p>
+    <div class="paper note">
+      <p>The man was a lineman. Eleven years ago the power went out, and it never came back.</p>
+      <p>What he has left is tape, cardboard, a black marker, a red marker and a dog. So that is what the menus are made of.</p>
+      <p>This page runs on the game's own pieces. Go ahead and press them. When a piece changes in the game, it changes here too.</p>
+    </div>
+  </div>
+  <div class="pile" aria-hidden="true">
+    <img class="sheet" src="pictures/box/card3.webp" alt="" width="630" height="790">
+    <img class="pencil" src="pictures/box/pencil.webp" alt="" width="140" height="940">
+    <div class="pola"><img class="shot" src="pictures/2.webp" alt=""><b>Him, at the pumps</b><i class="bit"></i></div>
+    <img class="roll" src="pictures/pack/tape.webp" alt=""><img class="can" src="pictures/pack/food.webp" alt="">
+    <div class="keys"><span class="cap">E</span><span class="cap">F</span></div>
+    <div class="cass run"><i></i><i></i><b>Side A</b></div>
+    <img class="m1" src="pictures/box/marble2.webp" alt=""><img class="m2" src="pictures/box/marble1.webp" alt="">
+    <img class="c1" src="pictures/box/cap3.webp" alt=""><img class="c2" src="pictures/box/cap2.webp" alt="">
+  </div>
+</div></header>
+
+<section class="band hood" id="rules"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">The rules</h2><p class="aside">There are ten. If a new screen breaks one, fix the screen, not the rule.</p></div>
+  <div class="pads">
+    <div class="paper"><ol>
+      <li><i data-ink="box"></i><div><h3>It had a job before</h3><p>A road sign, a cassette, the side of a beer case. Every piece is a real thing that got left behind. If you can not say what it was for, do not use it.</p></div></li>
+      <li><i data-ink="use"></i><div><h3>Tape means press</h3><p>A long strip of tape is a button. A short piece is only a label. The few other things you can press are things your hand already knows: a cassette, a knob, a paint chip, a marble.</p></div></li>
+      <li><i data-ink="note"></i><div><h3>Print is fact, marker is him</h3><p>Old print is for the name of a page, a key, a price on a receipt. Everything else is his handwriting.</p></div></li>
+      <li><i data-ink="picture"></i><div><h3>Pictures are Polaroids</h3><p>His camera still works. Faces, places and the moment you stopped all go on Polaroids, with a few words on the white part.</p></div></li>
+      <li><i data-ink="music"></i><div><h3>The story is on tape</h3><p>He records it as he goes. A chapter is a cassette. What he says out loud is on the brown ribbon from inside one.</p></div></li>
+    </ol></div>
+    <div class="paper"><ol>
+      <li><i data-ink="mouse"></i><div><h3>A key looks like a key</h3><p>When you have to press something on the keyboard, show that key. The round buttons on a controller or a phone are bottle caps.</p></div></li>
+      <li><i data-ink="paw"></i><div><h3>The dog was here</h3><p>His muddy prints go across every page that lies flat. There are none on the walls. He is a dog.</p></div></li>
+      <li><i data-ink="pin"></i><div><h3>Nothing floats</h3><p>Things lie on the hood of the truck, on a tarp or in the ice box, or they hang on the pole or the bus wall. Tape, screws or wire hold them there.</p></div></li>
+      <li><i data-ink="bark"></i><div><h3>Say it like he would</h3><p>Short, plain words. No game words and no cheering. Bad news gets said once, and then what to do about it.</p></div></li>
+      <li><i data-ink="warm" class="redink"></i><div><h3>Red means look here now</h3><p>He has one red marker. It is for what you picked, what is done, what you are short on and what is about to kill you. Nothing else.</p></div></li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="band tarp" id="ways"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">Same job, two ways</h2><p class="aside">The crossed out ones could be from any game. The other ones could only be from this one.</p></div>
+  <div class="pairs">
+    <div class="pair"><h3>What to do now</h3><div class="vs">
+      <div class="wrong"><div class="plain box"><div class="t">OBJECTIVE</div>Collect wood <small>1/3</small><u></u></div><i data-ink="cross"></i></div>
+      <div><div class="card todo" id="p-todo"></div></div></div>
+      <p>The cardboard says whose list it is. The marks can be counted from across the room.</p></div>
+    <div class="pair"><h3>A button</h3><div class="vs">
+      <div class="wrong"><div class="plain pill">CONTINUE</div><i data-ink="cross"></i></div>
+      <div class="strip-only" id="p-strip"></div></div>
+      <p>It says what happens next, and who it happens with.</p></div>
+    <div class="pair"><h3>How you are doing</h3><div class="vs">
+      <div class="wrong"><div class="plain bars"><div>Water <u style="--c:#5bb8ff;--v:62%"></u><small>62%</small></div><div>Food <u style="--c:#ffb14a;--v:48%"></u><small>48%</small></div><div>Heat <u style="--c:#ff6a5b;--v:80%"></u><small>80%</small></div><div>Health <u style="--c:#6be08a;--v:91%"></u><small>91%</small></div></div><i data-ink="cross"></i></div>
+      <div id="p-who"></div></div>
+      <p>Everybody knows what an empty water bottle means. There is nothing to read and nothing to learn.</p></div>
+    <div class="pair"><h3>Something happened</h3><div class="vs">
+      <div class="wrong"><div class="plain box">Item acquired<br><small>Rabbit meat x2, Hide x1</small></div><i data-ink="cross"></i></div>
+      <div><span class="flag" style="white-space:normal">Scout brought a rabbit</span></div></div>
+      <p>He tells you who did it. The meat and the hide jump into the pack by themselves.</p></div>
+  </div>
+</div></section>
+
+<section class="band hood" id="press"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">What you can press</h2><p class="aside">Every strip here works. The mouse, the arrow keys, a controller and a thumb all move the same red circle.</p></div>
+  <div class="press" id="p-press"></div>
+  <div class="hands">
+    <div class="card"><h3>Not tape, but your hand knows</h3>
+      <p>These get the red circle too. A cassette is a chapter, and it slides out when you pick it.</p>
+      <div class="row" id="p-spine"></div>
+      <div class="known"><div id="p-coat"></div><p>A paint chip for his coat.</p><div id="p-eyes"></div><p>A marble for his eyes.</p><div id="p-knob"></div><p>A knob off the tape deck for how loud it is.</p></div>
+    </div>
+    <div class="card"><h3>Which button to push</h3>
+      <div class="keys" id="p-keys"></div>
+      <p style="margin-top:2rem">On a phone the biggest thing is the lid of a jar. It sits right under your thumb, and it does whatever makes sense where you stand.</p>
+      <p style="margin-top:1rem">With its torn ends, a strip is at least 44 pixels tall. That is about one thumb. Only the rows of a long list may be shorter, and never under 38.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band wall" id="letters"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">Letters</h2><p class="aside">There are three kinds. There is no fourth.</p></div>
+  <div class="letters">
+    <div><div class="show"><div class="m">Day 12</div></div><div class="paper napkin"><h3>His marker</h3><p>For a few words at a time: buttons, names, days, what to do now. It is a typeface called Sedgwick Ave Display.</p></div></div>
+    <div><div class="show"><div class="paper note">They left.<br>We did not.</div></div><div class="paper napkin"><h3>His pen</h3><p>For anything longer, for the small words under a button and for all he says out loud. Sedgwick Ave.</p></div></div>
+    <div><div class="show"><div class="plate">Rest area</div></div><div class="paper napkin"><h3>Old print</h3><p>For facts: names of pages, keys, prices. Overpass, which comes from the lettering on highway signs.</p></div></div>
+  </div>
+  <div class="sizes">
+    <div class="card"><table><tbody>
+      <tr><td>Days on the bus wall</td><td class="n">11</td></tr>
+      <tr><td>The name of a page</td><td class="n">3.9</td></tr>
+      <tr><td>The one button you most likely want</td><td class="n">3.7</td></tr>
+      <tr><td>A strip of tape</td><td class="n">2.95</td></tr>
+      <tr><td>What to do now, and what he says out loud</td><td class="n">2.75</td></tr>
+      <tr><td>A label</td><td class="n">2.35</td></tr>
+      <tr><td>Small words under a button</td><td class="n">2</td></tr>
+      <tr><td>The smallest there is</td><td class="n">1.5</td></tr>
+    </tbody></table></div>
+    <div class="paper note-side"><p>These numbers are hundredths of the window, written as rem. A page looks the same on a small laptop and on a big screen because everything grows together.</p><p>On a phone held upright, one rem is a bit bigger, so a thumb can still hit things.</p><p>When words do not fit, use fewer words. Do not shrink the letters.</p></div>
+  </div>
+  <div class="paint" id="colors">
+    <div class="top"><h2 class="plate">Colors</h2><p class="aside">All of them came off something. They are never brighter than the thing they came off.</p></div>
+    <div class="chips2" id="p-chips"></div>
+    <div class="reads"><p class="torn">How easy it is to read. Small words need 4.5 or more, big ones need 3. Red on cardboard is hopeless, so on cardboard red only draws lines.</p><ul id="p-reads"></ul></div>
+  </div>
+</div></section>
+
+<section class="band tarp" id="things"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">The things</h2><p class="aside">What each one is for. If something in here already does the job, use it again.</p></div>
+  <div class="things" id="p-things"></div>
+  <div class="light">
+    <div><h3>One lamp</h3><p>The light always comes from the top left. Shadows are soft and fall down and to the right. A new thing has to be lit the same way, or it looks pasted on.</p></div>
+    <div><h3>A little crooked</h3><p>Tape is off by less than one degree. Pictures are off by two to five. Road signs are straight, because they are bolted down.</p></div>
+    <div><h3>Worn, not dirty</h3><p>Edges are torn, metal is rusty, paper has a coffee ring. The place where the words go stays clean enough to read.</p></div>
+  </div>
+</div></section>
+
+<section class="band hood" id="moves"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">How it moves</h2><p class="aside">Things lift, slap down, slide in and get crossed out, and they sound like what they are. Try it.</p></div>
+  <div class="print-frame"><i class="bit"></i><div class="stage" id="stage">
+    <div id="hud" class="layer">
+      <div id="cold" class="layer"></div><div id="mark" hidden><span></span></div><div id="dot" hidden></div><div id="hear"></div>
+      <div id="goal" role="status"></div><div id="done" aria-hidden="true"></div>
+      <div id="clock" role="img" hidden><div class="tag"><b></b><span></span></div><div class="dial"><i></i><i></i></div></div>
+      <div id="needs" hidden><div id="pack"></div><div class="two"><div class="who" id="n-man"></div><div class="who" id="n-dog"></div></div></div>
+      <div id="cmds"></div><div id="pops" aria-live="polite"></div>
+      <div id="act" hidden><span class="ring"><span class="k"></span></span><span class="w flag"></span></div>
+    </div>
+    <div id="talk" aria-live="polite"></div><button id="pause" hidden aria-label="Pause"></button>
+  </div></div>
+  <div class="tries" id="p-tries"></div>
+  <div class="times">
+    <div><h3>Fast hands</h3><p>The red circle takes a quarter of a second. Crossing out takes a third. A finished job drops off the screen after one more second.</p></div>
+    <div><h3>Slow film</h3><p>A Polaroid takes three seconds to come up, and he puts it away after five. It is the only slow thing, so it feels like something.</p></div>
+    <div><h3>Holding still</h3><p>If a computer is set to show less motion, nothing here moves. The red ring still goes around what is running low.</p></div>
+  </div>
+</div></section>
+
+<section class="band tarp" id="drawings"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">His drawings</h2><p class="aside"><span id="p-count">All</span> of them so far, all with the same marker. They go in front of words, almost never in place of them.</p></div>
+  <div class="card tall sheet2"><div class="drawings" id="p-drawings"></div>
+    <p>A drawing is a short list of dots on a sheet of 48 by 48. The game joins them up and makes the line fat, thin and a little shaky by itself, so a new one always matches. Five strokes or less is best. If you need a tenth one, draw something simpler.</p></div>
+</div></section>
+
+<section class="band icebox" id="words"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">His words</h2><p class="aside">He is tired and he is dry, but he is not sad, and he is never cute.</p></div>
+  <div class="words">
+    <div class="say" id="p-say"></div>
+    <div class="paper note"><ul>
+      <li>Say it out loud first. If it sounds like a computer, change it.</li>
+      <li>A button says what happens when you press it.</li>
+      <li>When a button does not work yet, the small words say why.</li>
+      <li>He does not shorten words. Can not. Do not. It is. Other people do.</li>
+      <li>One dry joke on a page is plenty. There are none when the dog is hurt.</li>
+      <li>The dog is always he, she or his name. Never "your companion".</li>
+      <li>Up to fifteen of something, draw the marks. More than that, write the number.</li>
+      <li>He does not know why the power went out, so no screen can either.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="band hood" id="screens"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">Every screen</h2><p class="aside">What each one is made of, and what it lies on.</p></div>
+  <div class="screens" id="p-screens"></div>
+  <div class="phones"><h3>The same things on a phone</h3><div id="p-phones"></div></div>
+</div></section>
+
+<section class="band wall" id="never"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate yellow">Never</h2><p class="aside">He would not have any of this, so neither does the game.</p></div>
+  <div class="card never"><ul id="p-never"></ul></div>
+</div></section>
+
+<section class="band hood" id="add"><div class="lies"></div><div class="in">
+  <div class="top"><h2 class="plate">Adding something</h2><p class="aside">Ask these first. If you get stuck on the first one, it does not belong.</p></div>
+  <div class="add">
+    <div class="paper napkin ask"><h3>Before you make it</h3><ol id="p-ask"></ol></div>
+    <div class="slips" id="p-slips"></div>
+  </div>
+  <div class="card where"><h3 style="margin-bottom:1.2rem">Where it all is</h3><table><tbody id="p-where"></tbody></table></div>
+  <div class="end2"><div class="pola"><img class="shot" src="pictures/1.webp" alt="The pup sitting on the porch"><b>He helped</b><i class="bit"></i></div><p>That is all of it. When in doubt, use tape.</p></div>
+</div></section>
+
+</main>
+
+<script>
+/* The guide runs the game's own pieces without the valley behind them. These stand in for the parts it does not need. */
+window.THREE = { Vector2: class {}, Vector3: class {} };
+</script>
+<script src="js/util.js"></script>
+<script src="js/ink.js"></script>
+<script src="js/frost.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hud.js"></script>
+<script>
+const Game = { dogInfo: { name: 'Scout', sex: 'boy' }, options: { hints: 'all' }, as: 'man', free() {} }, Cam = {}, Man = {}, Dog = {}, Clock = { h: 16.4 };
+const Pack = { NAMES: { wood: 'wood', food: 'food', water: 'clean water', dirty: 'river water', raw: 'raw meat', hide: 'hide', cloth: 'cloth', cord: 'cord', scrap: 'scrap metal', tape: 'tape', med: 'medicine' }, wood: 4, food: 3, water: 2, dirty: 0, raw: 0, hide: 0, cloth: 0, cord: 0, scrap: 0, tape: 0, med: 0 };
+const Needs = { withMan: true, withDog: true, sick: 0, wet: 0, man: { health: 91, warm: 78, food: 62, water: 55 }, dog: { health: 96, warm: 82, food: 48, water: 66 } };
+const Booth = { kept: {}, man: () => 'man', dog: () => 'dog_' };
+{
+  const put = (id, ...L) => $(id).append(...L), pic = src => { const i = el('img'); i.src = src; i.alt = ''; return i; }, flag = t => el('span', 'flag', t), still = () => {};
+  for (const e of document.querySelectorAll('[data-ink]')) { const s = Ink.sign(e.dataset.ink); if (e.className) s.style.color = 'var(--red)'; e.replaceWith(s); }
+
+  /* the pole: a strip for every part, and the red circle on the one you are looking at */
+  const way = [...document.querySelectorAll('.way .tape')], ways = way.map((a, i) => { a.append(Ink.loop(i)); return $(a.hash.slice(1)); });
+  const seen = () => { let n = -1; ways.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .4) n = i; }); if (n >= 0 && innerHeight + scrollY > document.documentElement.scrollHeight - 40) n = way.length - 1; way.forEach((a, i) => { const on = i === n; if (a.classList.toggle('here', on) !== a.on_) { a.on_ = on; a.lastChild.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); } }); };
+  addEventListener('scroll', seen, { passive: true }); addEventListener('resize', seen); seen();
+
+  /* same job, two ways */
+  { const t = Ink.tally(1, 3); put('p-todo', sign('square'), el('span', '', 'Get wood for the fire', el('span', '', t))); t.parentNode.style.display = 'block'; }
+  put('p-strip', strip({ text: 'Keep going', small: 'Tape 5: Find Him, with Scout', main: true, fn: still }));
+  { const jars = el('div', 'jars'); for (const k in Hud.NEED) { const j = Hud.jar(k); j.set({ water: 62, food: 48, warm: 80, health: 91 }[k]); jars.append(j); } put('p-who', el('div', 'who', pola(pic('guide/man.webp'), 'Me'), jars)); }
+
+  /* what you can press */
+  const cost = (...L) => { const c = el('span', 'cost'); for (const [k, n, short] of L) c.append(el('span', short ? 'short' : '', thing(k, ''), String(n))); return c; };
+  const off = strip({ text: 'Sleep until morning', small: 'It is too early', icon: 'sleep', fn: still }); off.disabled = true;
+  const pick = el('div', 'pick'); ['You decide', 'Fast', 'Better', 'Best'].forEach((t, i) => { const b = strip({ text: t, sound: 'mark', fn: () => { for (const q of pick.children) q.setAttribute('aria-pressed', q === b); } }); b.setAttribute('aria-pressed', !i); pick.append(b); });
+  const card = el('div', 'card', pick); card.style.padding = '1.8rem 2.4rem';
+  const face = pola(pic('guide/dog_happy.webp')); face.style.width = '6.6rem'; face.style.margin = '-2.2rem -.2rem -2.2rem -.8rem';
+  for (const [piece, words] of [
+    [strip({ text: 'Settings', icon: 'gear', fn: still }), 'A plain strip, with a drawing if it helps. Point at it: it lifts a little and the red marker goes around it.'],
+    [strip({ text: 'Take Scout', small: 'You two know each other', main: true, face, fn: still }), 'Yellow tape is what you most likely want. Keep it to one on a page. If everything is yellow, nothing is.'],
+    [strip({ text: 'Make a fire here', icon: 'warm', end: cost(['wood', 3]), fn: still }), 'What it costs goes at the end, as pictures. A red number means you do not have that many.'],
+    [off, 'Not now. The tape is gray, and the small words say why.'],
+    [card, 'One out of a few. The circle stays on the one you have.'],
+    [flag('River water'), 'Short tape is only a label. It never lifts and it never gets a circle.'],
+  ]) put('p-press', el('div', '', piece, el('p', '', words)));
+  { const s = (n, t) => { const b = pointed(el('button', 'spine', el('u', '', n), el('span', 't', t), sign('check'))); b.onclick = () => { Sound.start(); Sound.clunk(); }; return b; }; put('p-spine', s('2', 'First Flock')); }
+  for (const [name, a, b] of [['Night Shift', '#1b1b1f', '#8d5128'], ['Road Salt', '#8b96a3', '#24262c']]) { const i = el('i'), c = pointed(el('button', 'chipp', i, el('span', '', name), Ink.loop(name.length))); i.style.background = `linear-gradient(${a} 72%, ${b} 0)`; c.setAttribute('aria-pressed', name[0] === 'N'); c.onclick = () => { Sound.start(); Sound.mark(); for (const q of $('p-coat').children) q.setAttribute('aria-pressed', q === c); }; put('p-coat', c); }
+  for (const n of [1, 2]) { const i = el('i'), b = pointed(el('button', 'marb', i, Ink.loop(n))); i.style.backgroundImage = `url("pictures/box/marble${n}.webp")`; b.setAttribute('aria-label', n === 1 ? 'Brown' : 'Blue'); b.setAttribute('aria-pressed', n === 1); b.onclick = () => { Sound.start(); Sound.mark(); for (const q of $('p-eyes').children) q.setAttribute('aria-pressed', q === b); }; put('p-eyes', b); } put('p-knob', el('span', 'knob'));
+  { const c = (t, cls = '') => el('span', 'cap ' + cls, t), lid = el('span', 'cap round', sign('use')); lid.style.cssText = 'width:6rem;height:6rem;font-size:3rem'; lid.classList.add('lid'); const row = (L, t) => put('p-keys', el('div', '', ...L), el('p', '', t)); row([c('E'), c('Shift'), c('Space')], 'A keyboard: the key itself, off an old one.'); row([c('A', 'round'), c('B', 'round'), c('X', 'round')], 'A controller: bottle caps.'); row([el('span', 'cap round', sign('call')), el('span', 'cap round', sign('pet'))], 'A phone: bottle caps with his drawings on them.'); }
+
+  /* colors */
+  for (const [name, hex, use] of [
+    ['Black marker', '#1d1a16', 'Every word on tape, paper and cardboard.'], ['Red marker', '#c4281c', 'Look here now.'], ['Masking tape', '#dccba0', 'You can press it.'], ['Yellow tape', '#d8a93f', 'You most likely want this one.'],
+    ['Beer case', '#b48f60', 'What to do now, choices, keys.'], ['Notepad', '#ddce90', 'Lists he keeps.'], ['Old paper', '#e8e0cb', 'What other people wrote.'], ['Cassette ribbon', '#563726', 'Under his spoken words.'],
+    ['Exit sign', '#1d5a41', 'The name of a page.'], ['Bus 14', '#d8a52e', 'Home, and the end of a run.'], ['Truck hood', '#4f6f70', 'What most pages lie on.'], ['Rust', '#8a4322', 'On metal only. Never for words.'],
+    ['Chalk', '#f4ecd8', 'Words on anything dark.'], ['Coffee', '#4a3d26', 'Small words on tape and cardboard.'],
+  ]) { const i = el('i'); i.style.background = hex; put('p-chips', el('div', 'sw', i, el('div', '', el('b', '', name), el('code', '', hex), el('span', '', use)))); }
+  for (const [name, a, b, n] of [['Marker on paper', '#1d1a16', '#e8e0cb', 13.2], ['Chalk on ribbon', '#f4ecd8', '#2a1a12', 14.2], ['Marker on tape', '#1d1a16', '#dccba0', 10.8], ['Marker on yellow', '#1d1a16', '#d8b04a', 8.4], ['Marker on the bus', '#1d1a16', '#d8a52e', 7.7], ['Coffee on tape', '#4a3d26', '#dccba0', 6.6], ['Print on a sign', '#ebe7d8', '#1d5a41', 6.5], ['Marker on card', '#1d1a16', '#b48f60', 5.8], ['Chalk on the hood', '#f4ecd8', '#4f6f70', 4.6], ['Red on paper', '#c4281c', '#e8e0cb', 4.4], ['Red on tape', '#c4281c', '#dccba0', 3.6], ['Red on card', '#c4281c', '#b48f60', 1.9]]) { const l = el('li', '', name, el('b', '', n.toFixed(1))); l.style.cssText = `color:${a};background:${b}`; put('p-reads', l); }
+
+  /* the box of things */
+  const P = 'pictures/box/';
+  for (const [src, name, job] of [
+    ['tape1', 'Masking tape', 'Long: a button. Short: a label.'], ['tapey', 'Yellow tape', 'The button you most likely want.'], ['tapes', 'Silver tape', 'Holds things up. Nobody writes on it.'], ['strip', 'Torn cardboard', 'What to do now, and what is in the pack.'],
+    ['card2', 'Side of a box', 'Choices, keys and anything with a lot on it.'], ['pad', 'Yellow pad', 'His own lists: rules, things he can make.'], ['note', 'Torn page', 'Letters. Ruth writes on these.'], ['napkin', 'Napkin', 'Something written in a hurry.'],
+    ['receipt', 'Receipt', 'Things that were printed, and what they say now.'], ['post', 'Postcard', 'Written to somebody far away.'], ['polaroid', 'Polaroid', 'Faces, places, the moment you stopped.'], ['cassette', 'Cassette', 'Loading, and the start of a chapter.'],
+    ['spine1', 'Cassette case', 'One chapter in the list.'], ['ribbon', 'Cassette ribbon', 'What he says out loud. One line on each piece.'], ['deck', 'Tape deck', 'Sound, music, how fast you look around.'], ['sign1', 'Road sign', 'The name of the page. One on each.'],
+    ['signy', 'Warning sign', 'For a page that should worry you.'], ['key1', 'Computer key', 'Which key to push.'], ['cap1', 'Bottle cap', 'Which round button to push.'], ['lid', 'Jar lid', 'The big button on a phone.'],
+    ['chip', 'Paint chip', 'What color his coat is.'], ['marble3', 'Marble', 'What color his eyes are.'], ['watch', 'His watch', 'What time it is. It gets dark at six.'], ['gauges', 'Bottle, jar, thermometer, heart', 'How the two of you are doing.'],
+  ]) put('p-things', el('div', '', el('div', 'pic', pic(P + src + '.webp')), flag(name), el('p', '', job)));
+  $('p-things').lastChild.querySelector('.flag').style.whiteSpace = 'normal';
+
+  /* the working window */
+  { const face = (k, f) => { const i = new Image(); i.onload = () => { Booth.kept[k] = i; show(); }; i.src = f; }; let mood = 'Happy'; const show = () => { G.time = performance.now() / 1000; Hud.meters(Needs.man, Needs.dog, mood); };
+    Hud.build(); Hud.show(true); Hud.needs(true); document.body.classList.remove('stats'); $('stage').classList.add('stats'); face('man', 'guide/man.webp'); face('dog_calm', 'guide/dog_calm.webp'); face('dog_happy', 'guide/dog_happy.webp'); face('dog_low', 'guide/dog_low.webp');
+    const cmds = () => { Hud.sig = ''; Hud.commands([['one', '1', 'Go there'], ['three', '3', 'Stay'], ['call', 'F', 'Whistle'], ['pet', 'G', 'Pet him'], ['pack', 'B', 'Pack']]); }; cmds(); Hud.clock(12, 'Evening', 'Cold'); show(); setInterval(show, 700);
+    const JOBS = [['Get wood for the fire', '1 of 3'], ['Boil water', 'The river makes you sick'], ['Search the bus', 'Every seat'], ['Get inside before dark', '']], SAYS = ['They left. We did not.', 'He heard it before I did. He always does.', 'Eleven years, and I still reach for the light switch.', 'If it is still on the road, nobody wanted it. That is what I tell myself.'], SNAPS = [['guide/pair.webp', 'Us'], ['pictures/8.webp', 'First snow'], ['pictures/2.webp', 'At the pumps']]; let job = 0, said = 0, snap = 0, hush;
+    Hud.goal(...JOBS[0]); $('goal').classList.remove('new');
+    const low = k => { for (const q of [Needs.man, Needs.dog]) q[k] = Math.max(6, q[k] - 24); }, look = () => { const d = Needs.dog, m = Needs.man; mood = d.warm < 25 ? 'Cold' : d.water < 25 ? 'Thirsty' : d.food < 25 ? 'Hungry' : 'Happy'; Hud.clock(12, 'Evening', m.warm < 25 ? 'Freezing' : 'Cold'); show(); };
+    const L = [
+      ['Finish the job', 'Crossed out', 'check', () => { job = (job + 1) % JOBS.length; Hud.goal(...JOBS[job]); }],
+      ['Pick up wood', 'Into the pack', 'wood', () => { Pack.wood = Pack.wood >= 14 ? 4 : Pack.wood + 1; show(); Hud.pop('+1 wood'); Sound.good && Sound.good(); }],
+      ['Say something', 'On the ribbon', 'bark', () => { clearTimeout(hush); hush = setTimeout(() => Hud.hush(), Hud.say(SAYS[said++ % SAYS.length]) * 1000); }],
+      ['Take a photo', 'Comes up slowly', 'picture', () => { const [f, w] = SNAPS[snap++ % SNAPS.length]; Hud.photo(pic(f), w); Sound.snapshot(); }],
+      ['Skip lunch', 'The jars go down', 'food', () => { low('food'); look(); }],
+      ['Skip water', 'Red when low', 'water', () => { low('water'); look(); }],
+      ['Freeze', 'Frosty photos', 'snow', () => { low('warm'); look(); }],
+      ['Eat and rest', 'All comes back', 'warm', () => { for (const q of [Needs.man, Needs.dog]) Object.assign(q, { food: 88, water: 90, warm: 86 }); look(); Sound.good && Sound.good(); }],
+    ]; for (const [text, small, icon, fn] of L) put('p-tries', strip({ text, small, icon, fn }));
+    const small = () => $('stage').classList.toggle('fingers', innerWidth <= 620); small(); addEventListener('resize', () => { small(); cmds(); }); }
+
+  /* his drawings */
+  { const names = Object.keys(Ink.SHEET); $('p-count').textContent = names.length; put('p-drawings', ...names.map(n => el('div', '', sign(n), n.replace('_', '')))); }
+
+  /* his words */
+  for (const [say, not] of [['Keep going', 'Resume game'], ['Rest area', 'Paused'], ['The tapes', 'Chapter select'], ['What we have', 'Inventory'], ['Things I can make', 'Crafting'], ['Get wood for the fire', 'Objective: collect wood'], ['It is too early', 'Action unavailable'], ['That water was bad', 'You have been poisoned'], ['They took 2 food', 'Food stolen: -2'], ['That is the longest we ever went', 'New high score'], ['Hang on. It has to rewind.', 'Loading, please wait']]) put('p-say', el('div', '', flag(say), el('span', 'out', not, Ink.line(not.length, 'strike'))));
+
+  /* every screen */
+  const frame = (f, w, h, alt) => { const i = pic(f); i.width = w; i.height = h; i.loading = 'lazy'; i.alt = alt; return el('div', 'print-frame', i, el('i', 'bit')); };
+  for (const [f, name, words] of [
+    ['load', 'Loading', 'He winds the tape back with a pencil. The tape has the name of the game on it.'], ['title', 'Title', 'His pole, his truck, his road. The name is made of whatever letters he could find.'],
+    ['play', 'Playing', 'The job, the time, the two of you, what you carry, and the keys. The names of the keys fold away once you know them.'], ['pause', 'Rest area', 'On the truck. The moment you stopped is a Polaroid, and the job you were on is next to it.'],
+    ['tapes', 'The tapes', 'One cassette case for each chapter. Pick one and see what that time was like.'], ['card', 'A chapter starts', 'He puts the tape in. The first thing he says plays while it turns.'],
+    ['maker', 'Who is coming', 'His name on tape, his coat on paint chips, his eyes in marbles. The dog is right there and changes as you pick.'], ['choice', 'A choice', 'He says the problem out loud. The answers are on tape.'],
+    ['pack', 'What we have', 'The pack, emptied out on a tarp. Things you do not have are only a shadow. What he can make is on the pad.'], ['bus', 'The bus', 'The same tarp by the stove, plus a list of what the bus needs.'],
+    ['note', 'Something he found', 'The real piece of paper, big enough to read. Put it back or keep it.'], ['papers', 'What people wrote', 'All the papers he kept, laid out.'],
+    ['box', 'Take one, leave one', 'Down in the old ice box. Her letter is on the left, and what she left is on the right.'], ['settings', 'Settings', 'The tape deck does the sound. Everything else is one circle around one word.'],
+    ['help', 'How to play', 'His keys on cardboard, his advice on the pad.'], ['end', 'The end of a run', 'The wall of the bus. A mark for each day, and the pictures you took on the way.'],
+  ]) put('p-screens', el('figure', '', frame(`guide/${f}.webp`, 960, 540, `The ${name} screen`), el('figcaption', '', flag(name), el('span', '', words))));
+  for (const [f, name] of [['p-title', 'Title'], ['p-play', 'Playing'], ['p-pack', 'What we have'], ['p-maker', 'Who is coming']]) put('p-phones', frame(`guide/${f}.webp`, 390, 844, `${name}, on a phone`));
+
+  /* never */
+  for (const t of ['Rounded boxes with a soft shadow', 'See-through dark panels', 'Thin line icons', 'Buttons with a color fade', 'Anything that glows', 'Little on and off switches', 'Emoji', 'Percent signs and health numbers', 'SPACED OUT CAPITAL LETTERS', 'A spinning circle while it loads', 'Badges, stars and trophies', 'Swords, shields and gold frames']) put('p-never', el('li', '', el('span', '', t, Ink.line(t.length, 'strike'))));
+
+  /* adding something */
+  for (const t of ['What was it before the lights went out?', 'Who had it last: him, the dog, or somebody who left?', 'What does it lie on, and what holds it there?', 'Can you press it? Then it goes on tape.', 'Does something in the box already do this job? Then use that.', 'Are you showing a place or a face? Then it is a Polaroid.', 'Did you say the words out loud?', 'Did you try it with keys, with a controller and with a thumb?', 'Did you try it on the smallest phone, held sideways?']) put('p-ask', el('li', '', sign('square'), t));
+  for (const [name, code] of [
+    ['A button', "strip({\n  text: 'Make a torch',\n  small: 'Wolves hate it',\n  icon: 'torch',\n  fn: makeTorch,\n})"],
+    ['A page', "Menu.open('Rest area', page => {\n  page.append(pola(picture, 'Day 12', 'held'));\n}, back, { on: 'hood' })\n// or on: 'tarp', 'wall', 'icebox'"],
+    ['A job, a line and a picture', "Hud.goal('Get wood for the fire', '1 of 3')\nHud.say('They left. We did not.')\nHud.photo(picture, 'First snow')"],
+    ['A drawing', "// in js/ink.js, dot by dot: x y x y\nback: ['42 24 24 23 7 24', '19 11 6 24 20 37'],\n\n// then, anywhere\nsign('back')"],
+  ]) { const copy = strip({ text: 'Copy', sound: 'paper', fn: b => { const t = b.querySelector('.t'), say = w => { t.textContent = w; setTimeout(() => { t.textContent = 'Copy'; }, 1600); }; navigator.clipboard.writeText(code).then(() => say('Got it'), () => { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); say('Press Ctrl C'); }); } }), pre = el('pre', '', code); put('p-slips', el('div', 'slip', copy, el('div', 'paper napkin', el('h3', '', name), pre))); }
+  for (const [f, t] of [['game.css', 'How every piece looks. Change it here and this page changes too.'], ['js/hud.js', 'Strips, labels, Polaroids, jars, and all you see while you play.'], ['js/menu.js', 'The pages, the title, the dog maker, the end wall.'], ['js/ink.js', 'His marker: the drawings, circles, lines and marks.'], ['js/sound.js', 'What it all sounds like. There are no sound files.'], ['pictures/box', 'Tape, cardboard, paper, signs, caps and what they lie on.'], ['pictures/pack', 'The things you carry.']]) put('p-where', el('tr', '', el('td', '', f), el('td', '', t)));
+
+  /* he walked across it */
+  document.querySelectorAll('.band').forEach((b, n) => { if (b.classList.contains('wall')) return; const r = makeRandom(n * 13 + 5), on = b.querySelector('.lies'); let x = 30 + r() * 55, y = 6 + r() * 12, w = (r() - .5) * 1.2 + Math.PI; for (let i = 0; i < 7; i++) { const m = el('i', 'mud'), s = i % 2 ? 1 : -1; m.style.cssText = `left:calc(${x}% + ${s * 2.6 * Math.cos(w)}rem);top:calc(${y}% + ${s * 2.6 * Math.sin(w) + i * 9}rem);transform:rotate(${w + (r() - .5) * .3}rad);opacity:${.32 + r() * .3}`; x -= Math.sin(w) * -5; w += (r() - .5) * .5; on.append(m); } });
+}
+</script>
+</body>
+</html>
