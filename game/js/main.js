@@ -56,14 +56,17 @@ const Game = {
   LOW_SUN: { sun: [0, 13], sunColor: 0xffc88c, sunPower: 6.4, top: 0x6d7f8d, mid: 0xa3aaa8, low: 0xcfbd9e, glow: 0x553411, fog: .0095, hemiSky: 0xaebfd2, hemiGround: 0x84827e, hemi: 1.75, cloud: .95, cloudLit: 0xf8e6c8, cloudDark: 0xb7ac9e, mist: 0, bright: 1.04, falling: .8, punch: 1.12, depthy: .26, litTint: [.016, .006, -.012], rayTint: [1, .80, .52], glowPower: .5, glowFrom: .84, rays: .7 },
   setTitle() {
     const L = this.LOOP; Sky.look('winter', 'golden', 0, this.LOW_SUN); Sky.storm = .3; if (Man.outfit !== 'man') Man.dress('man'); Man.setHat(true); Man.wear(true); if (!Dog.b || Dog.stage !== 'grown' || Dog.madeFor !== JSON.stringify(this.dogInfo)) Dog.make('grown'); Dog.madeFor = JSON.stringify(this.dogInfo); Booth.dog(Dog.b, 'grown', 'happy'); Dog.b.tie(true); Dog.paw = 1; Dog.set('task', {}); Man.b.root.visible = Dog.b.root.visible = true; Man.frozen = false; Man.b.cold = .35;
-    Man.put(L.x + L.r, L.z, Math.PI); Dog.put(L.x + L.r + 1.15, L.z - .7, Math.PI); Man.pose('', 'shield'); Man.b.snap(); Man.b.tone_ = 1; this.titleT = 0; G.fresh = true;
+    Man.put(L.x + L.r, L.z, Math.PI); Dog.put(L.x + L.r + this.apart(), L.z - .7, Math.PI); Man.pose('', 'shield'); Man.b.snap(); Man.b.tone_ = 1; this.titleT = 0; G.fresh = true;
   },
   titleStep(dt) {
     this.titleT += dt; const L = this.LOOP, m = Man.b, d = Dog.b, wide = clamp(G.camera.aspect / 1.5), a = Math.atan2(m.x - L.x, m.z - L.z) + .13, r = L.r; Sky.storm = .30 + .10 * Math.sin(this.titleT * .23);
-    Man.walkTo(dt, L.x + Math.sin(a) * r, L.z + Math.cos(a) * r, 1.28, 0); Man.pose('', 'shield'); const b = Math.atan2(d.x - L.x, d.z - L.z) + .12, ahead = turnGap(Math.atan2(m.x - L.x, m.z - L.z), Math.atan2(d.x - L.x, d.z - L.z)) * r; Dog.go(dt, L.x + Math.sin(b) * (r + 1.15), L.z + Math.cos(b) * (r + 1.15), clamp(1.36 - (ahead - .75) * .7, .5, 2.6), 0); d.earsGoal = -.5; d.lookAt = null;
+    Man.walkTo(dt, L.x + Math.sin(a) * r, L.z + Math.cos(a) * r, 1.28, 0); Man.pose('', 'shield'); const b = Math.atan2(d.x - L.x, d.z - L.z) + .12, ahead = turnGap(Math.atan2(m.x - L.x, m.z - L.z), Math.atan2(d.x - L.x, d.z - L.z)) * r; const e = r + this.apart(); Dog.go(dt, L.x + Math.sin(b) * e, L.z + Math.cos(b) * e, clamp(1.36 - (ahead - .75) * .7, .5, 2.6), 0); d.earsGoal = -.5; d.lookAt = null;
     const s = Math.sin(m.yaw), c = Math.cos(m.yaw), upright = G.camera.aspect < 1, f = upright ? 5.2 : lerp(4.6, 4.3, wide), o = lerp(.2, 1.7, wide), x = upright ? (m.x + d.x) / 2 + s * f : m.x + s * f - c * o, z = upright ? (m.z + d.z) / 2 + c * f : m.z + c * f + s * o, y = Math.max(groundY(x, z) + .3, m.y + .98 + .05 * Math.sin(this.titleT * .7)), C = G.camera; if (this.titleT <= dt * 2) C.position.set(x, y, z); else { C.position.x += (x - C.position.x) * ease(5, dt); C.position.z += (z - C.position.z) * ease(5, dt); C.position.y += (y - C.position.y) * ease(3, dt); }
-    const w = lerp(0, 1.75, wide); if (upright) C.lookAt((m.x + d.x) / 2, m.y + .96, (m.z + d.z) / 2); else C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(upright ? 50 : lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z); Sky.now.sun = [Booth.sunFor(Cam.yaw, lerp(-.10, -.34, wide)), this.LOW_SUN.sun[1]]; Sky.apply(Sky.now);
+    const w = lerp(0, 1.75, wide) + (1.15 - this.apart()) * .5; if (upright) C.lookAt((m.x + d.x) / 2, m.y + .76, (m.z + d.z) / 2); else C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(upright ? 50 : lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z); Sky.now.sun = [Booth.sunFor(Cam.yaw, lerp(-.10, -.34, wide)), this.LOW_SUN.sun[1]]; Sky.apply(Sky.now);
   },
+
+  /* How far apart the two of them walk on the title. In a window that is almost square there is less room beside the menu. */
+  apart() { const a = innerWidth / innerHeight; return a < 1 ? 1.15 : lerp(.82, 1.15, part(1.12, 1.5, a)); },
 
   /* What the player can do right now, for the list at the bottom right. */
   commands() {

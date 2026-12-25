@@ -175,7 +175,9 @@ function underFire(S, hurt = 16, line = 'Keep moving, and keep trees between you
 /* The cabin going up in flames. */
 function houseFire(S) {
   Build.ablaze = true; const y = Build.homeY; for (const [x, h, z, size] of [[-2.4, 1.9, 256.8, 2.5], [2.3, 2.1, 256.9, 2.9], [0, 3.9, 259.2, 3.6], [-2.9, 2.9, 260.6, 2.7], [3.1, 1, 256.5, 2.1], [.2, .7, 256.2, 2]]) S.fire(x, z, { y: y + h, size, ring: false, logs: false, power: 2.6, camp: false });
-  S.onTick = dt => { if (Math.random() < dt * 13) FX.smoke(rand(-3, 3), y + rand(4, 6), 259.6 + rand(-2, 2), rand(2.6, 4.4), 1); };
+  // the smoke has been going up for a while when we get to see it
+  FX.soft.list.length = 0; const L = FX.soft.list, up = () => FX.blaze(rand(-2.8, 2.8), y + rand(3.8, 5.2), 259.4 + rand(-1.8, 1.8)), wind = U.uWind.value + Sky.storm; for (let i = 0; i < 170; i++) { const p = up(), t = p.age = rand(0, p.life), go = (1 - Math.exp(-p.drag * t)) / p.drag; p.x += p.vx * go + wind * p.windy * t; p.y += p.vy * go; p.z += p.vz * go + wind * .4 * p.windy * t; p.vy *= Math.exp(-p.drag * t); } L.sort((a, b) => b.age - a.age);
+  S.onTick = dt => { if (Math.random() < dt * 16) up(); };
 }
 /* An orange glow over the trees where the house was. */
 function glowAtHome(S) { const s = FX.light({ x: 0, y: Build.homeY + 13, z: 255, power: 1, reach: 1, halo: 34, flicker: .25, color: 0xff6a22 }); S.props.push({ removeFromParent() { FX.drop(s); } }); return s; }

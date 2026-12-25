@@ -69,7 +69,7 @@ A game controller works, and so does a phone or tablet. The buttons shown on the
 - **It saves by itself**, in the browser you play in. Clearing that browser's data erases the save.
 - **If it runs slowly**, open Settings and set Picture to Fast. On Automatic the game lowers the picture by itself when it falls behind.
 - **Wolves can be switched off** in Settings.
-- **You can jump to any chapter you have reached** from Chapters on the title screen.
+- **You can start any chapter** from Chapters on the title screen.
 
 ## If you want to change something
 

@@ -16,7 +16,7 @@ const Menu = {
   /* ---- the title ---- */
   /* The name of the game in two lines. snow: how much of it lies on the letters (0 to 1). */
   logo(snow = 1) {
-    const flat = innerHeight <= 460 && innerWidth >= 600, more = this.began() || Game.run, rest = flat ? (more ? 172 + (this.began() && Game.run ? 48 : 0) : 238) : 118 + this.rest(), upright = innerWidth < 760 && innerHeight > innerWidth, size = clamp(upright ? Math.min(innerWidth * .25, innerHeight * .115) : Math.min(innerWidth * .150, innerHeight * .205, (innerHeight - rest - 26) / 1.71), 58, 190), L = ['Hard', 'Winter'].map((t, i) => Snowy.letters(t, { size, color: '#141a1e', seed: 5 + i * 4 })), h = el('h1', 'logo', el('span', 'sr', 'Hard Winter'), ...L); h.style.gap = size * .21 + 'px'; h.style.paddingTop = size * .06 + 'px';
+    const flat = innerHeight <= 460 && innerWidth >= 600, more = this.began() || Game.run, rest = flat ? (more ? 172 + (this.began() && Game.run ? 48 : 0) : 238) : 118 + this.rest(), upright = innerHeight > innerWidth, size = clamp(upright ? Math.min(innerWidth * .25, innerHeight * .115) : Math.min(innerWidth * .150, innerHeight * .205, (innerHeight - rest - 26) / 1.71), 58, 190), L = ['Hard', 'Winter'].map((t, i) => Snowy.letters(t, { size, color: '#141a1e', seed: 5 + i * 4 })), h = el('h1', 'logo', el('span', 'sr', 'Hard Winter'), ...L); h.style.gap = size * .21 + 'px'; h.style.paddingTop = size * .06 + 'px';
     h.draw = k => { for (const c of L) c.draw(k); }; if (snow < 1) h.draw(snow); const room = innerHeight - size * 1.71 - rest; document.documentElement.style.setProperty('--head', (upright ? innerHeight * .05 : Math.max(16, room / 2)) + 'px'); return h;
   },
   /* How tall the list on the title is. The logo makes room for it, also while the game is still loading. */
@@ -31,7 +31,9 @@ const Menu = {
     if (r) L.push({ text: 'Keep surviving', small: `Day ${r.day}, with ${r.dog.name}`, face: !began && look(r.dog) && face(), fn: on });
     const more = [], extra = L.length > 0; if (extra) more.push({ text: 'New story', icon: 'again', fn: story }, { text: r ? 'New survival run' : 'Survive', icon: 'days', fn: () => this.newRun() }); else L.push({ text: 'Start the story', small: 'Raise him. Lose him. Get him back.', face: face(), fn: story }, { text: 'Survive', small: 'No story. See how many days you last.', fn: () => this.newRun() });
     more.push({ text: 'Chapters', icon: 'list', fn: () => this.chapters() }, { text: 'How to play', icon: 'help', fn: () => this.help() }, { text: 'Settings', icon: 'gear', fn: () => this.settings() });
-    const rows = el('div', 'rows'), two = el('div', 'two'); L.forEach((o, i) => rows.append(this.row({ ...o, main: !i, face: i ? null : o.face }))); two.append(...more.map(o => this.row(o))); rows.append(two); m.classList.toggle('more', extra);
+    const rows = el('div', 'rows'), two = el('div', 'two'); L.forEach((o, i) => rows.append(this.row({ ...o, main: !i, face: i ? null : o.face }))); two.append(...more.map(o => this.row(o))); rows.append(two);
+    const share = el('claude-share', '', this.row({ text: 'Share', icon: 'share', fn() {} })); share.hidden = true; two.append(share);      // on claude.ai this shows itself and opens the site's own Share page. Anywhere else it stays hidden
+    m.classList.toggle('more', extra);
     m.append(el('div', 'brand', this.logo(), el('p', 'sub', this.TAG)), rows); (m.querySelectorAll('button')[focus] || m.querySelector('button')).focus({ preventScroll: true });
   },
 
@@ -104,7 +106,7 @@ const Menu = {
   /* ---- arrow keys and game controllers work every page: move to whatever is closest in that direction ---- */
   page() { return !$('over').hidden ? $('over') : !$('choice').hidden ? $('choice') : !$('maker').hidden ? $('maker') : !$('menu').hidden ? $('menu') : null; },
   go(dx, dy) {
-    const p = this.page(); if (!p) return false; const L = [...p.querySelectorAll('button:not(:disabled), input')], now = document.activeElement; if (!L.length) return true; const to = e => { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); return true; }; if (!L.includes(now)) return to(L[0]);
+    const p = this.page(); if (!p) return false; const L = [...p.querySelectorAll('button:not(:disabled), input')].filter(e => e.getClientRects().length), now = document.activeElement; if (!L.length) return true; const to = e => { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); return true; }; if (!L.includes(now)) return to(L[0]);
     const a = now.getBoundingClientRect(); let best = null, least = 1e9;
     for (const e of L) { if (e === now) continue; const b = e.getBoundingClientRect(), cx = (b.left + b.right - a.left - a.right) / 2, cy = (b.top + b.bottom - a.top - a.bottom) / 2, ahead = dx ? cx * dx : cy * dy, gap_ = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : dy > 0 ? b.top - a.bottom : a.top - b.bottom, aside = dx ? Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom) : Math.max(a.left, b.left) - Math.min(a.right, b.right); if (ahead < 5 || gap_ < -12) continue; const v = Math.max(0, gap_) + Math.max(0, aside) * 3 + Math.abs(dx ? cy : cx) * .3; if (v < least) { least = v; best = e; } }
     return best ? to(best) : dy ? to(dy > 0 ? L[0] : L[L.length - 1]) : true;
