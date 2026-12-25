@@ -31,9 +31,9 @@ const Needs = {
 
   start(o = {}) {
     Object.assign(this, { on: true, air: .3, hunger: .075, withMan: true, withDog: true, wet: 0, holding: 0, onDown: null, down: false }); const { man, dog, pack, ...rest } = o; Object.assign(this, rest);
-    if (man) this.man = { health: 100, warm: 90, food: 80, ...man }; if (dog) this.dog = { health: 100, warm: 90, food: 80, ...dog }; if (pack) Pack.set(pack); Hud.needs(true);
+    if (man) this.man = { health: 100, warm: 90, food: 80, ...man }; if (dog) this.dog = { health: 100, warm: 90, food: 80, ...dog }; if (pack) Pack.set(pack); if (this.withDog && Dog.b) Booth.dog(); if (Man.b) Booth.man(); Hud.needs(true);
   },
-  stop() { this.on = false; this.down = false; Hud.needs(false); Man.slow = 1; Dog.drag = 1; if (Man.b) Man.b.cold = 0; $('cold').style.opacity = 0; },
+  stop() { this.on = false; this.down = false; Hud.needs(false); Man.slow = 1; Dog.drag = 1; if (Man.b) Man.b.cold = 0; Hud.frost(0); },
 
   covered(x, z) { const C = Build.den; if (Math.abs(x - C.x) < C.w && Math.abs(z - C.z) < C.d) return true; for (const s of Wild.shelters) if (far(x, z, s.x, s.z) < 2.6) return true; return false; },
   /* How fast someone cools down at this spot. Below zero means they are warming up. */
@@ -49,7 +49,7 @@ const Needs = {
     };
     if (this.withMan && m.root.visible) { let c = this.chill(m.x, m.z); if (c > 0) c *= (1 + this.wet * 1.4) * (m.speed > 3 ? .8 : 1) * (Pack.coat ? .62 : 1); if (held) c = Math.min(c, 0) - 1.5; if (Pack.torch > 0 && c > 0) c *= .75; one(this.man, c, this.hunger); this.wet = Math.max(0, this.wet - dt * (c < 0 ? .05 : .003)); }
     if (this.withDog && d && d.root.visible) { let c = this.chill(d.x, d.z); if (c > 0) c *= .6 * (Pack.dogCoat ? .5 : 1) * (d.speed > 4 ? .8 : 1); if (held) c = Math.min(c, 0) - 1.5; one(this.dog, c, this.hunger); }
-    const M = this.man, D = this.dog, who = Game.as === 'dog' ? D : M; $('cold').style.opacity = ((1 - part(4, 30, who.warm)) * .95).toFixed(2);
+    const M = this.man, D = this.dog, who = Game.as === 'dog' ? D : M; Hud.frost(1 - part(4, 34, who.warm));
     m.cold = 1 - part(5, 38, M.warm); Man.slow = lerp(.66, 1, Math.min(part(2, 26, M.warm), part(4, 30, M.health))); Dog.drag = lerp(.62, 1, Math.min(part(2, 26, D.warm), part(4, 30, D.health)));
     this.show();
     if (!this.down && this.withMan && M.health <= 0) { this.down = true; if (this.onDown) this.onDown('man'); } if (this.withDog && D.health <= 0) { D.health = 1; if (this.onDown && !Dog.weak) this.onDown('dog'); } if (Dog.weak) D.health = Math.max(1, D.health);

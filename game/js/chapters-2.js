@@ -26,7 +26,7 @@ const DEER = [[11, 9], [-8, 4], [-28, -3], [-50, -9], [-78, -18], [-108, -20], [
 const PINE = { x: -150, z: -239.3 }, GULLY = { x: -91, z: -170.4 };
 
 CHAPTERS.push({
-  title: 'Left Behind', line: 'I was not there for this part.', about: 'Play as the dog, alone, on the wrong side of the river.', music: 'sad',
+  title: 'Left Behind', card: { season: 'firstSnow', hour: 'night', pos: [38, 4, 14], pos2: [35, 3.8, 14], at: [14, .6, -3], broken: true, storm: .15 }, line: 'I was not there for this part.', about: 'Play as the dog, alone, on the wrong side of the river.', music: 'sad',
   scenes: [
     { // ---- stay
       set(S) {
@@ -117,7 +117,7 @@ function* answer(d) { yield 1.1; const p = toward(Man.b, GULLY, Math.min(d, 40))
 function inGully(S) { Dog.put(GULLY.x, GULLY.z, 1.9); Dog.b.root.visible = true; Dog.paw = .12; Dog.b.tie(false); Dog.set('task', { pose: 'lie', ears: -.4 }); Dog.b.setPose('lie'); const h = S.by(Dog.b, .4, .1); S.hat = S.prop(Thing.hat(), h.x, h.z, .5); }
 
 CHAPTERS.push({
-  title: 'Find Him', line: 'The day before. A mile down the river.', about: 'Get warm, get moving, and follow his voice.', music: 'cold',
+  title: 'Find Him', card: { season: 'firstSnow', hour: 'gray', pos: [180, 1.3, -14], pos2: [183, 1.3, -14.5], at: [214, .8, -27] }, line: 'The day before. A mile down the river.', about: 'Get warm, get moving, and follow his voice.', music: 'cold',
   scenes: [
     { // ---- wet and cold
       set(S) {
@@ -207,7 +207,7 @@ const atDoor = () => ({ x: Build.den.door.x, z: Build.den.door.z }), RUNWAY = [[
 function* relight(S, small = 'Stand by the fireplace and press E') { if (S.oven.on && S.oven.fuel > 2) return; yield* S.camp(S.oven.on ? 'Put wood on the fire' : 'Light the fire', 'Get the fire going', small, { fire: true, or: () => S.oven.on && (S.oven.fuel > 2 || Pack.wood < 1) }); }
 
 CHAPTERS.push({
-  title: 'Hard Winter', line: 'An old cabin. Two of us, five good feet.', about: 'Fish, snares, wolves, and one very long storm.', music: 'open',
+  title: 'Hard Winter', card: { season: 'winter', hour: 'dusk', lit: true, pos: [29, 1.7, -187], pos2: [31, 1.7, -187.5], at: [40, 1.6, -205] }, line: 'An old cabin. Two of us, five good feet.', about: 'Fish, snares, wolves, and one very long storm.', music: 'open',
   scenes: [
     { // ---- fish and firewood
       set(S) { cabinDay(S, { day: 2, h: 7.7, paw: .15, fuel: 2.4, rest: true, man: { health: 52, warm: 70, food: 26 }, dog: { health: 40, warm: 78, food: 26 }, pack: { wood: 1, cord: 1 }, wild: { shut: 0 } }); },

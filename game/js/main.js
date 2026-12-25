@@ -5,7 +5,7 @@ const Game = {
   state: 'load', as: 'man', saved: null, steps: 0,
   dogInfo: { name: 'Scout', sex: 'boy', coat: 'blueMerle', eyes: 'odd', spot: [0, 0, 0] },
   run: null, best: 0, held: false,
-  options: { sound: .8, song: .7, look: 1, flip: false, detail: '', wolves: true },
+  options: { sound: .8, song: .7, look: 1, flip: false, detail: '', wolves: true, hints: '', learned: {} },
 
   /* ---- saving. Some places do not allow it, and then the game just forgets. ---- */
   load() {
@@ -20,7 +20,7 @@ const Game = {
     this.load(); this.view = view; const forced = this.options.detail; G.detail = DETAIL[forced] || DETAIL[matchMedia('(pointer: coarse)').matches ? 'low' : 'medium']; this.auto = !forced;
     const r = G.renderer = new THREE.WebGLRenderer({ canvas: view, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(56, 1, .1, 2600); this.size(); addEventListener('resize', () => this.size()); yield .1;
-    Lens.build(); Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('grown'); yield .86; Dog.make('pup'); yield .9; dressSheep('dark'); dressSheep('pale'); yield .94;
+    Lens.build(); Sky.build(G.scene); Sky.look('winter', 'storm'); yield .2; buildLand(G.scene); yield .35; buildPlants(G.scene); yield .5; buildGrass(G.scene, G.detail.grass); Build.make(G.scene); Spots.build(G.scene); this.ways(); yield .65; FX.build(G.scene); Man.dress('man'); yield .8; Dog.make('pup'); yield .84; Dog.make('grown'); yield .88; Hud.build(); Booth.dog(Dog.b, 'grown', 'happy'); yield .91; Booth.man(); yield .93; dressSheep('dark'); dressSheep('pale'); yield .97;
     Input.init(view); Input.pause = () => Menu.pause(); Cam.look = this.options.look; Cam.flip = this.options.flip; Sound.level = this.options.sound; Sound.song = this.options.song;
     addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
   },
@@ -37,20 +37,23 @@ const Game = {
   },
 
   /* ---- menus take the mouse away, playing gives it back ---- */
-  enter() { Input.clear(); Input.on = true; Input.lock(); $('pause').hidden = false; Menu.hide(); document.body.classList.add('playing'); }, free(on) { Input.clear(); Input.on = !on; if (on) Input.unlock(); else if (this.state === 'play') Input.lock(); },
+  enter() { Input.clear(); Input.on = true; Input.lock(); $('pause').hidden = false; Menu.hide(); document.body.classList.add('playing'); },
+  free(on) { Input.clear(); Input.on = !on; if (on) Input.unlock(); else if (this.state === 'play') Input.lock(); },
   finish() { Story.gen = null; this.saved = { ...this.saved, ch: 0, at: 0, best: CHAPTERS.length, done: true }; this.keep(); Menu.credits(); },
   title() { Story.clear(); this.held = false; document.body.classList.remove('playing'); this.state = 'title'; Input.on = false; Input.unlock(); $('pause').hidden = true; Hud.show(false); Hud.fade(0); Story.fadeNow = Story.fadeGoal = 0; Music.play('winter'); this.setTitle(); Menu.title(); },
-  /* The picture behind the title: the two of them walking through a storm, around and around. */
+  /* The picture behind the title: the two of them walking into the wind, with a low sun coming through the snow behind them.
+     They go around in a wide circle, and the sun moves along so it is always at their backs. */
   LOOP: { x: -15, z: 180, r: 26 },
+  LOW_SUN: { sun: [0, 13], sunColor: 0xffc88c, sunPower: 6.4, top: 0x6d7f8d, mid: 0xa3aaa8, low: 0xcfbd9e, glow: 0x553411, fog: .0095, hemiSky: 0xaebfd2, hemiGround: 0x84827e, hemi: 1.75, cloud: .95, cloudLit: 0xf8e6c8, cloudDark: 0xb7ac9e, mist: 0, bright: 1.04, falling: .8, punch: 1.12, depthy: .26, litTint: [.016, .006, -.012], rayTint: [1, .80, .52], glowPower: .5, glowFrom: .84, rays: .7 },
   setTitle() {
-    const L = this.LOOP; Sky.look('winter', 'storm', 0); Sky.storm = .62; if (Man.outfit !== 'man') Man.dress('man'); Man.setHat(true); Man.wear(true); if (!Dog.b || Dog.stage !== 'grown') Dog.make('grown'); Dog.madeFor = JSON.stringify(this.dogInfo); Dog.b.tie(true); Dog.paw = 1; Dog.set('task', {}); Man.b.root.visible = Dog.b.root.visible = true; Man.frozen = false; Man.b.cold = .35;
+    const L = this.LOOP; Sky.look('winter', 'golden', 0, this.LOW_SUN); Sky.storm = .3; if (Man.outfit !== 'man') Man.dress('man'); Man.setHat(true); Man.wear(true); if (!Dog.b || Dog.stage !== 'grown' || Dog.madeFor !== JSON.stringify(this.dogInfo)) Dog.make('grown'); Dog.madeFor = JSON.stringify(this.dogInfo); Booth.dog(Dog.b, 'grown', 'happy'); Dog.b.tie(true); Dog.paw = 1; Dog.set('task', {}); Man.b.root.visible = Dog.b.root.visible = true; Man.frozen = false; Man.b.cold = .35;
     Man.put(L.x + L.r, L.z, Math.PI); Dog.put(L.x + L.r + 1.15, L.z - .7, Math.PI); Man.pose('', 'shield'); Man.b.snap(); Man.b.tone_ = 1; this.titleT = 0; G.fresh = true;
   },
   titleStep(dt) {
-    this.titleT += dt; const L = this.LOOP, m = Man.b, d = Dog.b, wide = clamp(G.camera.aspect / 1.5), a = Math.atan2(m.x - L.x, m.z - L.z) + .13, r = L.r; Sky.storm = .62 + .16 * Math.sin(this.titleT * .23);
+    this.titleT += dt; const L = this.LOOP, m = Man.b, d = Dog.b, wide = clamp(G.camera.aspect / 1.5), a = Math.atan2(m.x - L.x, m.z - L.z) + .13, r = L.r; Sky.storm = .30 + .10 * Math.sin(this.titleT * .23);
     Man.walkTo(dt, L.x + Math.sin(a) * r, L.z + Math.cos(a) * r, 1.28, 0); Man.pose('', 'shield'); const b = Math.atan2(d.x - L.x, d.z - L.z) + .12, ahead = turnGap(Math.atan2(m.x - L.x, m.z - L.z), Math.atan2(d.x - L.x, d.z - L.z)) * r; Dog.go(dt, L.x + Math.sin(b) * (r + 1.15), L.z + Math.cos(b) * (r + 1.15), clamp(1.36 - (ahead - .75) * .7, .5, 2.6), 0); d.earsGoal = -.5; d.lookAt = null;
-    const s = Math.sin(m.yaw), c = Math.cos(m.yaw), f = lerp(4.6, 4.3, wide), o = lerp(.2, 1.7, wide), x = m.x + s * f - c * o, z = m.z + c * f + s * o, y = Math.max(groundY(x, z) + .3, m.y + .98 + .05 * Math.sin(this.titleT * .7)), C = G.camera; if (this.titleT <= dt * 2) C.position.set(x, y, z); else { C.position.x += (x - C.position.x) * ease(5, dt); C.position.z += (z - C.position.z) * ease(5, dt); C.position.y += (y - C.position.y) * ease(3, dt); }
-    const w = lerp(0, 1.75, wide); C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z);
+    const s = Math.sin(m.yaw), c = Math.cos(m.yaw), upright = G.camera.aspect < 1, f = upright ? 5.2 : lerp(4.6, 4.3, wide), o = lerp(.2, 1.7, wide), x = upright ? (m.x + d.x) / 2 + s * f : m.x + s * f - c * o, z = upright ? (m.z + d.z) / 2 + c * f : m.z + c * f + s * o, y = Math.max(groundY(x, z) + .3, m.y + .98 + .05 * Math.sin(this.titleT * .7)), C = G.camera; if (this.titleT <= dt * 2) C.position.set(x, y, z); else { C.position.x += (x - C.position.x) * ease(5, dt); C.position.z += (z - C.position.z) * ease(5, dt); C.position.y += (y - C.position.y) * ease(3, dt); }
+    const w = lerp(0, 1.75, wide); if (upright) C.lookAt((m.x + d.x) / 2, m.y + .96, (m.z + d.z) / 2); else C.lookAt(m.x - c * w - s * .3, m.y + lerp(1.75, .98, wide), m.z + s * w - c * .3); Cam.setFov(upright ? 50 : lerp(50, 40, wide)); C.updateMatrixWorld(); Cam.yaw = Math.atan2(m.x - x, m.z - z); Sky.now.sun = [Booth.sunFor(Cam.yaw, lerp(-.10, -.34, wide)), this.LOW_SUN.sun[1]]; Sky.apply(Sky.now);
   },
 
   /* What the player can do right now, for the list at the bottom right. */
@@ -111,13 +114,14 @@ const Game = {
 };
 
 (function start() {
-  const bar = document.querySelector('#load i'), boot = Game.boot($('view'));
+  const bar = document.querySelector('#load i'), box = $('load'), boot = Game.boot($('view')); let logo = null; Snowy.ready();
   const next = () => {
-    let r; try { r = boot.next(); } catch (e) { console.error(e); const s = document.querySelector('#load span'); s.textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; s.parentNode.style.padding = '30px'; return; }
-    if (!r.done) { bar.style.transform = `scaleX(${r.value})`; setTimeout(next, 0); return; }
-    Game.title(); Game.step(.016); Game.paint(.016); const l = $('load'); l.style.opacity = 0; setTimeout(() => { l.hidden = true; }, 700);
+    let r; try { r = boot.next(); } catch (e) { console.error(e); box.querySelector('p').textContent = 'This device or browser cannot draw 3D pictures, so the game cannot start here. Try another browser or a computer.'; box.querySelector('.way').hidden = true; return; }
+    if (!r.done) { bar.style.transform = `scaleX(${r.value})`; if (logo) logo.draw(r.value); setTimeout(next, 0); return; }
+    Game.title(); Game.step(.016); Game.paint(.016); box.style.opacity = 0; setTimeout(() => { box.hidden = true; }, 1000);
     if (!window.__still) { const loop = t => { Game.frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } window.__ready = true;
   };
   const saved = window.claude && window.claude.hot; if (saved && saved.snapshot) saved.snapshot(() => ({}));
-  setTimeout(next, 30);
+  // the letters come first, then the snow piles up on them while the valley is being built
+  const letters = () => { try { logo = Menu.logo(0); box.firstElementChild.firstElementChild.replaceWith(logo); } catch (_) {} setTimeout(next, 30); }; let gone = false; const once = () => { if (!gone) { gone = true; letters(); } }; try { document.fonts.load('800 100px "National Park"').then(once, once); } catch (_) { once(); } setTimeout(once, 2500);
 })();

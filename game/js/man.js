@@ -80,7 +80,7 @@ const Hide = { at(x, z) { for (const h of BUSHES) if (Math.abs(h.x - x) < 1.6 &&
 const Acts = {
   list: [], now: null, held: 0,
   /* o: label, at (something with x and z, or a function that gives one), r (how close), hold (seconds, or a function that gives them), who ('man', 'dog' or 'both'), fn, on (is it possible right now?),
-     rank (when several are close, the smallest number wins; story moments are 0) */
+     rank (when several are close, the smallest number wins; story moments are 0), place (where the words show up, if that is not "at"), up (how high above it) */
   add(o) { const a = { r: 1.9, hold: 0, who: 'man', rank: o.first ? 0 : 5, ...o }; a.off = () => { const i = this.list.indexOf(a); if (i >= 0) this.list.splice(i, 1); if (this.now === a) this.now = null; }; this.list.push(a); return a; },
   clear() { this.list = []; this.now = null; Hud.act(''); },
   update(dt, who, as, busy) {
@@ -94,6 +94,7 @@ const Acts = {
     const label = typeof best.label === 'function' ? best.label() : best.label, hold = typeof best.hold === 'function' ? best.hold() : best.hold;
     if (hold) { if (Input.is('use')) this.held += dt; else this.held = Math.max(0, this.held - dt * 2); if (best.during && Input.is('use')) best.during(dt); if (this.held >= hold) { this.held = 0; Input.release('use'); best.fn(); return; } }
     else if (Input.hit('use')) { Input.hits.delete('use'); best.fn(); return; }
-    Hud.act(label, hold ? this.held / hold : 0);
+    let p = best.place === undefined ? (typeof best.at === 'function' ? best.at() : best.at) : typeof best.place === 'function' ? best.place() : best.place; if (p === who) p = null; if (p) p = { x: p.x, z: p.z, y: (p.y === undefined ? groundY(p.x, p.z) : p.y) + (best.up !== undefined ? best.up : p.up !== undefined ? p.up : .8) };
+    Hud.act(label, hold ? this.held / hold : 0, p);
   },
 };

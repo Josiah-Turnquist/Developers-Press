@@ -21,11 +21,23 @@ const Story = {
   *play(first) {
     for (;;) {
       const C = CHAPTERS[this.ch], sc = C.scenes[this.at];
-      if (first) { this.save(); this.fadeNow = this.fadeGoal = 1; Hud.fade(1); Hud.show(false); Music.play(C.music || 'open'); Hud.card(C.title, C.line); yield 3.2; Hud.card(''); yield .7; }
+      if (first) { this.save(); Music.play(C.music || 'open'); yield* this.opening(C.title, C.line, C.card); }
       sc.set(this); this.save(); Hud.show(true); if (sc.music) Music.play(sc.music); this.until = null; yield .15; this.fadeTo(0, first ? 1.6 : 1); first = false;
       yield* this.rest(C); yield* this.out(1.6); this.ch++; this.at = 0; if (this.ch >= CHAPTERS.length) { Game.finish(); return; }
       this.clear(); first = true;
     }
+  },
+  /* A big title over an empty corner of the valley. Nobody is there yet. K: season, hour, where the camera is and where it drifts to
+     (heights are counted from the ground), and set, for anything else that should be in the picture. */
+  *opening(title, line, K) {
+    this.fadeNow = this.fadeGoal = 1; Hud.fade(1); Hud.show(false); $('pause').hidden = true; this.postcard(K); yield .1; this.fadeTo(0, 1.5); yield .45; Hud.card(title, line, true);
+    let t = 0; yield dt => (t += dt) > 5.2 || (t > .7 && (Input.hit('use') || Input.hit('jump') || Input.hit('mouse1'))); Hud.card(''); yield* this.out(.95); this.tidy(); $('pause').hidden = false;
+  },
+  /* K.at is what the picture is of. It stands to the right of the words, or in the middle on a narrow screen. */
+  postcard(K) {
+    const up = q => [q[0], groundY(q[0], q[2]) + q[1], q[2]], at = up(K.at), fov = K.fov || 42, side = Math.atan((lerp(.5, K.side || .63, part(.8, 1.5, G.camera.aspect)) * 2 - 1) * Math.tan(fov * Math.PI / 360) * G.camera.aspect), look = q => { const h = headingTo(q[0], q[2], at[0], at[2]) + side, d = far(q[0], q[2], at[0], at[2]); return [q[0] + Math.sin(h) * d, at[1] + (K.lift || 0), q[2] + Math.cos(h) * d]; }, a = up(K.pos), b = up(K.pos2 || K.pos);
+    Sky.look(K.season, K.hour, 0, K.sky || {}); Sky.storm = this.stormGoal = K.storm || 0; windowMat.emissiveIntensity = K.lit || Sky.now.stars > .15 ? 1.5 : .06; Man.b.root.visible = Dog.b.root.visible = false; Man.frozen = Dog.frozen = true; Build.burn(!!K.burnt); Build.span.set(!!K.broken); if (K.set) K.set(this);
+    Cam.shot({ secs: 9, sharp: true, bars: false, fov, pos: a, look: look(a), pos2: b, look2: look(b) }); G.fresh = true;
   },
   /* This scene and every scene after it, to the end of the chapter. */
   *rest(C) {

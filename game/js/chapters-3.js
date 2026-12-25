@@ -26,7 +26,7 @@ function brokenIce(S, x, z, r) {
 }
 
 CHAPTERS.push({
-  title: 'Take Them Back', line: 'That night. Three rifles up there, and none down here.', about: 'Steal the key, open the pen, and run for the river.', music: 'sneak',
+  title: 'Take Them Back', card: { season: 'winter', hour: 'night', pos: [202, 2.6, -239], pos2: [204, 2.4, -240], at: [217.5, .8, -252.5], set: S => S.fire(218, -251.6, { size: 1.2 }) }, line: 'That night. Three rifles up there, and none down here.', about: 'Steal the key, open the pen, and run for the river.', music: 'sneak',
   scenes: [
     { // ---- the key
       set(S) {
@@ -138,7 +138,7 @@ function yearsOn(S, o) {
 }
 
 CHAPTERS.push({
-  title: 'One Night', line: 'Ten years later. First snow.', about: 'An empty box, a cold night, and small tracks.', music: 'open',
+  title: 'One Night', card: { season: 'firstSnow', hour: 'dusk', lit: true, pos: [-13, 1.6, 239], pos2: [-10.5, 1.6, 239.5], at: [0, 2.4, 257] }, line: 'Ten years later. First snow.', about: 'An empty box, a cold night, and small tracks.', music: 'open',
   scenes: [
     { // ---- another box
       set(S) {

@@ -6,7 +6,7 @@ const S = {                                                             // setti
   uTop: { value: shown(0x4f86b8) }, uMid: { value: shown(0x8fb9d3) }, uLow: { value: shown(0xd7e3e0) },
   uDisc: { value: shown(0xfff3d0) }, uDiscOn: { value: 1 }, uStars: { value: 0 }, uMoon: { value: 0 }, uAurora: { value: 0 }, uWhite: { value: 0 },
   uCloud: { value: .4 }, uCloudLit: { value: shown(0xffffff) }, uCloudDark: { value: shown(0x9db2c0) },
-  uMtLight: { value: shown(0xffffff) }, uMtShade: { value: shown(0x7f93a8) }, uMtSnow: { value: .5 },
+  uMtLight: { value: shown(0xffffff) }, uMtShade: { value: shown(0x7f93a8) }, uMtSnow: { value: .5 }, uMtMist: { value: 0 },
 };
 
 /* Each hour also says how the finished picture is colored:
@@ -85,7 +85,7 @@ const Sky = {
       fog: false,
       uniforms: { ...S, uSunDir: U.uSunDir, uSunGlow: U.uSunGlow, uDogEyes: U.uDogEyes, uRockTile: { value: TILES.rock() } },
       vertexShader: 'attribute vec3 aInfo; varying vec3 vP, vN, vFrom, vInfo; void main(){ vP = position; vN = normal; vInfo = aInfo; vec4 w = modelMatrix*vec4(position,1.); vFrom = w.xyz-cameraPosition; gl_Position = projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `varying vec3 vP, vN, vFrom, vInfo; uniform sampler2D uRockTile; uniform vec3 uLow,uMid,uSunDir,uSunGlow,uMtLight,uMtShade; uniform float uMtSnow,uDogEyes,uWhite;
+      fragmentShader: `varying vec3 vP, vN, vFrom, vInfo; uniform sampler2D uRockTile; uniform vec3 uLow,uMid,uSunDir,uSunGlow,uMtLight,uMtShade; uniform float uMtSnow,uMtMist,uDogEyes,uWhite;
         ${GLSL_NOISE}${GLSL_DOG}${GLSL_SIDES}
         void main(){
           vec3 un = normalize(vN), n = un; vec2 a = layTile(uRockTile, vP*vec3(.0036,.0017,.0036)+vec3(0.,softNoise(vP.xz*.006)*.4,0.), n, .85), b = layTile(uRockTile, vP*vec3(.0131,.0074,.0131)+.3, n, .55);
@@ -94,8 +94,8 @@ const Sky = {
           float lit = smoothstep(-.12, .92, dot(mix(n, un, line*.45), uSunDir));
           vec3 rock = mix(vec3(.27,.28,.31), vec3(.47,.44,.41), a.y*.6+b.y*.5), c = mix(rock, vec3(.985,.99,1.), line);
           c *= mix(uMtShade*mix(.60,1.02,clamp(open,0.,1.)), uMtLight*1.04, lit*mix(.75,1.,clamp(open,0.,1.)));
-          vec3 hz = mix(uLow, uMid, .30) + uSunGlow*pow(max(dot(normalize(vFrom),uSunDir),0.),5.);
-          c = mix(c, hz, clamp(vInfo.y + (1.-high)*(1.-high)*.40, 0., 1.));
+          vec3 hz = mix(uLow, uMid, .34)*.965 + uSunGlow*.55*pow(max(dot(normalize(vFrom),uSunDir),0.),5.);
+          c = mix(c, hz, clamp(vInfo.y + (1.-high)*(1.-high)*.40 + uMtMist, 0., 1.));
           c = mix(c, uLow, uWhite); if (uDogEyes > 0.) c = mix(c, dogSight(c), uDogEyes);
           gl_FragColor = vec4(c + (hash1(gl_FragCoord.xy*.37)-.5)*.006, 1.);
         }`,
@@ -263,7 +263,7 @@ const Sky = {
     this.dome.position.copy(cam.position);
     const gust = this.now.wind + this.storm, o = this.offset;
     o.x += dt * (.5 + gust * 2.4 + this.storm * 3); o.z += dt * (.25 + gust * 1.1 + this.storm); o.y -= dt * (1.1 + this.storm * 1.5);
-    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white);
+    this.white += clamp(this.whiteGoal - this.white, -dt * .2, dt * .2); const F = this.flakes.material.uniforms, W = this.storm; F.uAmount.value = Build.den.inside ? 0 : Math.min(1, this.now.falling * .5 + W * .8); F.uBlow.value.set(.5 + gust * 2.4 + W * 3, -(1.1 + W * 1.5), .25 + gust * 1.1 + W, part(.2, .8, W)); const white = Build.den.inside ? 0 : this.white; S.uWhite.value = white; U.uHaze.value.copy(S.uLow.value).lerp(S.uMid.value, .42 * (1 - white)); G.scene.fog.density = lerp(this.now.fog + W * W * .012, .095, white); S.uMtMist.value = smooth(.0035, .0125, G.scene.fog.density);
     this.flakes.material.uniforms.uOffset.value.copy(o); this.leaves.material.uniforms.uOffset.value.set(o.x * .5, o.y * .7, o.z * .5);
     const pix = G.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
     this.flakes.material.uniforms.uPix.value = this.leaves.material.uniforms.uPix.value = pix;

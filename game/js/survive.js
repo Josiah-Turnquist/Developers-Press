@@ -4,6 +4,7 @@
 
 const Survive = {
   on: false, saves: 1, stats: null, menAt: 99, loot: [], camp: null, campT: 0, lastDay: 1, told: {}, moodT: 0,
+  CARD: { season: 'firstSnow', hour: 'morning', pos: [150, 3, -226], pos2: [147, 3, -225], at: [78, 0, -176], fov: 44 },      // the picture behind "Day 1"
   CRATES: [{ x: 207, z: -246 }, { x: 228, z: -250 }, { x: 226.6, z: -263.5 }],      // food in the men's camp
   /* What he thinks about it, on some mornings. */
   DIARY: {
@@ -24,7 +25,7 @@ const Survive = {
     const S = Story; S.clear(); S.kit = null; S.free = true; Game.state = 'play'; Game.enter(); Hud.fade(1); S.fadeNow = S.fadeGoal = 1; S.time = 0; S.until = null; S.gen = this.play(r);
   },
   *play(r) {
-    const S = Story; Hud.show(false); Music.play('open'); Hud.card(`Day ${r ? r.day : 1}`, r ? '' : 'One man, one dog, and winter on the way.'); yield 2.6; Hud.card(''); yield .7;
+    const S = Story; Music.play('open'); yield* S.opening(`Day ${r ? r.day : 1}`, r ? '' : 'One man, one dog, and winter on the way.', { ...this.CARD, season: this.season(r ? r.day : 1) });
     this.set(r); this.keep(); Hud.show(true); yield .15; S.fadeTo(0, 1.5); if (!r) yield* this.first(); for (;;) yield 600;
   },
 

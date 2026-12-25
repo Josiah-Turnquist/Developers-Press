@@ -18,7 +18,7 @@ function* rabbitHunt(S, or) {
 }
 
 CHAPTERS.push({
-  title: 'Pup', line: 'April. One man, one cabin, twelve sheep.', about: 'Somebody leaves a box on the porch.', music: 'open',
+  title: 'Pup', dress: 'grass', card: { season: 'spring', hour: 'morning', sky: { sun: [52, 24] }, pos: [-15.5, 1.6, 238], pos2: [-13, 1.6, 238.5], at: [0, 2.2, 257], set: () => { Build.gates.pen.set(false, true); Flock.make([[-3, 247, 7, 5]], {}); } }, line: 'April. One man, one cabin, twelve sheep.', about: 'Somebody leaves a box on the porch.', music: 'open',
   scenes: [
     { // ---- a box on the porch
       set(S) {
@@ -115,7 +115,7 @@ function* penThem(S, n, text, o = {}) {
 }
 
 CHAPTERS.push({
-  title: 'First Flock', line: 'October. Seven months old, and no brakes.', about: 'Learn to work together before the snow comes.', music: 'work',
+  title: 'First Flock', dress: 'leaves', card: { season: 'fall', hour: 'golden', pos: [-101, 3.4, 161], pos2: [-103.5, 3.3, 160], at: [-126, 3.2, 150], set: () => Flock.make([[-111, 158, 12, 5]], {}) }, line: 'October. Seven months old, and no brakes.', about: 'Learn to work together before the snow comes.', music: 'work',
   scenes: [
     { // ---- the sheep got out
       set(S) { S.scene({ season: 'fall', hour: 'morning', stage: 'teen', man: [13, 236, 2.3], dog: [11.8, 236.4, 2.3], cmds: ['call', 'stay', 'bring', 'go'] }); twelve(false); },
@@ -181,7 +181,7 @@ function houseFire(S) {
 function glowAtHome(S) { const s = FX.light({ x: 0, y: Build.homeY + 13, z: 255, power: 1, reach: 1, halo: 34, flicker: .25, color: 0xff6a22 }); S.props.push({ removeFromParent() { FX.drop(s); } }); return s; }
 
 CHAPTERS.push({
-  title: 'Run', line: 'The next November. First hard frost.', about: 'Men with rifles, and nowhere to go but north.', music: 'cold',
+  title: 'Run', card: { season: 'lateFall', hour: 'dusk', pos: [38, 4, 14], pos2: [35, 3.8, 14], at: [14, .6, -3] }, line: 'The next November. First hard frost.', about: 'Men with rifles, and nowhere to go but north.', music: 'cold',
   scenes: [
     { // ---- three men in the pen
       set(S) {
