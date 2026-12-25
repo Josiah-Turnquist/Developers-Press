@@ -25,7 +25,7 @@ const Game = {
     addEventListener('pointerdown', () => Sound.start(), true); addEventListener('keydown', () => Sound.start(), true); yield 1;
   },
   /* The narrow places a path can go through: the bridge, the fallen log, and the old cabin's door. */
-  ways() { const b = Build.span, d = Build.den; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => true, true); Paths.link(d.door.x, d.door.z + 2, d.door.x, d.door.z - 1.6); },
+  ways() { const b = Build.span, d = Build.den; Paths.link(b.x, b.zS + 2.5, b.x, b.zN - 2.5, () => !b.broken); Paths.link(-205, -22.5, -205, -50.5, () => Build.logWay.on, true); Paths.link(d.door.x, d.door.z + 2, d.door.x, d.door.z - 1.6); },
   size() { const w = innerWidth, h = innerHeight; G.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.detail.pixels)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); },
   /* Draw more or less, depending on how fast this machine is. */
   setDetail(name) { if (G.detail.name === name) return; G.detail = DETAIL[name]; this.size(); buildGrass(G.scene, G.detail.grass); const s = Sky.sun.shadow; s.mapSize.set(G.detail.shadow, G.detail.shadow); if (s.map) { s.map.dispose(); s.map = null; } s.camera.left = s.camera.bottom = -G.detail.shadowSpan; s.camera.right = s.camera.top = G.detail.shadowSpan; s.camera.updateProjectionMatrix(); for (const b of [Dog.b, Little.b]) if (b) { b.fur.geometry.instanceCount = G.detail.fur; b.tone.uShells.value = G.detail.fur; } },
@@ -84,6 +84,7 @@ const Game = {
       if (this.as === 'man') { if (Man.b.root.visible) { Man.control(dt); this.orders(dt); } if (Dog.mode !== 'carried' && Dog.b.root.visible) Dog.think(dt); } else { Dog.control(dt); if (Man.auto) Man.auto(dt); else Man.steer(dt, 0, 0); }
       Acts.update(dt, Story.who, this.as, Man.busy > 0 || Man.frozen && this.as === 'man' || Dog.frozen && this.as === 'dog');
     } else if (this.state === 'title') this.titleStep(dt);
+    if (Dog.mode === 'lap') { const m = Man.b, d = Dog.b, o = Dog.spot || {}, q = Story.by(m, o.ahead === undefined ? .3 : o.ahead, o.left || 0); d.x = q.x; d.z = q.z; d.y = m.y + (o.up === undefined ? .3 : o.up); d.yaw = m.yaw + (o.turn === undefined ? 1.4 : o.turn); d.speed = 0; if (d.posed !== (o.pose || 'sleep')) d.strike(o.pose || 'sleep'); }
     if (Dog.mode === 'carried') { const m = Man.b, d = Dog.b, s = Math.sin(m.yaw), c = Math.cos(m.yaw), pup = Dog.pup; d.x = m.x + s * (pup ? .3 : .44); d.z = m.z + c * (pup ? .3 : .44); d.y = m.y + (pup ? 1.02 : .72); d.yaw = m.yaw + Math.PI / 2; d.dangle = 1; d.speed = 0; d.strike(''); d.lookAt = pup ? null : Dog.headOf(m); }
     Man.update(dt); Dog.update(dt); Little.update(dt); Flock.update(dt); Thieves.update(dt); Build.update(dt); if (this.state === 'play') { Clock.update(dt); Needs.update(dt); } Wild.update(dt);
     if (this.state === 'play') { Build.peekInside(this.as === 'dog' ? Dog.b : Man.b, G.camera.position); Cam.update(dt, Story.who, this.as === 'dog' ? (Dog.pup ? 'pup' : 'dog') : Man.low ? 'low' : 'man'); } else Build.peekInside({ x: 0, z: 0 }, G.camera.position);

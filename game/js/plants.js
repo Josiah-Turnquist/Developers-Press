@@ -236,7 +236,7 @@ function sowGrass(scene, count, flower) {
     uniforms: { uSpan: { value: G.detail.grassSpan }, uAt: G.grassAt },
     vHead: `${GLSL_GROUND}
       attribute vec2 aOff; attribute vec4 aRnd; attribute float aTip;
-      uniform highp sampler2D uHeights; uniform float uSpan, uFlowers, uGrassTall, uSnow; uniform vec2 uAt; uniform vec3 uPush[3];
+      uniform highp sampler2D uHeights; uniform float uSpan, uFlowers, uGrassTall, uSnow; uniform vec2 uAt; uniform vec3 uPush[3]; uniform vec3 uTrim;
       varying vec3 vBlade; varying float vTip;
       float hAt(ivec2 c){ return texelFetch(uHeights, clamp(c, ivec2(0), ivec2(${ROW - 1})), 0).r; }
       float landAt(vec2 p){ vec2 g=(p+${HALF.toFixed(1)})/${CELL.toFixed(1)}; ivec2 c=ivec2(floor(g)); vec2 f=fract(g);
@@ -250,6 +250,7 @@ function sowGrass(scene, count, flower) {
       float patchy = .45 + .9*softNoise(w*.16+3.) ;
       float tall = gy*edge*patchy*(.5+.7*aRnd.y)*uGrassTall*(.75+.6*m.b)*smoothstep(.04,.18,m.b)*step(fract(aRnd.z*7.3), 1.-.78*smoothstep(.3,.9,uSnow));
       ${flower ? 'tall = gy*edge*(.55+.5*aRnd.y)*step(.5,uFlowers)*step(.47, m.b + (softNoise(w*.11)-.5)*.35)*step(gy*1.02, 1.03)*step(.8,gy);' : 'tall *= step(aRnd.z, .25+gy);'}
+      tall *= mix(.16, 1., smoothstep(uTrim.z*.8, uTrim.z, length(w - uTrim.xy)));   // short grass in front of a close shot
       float a = aRnd.x*6.283; mat2 rot = mat2(cos(a),sin(a),-sin(a),cos(a));
       transformed.xz = rot*transformed.xz*(.7+.6*aRnd.w);
       transformed.y *= tall*.62;

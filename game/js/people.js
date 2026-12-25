@@ -125,7 +125,7 @@ class Person {
     this.root = new THREE.Group(); this.tip = new THREE.Group(); this.root.add(this.tip);
     const c = skinnedCopy(dress(outfit), plainMat({ round: 1, snow: .45 }), MAN_BONES);
     this.skin = c.mesh; this.bone = c.by; this.rest = c.rest; this.tip.add(this.skin);
-    const onHead = (geo, name) => { const m = new THREE.Mesh(geo, plainMat({ twoSided: 1, snow: .5 })), r = this.rest[name]; m.position.set(-r.x, -r.y, -r.z); m.castShadow = true; this.bone[name].add(m); return m; };
+    const onHead = (geo, name) => { const m = new THREE.Mesh(geo, plainMat({ twoSided: 1, snow: .16 })), r = this.rest[name]; m.position.set(-r.x, -r.y, -r.z); m.castShadow = true; this.bone[name].add(m); return m; };
     this.hat = onHead(shapeOnce('hat' + outfit, () => (this.outfit.cap ? capShape(this.outfit.cap, this.outfit.capRim) : hatShape(this.outfit.hat, this.outfit.band))), 'head');
     if (this.outfit.pack) { this.pack = onHead(shapeOnce('pack', packShape), 'chest'); this.packAxe = onHead(shapeOnce('packaxe', packAxeShape), 'chest'); }
     for (const s of [1, -1]) { const e = new THREE.Mesh(shapeOnce('ball', () => new THREE.SphereGeometry(1, 18, 14)), paint(new THREE.MeshPhongMaterial({ color: 0x16110d, shininess: 90, specular: 0x666666 }), { key: 'nose' })); e.scale.set(.0105, .0125, .008); e.position.set(s * .034, 1.655 - 1.585, .1 - .005); this.bone.head.add(e); }

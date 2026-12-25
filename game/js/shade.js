@@ -13,7 +13,7 @@ const U = {
   uWind: { value: .5 },
   uGrassA: { value: linear(0x7fa04a) }, uGrassB: { value: linear(0x5f8a3c) }, uDirt: { value: linear(0x8a6b4a) },
   uForest: { value: linear(0x5a5232) }, uRock: { value: linear(0x7d776e) }, uSnowTint: { value: linear(0xeaf1fa) },
-  uLeaf: { value: linear(0x8fae45) }, uBush: { value: linear(0x7d8f74) }, uFlowers: { value: 1 }, uGrassTall: { value: 1 },
+  uLeaf: { value: linear(0x8fae45) }, uBush: { value: linear(0x7d8f74) }, uFlowers: { value: 1 }, uGrassTall: { value: 1 }, uTrim: { value: new V3(0, 0, .8) },
   uIce: { value: 0 }, uWaterDeep: { value: linear(0x1f4a4f) }, uWaterSky: { value: shown(0xa9c7d6) },
   uHeights: { value: null }, uMask: { value: null },
   uPush: { value: [new V3(0, -99, 0), new V3(0, -99, 0), new V3(0, -99, 0)] },
@@ -30,7 +30,7 @@ vec3 dogSight(vec3 c){
   float l = dot(c, vec3(.32,.52,.16));
   float rg = c.r*.42 + c.g*.58;
   vec3 d = vec3(rg*1.03, rg*.97, mix(l, c.b, .9));
-  return mix(vec3(l), d, .86);
+  return mix(mix(vec3(l), d, .86), c, .24)*1.04;
 }`;
 
 THREE.ShaderChunk.fog_pars_vertex = `

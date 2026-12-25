@@ -46,7 +46,7 @@ const Spots = {
 /* ---- rabbits ---- */
 const rabbitShape = () => shapeOnce('rabbit', () => { const k = new Kit(5), c = 0x8d7a66; k.lump(.095, c, 0, .1, -.03, { flat: .92, rough: .06, detail: 1 }); k.lump(.075, c, 0, .115, .05, { rough: .06 }); k.lump(.05, 0x9a8672, 0, .165, .125, { rough: .05 }); k.lump(.03, 0xf0ece4, 0, .12, -.13, { rough: .1, detail: 0 }); for (const s of [-1, 1]) { k.pole([s * .016, .195, .115], [s * .03, .3, .07], .014, .009, 0x7a6856, 5); k.lump(.028, c, s * .05, .035, -.05, { flat: .6, detail: 0 }); k.lump(.018, c, s * .035, .025, .1, { flat: .7, detail: 0 }); k.lump(.008, 0x14100c, s * .038, .178, .14, { detail: 0, rough: 0 }); } return k.shape(); });
 class Rabbit {
-  constructor(x, z, hole) { this.x = x; this.z = z; this.hole = hole || { x: x + rand(-22, 22), z: z + rand(-22, 22) }; this.y = groundY(x, z); this.yaw = rand(TAU); this.hop = 0; this.run = false; this.t = rand(3); this.fast = 8.7; this.mesh = new THREE.Mesh(rabbitShape(), plainMat({})); this.mesh.castShadow = true; G.scene.add(this.mesh); this.weave = rand(TAU); }
+  constructor(x, z, hole) { this.x = x; this.z = z; this.hole = hole || { x: x + rand(-22, 22), z: z + rand(-22, 22) }; this.y = groundY(x, z); this.yaw = rand(TAU); this.hop = 0; this.run = false; this.t = rand(3); this.fast = 8.7; this.quick = Wild.quick || 1; this.mesh = new THREE.Mesh(rabbitShape(), plainMat({})); this.mesh.castShadow = true; G.scene.add(this.mesh); this.weave = rand(TAU); }
   update(dt) {
     const D = Dog.b, M = Man.b; let fx = 0, fz = 0, push = 0; this.t -= dt;
     if (D && D.root.visible) { const d = gap(this, D), r = Dog.low || Dog.sniffing ? 3.6 : D.speed > 5 ? 11 : 7; if (d < r) { const k = 1 - d / r; fx += (this.x - D.x) / d * k * 1.4; fz += (this.z - D.z) / d * k * 1.4; push = Math.max(push, k + .2); } }
@@ -55,7 +55,7 @@ class Rabbit {
     if (this.run) {
       this.calm = push ? 0 : this.calm + dt; if (this.calm > 2.4) this.run = false; this.fast = Math.max(6.3, this.fast - dt * .42); this.weave += dt * 5.5;
       const hd = far(this.x, this.z, this.hole.x, this.hole.z), hx = (this.hole.x - this.x) / (hd || 1), hz = (this.hole.z - this.z) / (hd || 1); let gx = fx * 1.5 + hx * .55, gz = fz * 1.5 + hz * .55; const a = Math.atan2(gx, gz) + Math.sin(this.weave) * .62; this.yaw += clamp(turnGap(this.yaw, a) * 9, -8, 8) * dt;
-      walkTo(this, this.x + Math.sin(this.yaw) * this.fast * dt, this.z + Math.cos(this.yaw) * this.fast * dt, .1, { climb: .9, wade: .1, small: true }); this.hop = (this.hop + dt * 3.6) % 1; if (hd < 1.1) { this.gone = true; FX.dust(this.x, this.y, this.z, 4); }
+      const v = this.fast * this.quick * dt; walkTo(this, this.x + Math.sin(this.yaw) * v, this.z + Math.cos(this.yaw) * v, .1, { climb: .9, wade: .1, small: true }); this.hop = (this.hop + dt * 3.6) % 1; if (hd < 1.1) { this.gone = true; FX.dust(this.x, this.y, this.z, 4); }
     } else if (this.t < 0 || this.hop > 0) { if (this.t < 0) { this.t = rand(1.4, 4.5); this.yaw += rand(-1, 1); this.hop = .01; } this.hop += dt * 3; const v = 1.5 * dt; walkTo(this, this.x + Math.sin(this.yaw) * v, this.z + Math.cos(this.yaw) * v, .1, { small: true }); if (this.hop >= 1) this.hop = 0; }
     this.y = lerp(this.y, groundY(this.x, this.z), ease(18, dt)); this.mesh.position.set(this.x, this.y + Math.sin(this.hop * Math.PI) * (this.run ? .24 : .09), this.z); this.mesh.rotation.set(this.hop ? -Math.cos(this.hop * Math.PI) * (this.run ? .5 : .25) : 0, this.yaw, 0, 'YXZ');
   }
@@ -71,19 +71,19 @@ class Wolf {
   }
   go(dt, x, z, v) { const b = this.b, tn = turnGap(b.yaw, headingTo(b.x, b.z, x, z) + (this.dodge > 0 ? this.way * 1.1 : 0)); this.dodge = Math.max(0, (this.dodge || 0) - dt); const r = clamp(tn * 6, -5, 5); b.yaw += r * dt; b.turning = r * .4; b.speed += (v * clamp(Math.cos(tn) * 1.15, .15, 1) - b.speed) * ease(5, dt); const ox = b.x, oz = b.z; walkTo(b, b.x + Math.sin(b.yaw) * b.speed * dt, b.z + Math.cos(b.yaw) * b.speed * dt, .28, { climb: .9, wade: .3, small: true }); if (far(ox, oz, b.x, b.z) < b.speed * dt * .3) this.dodge = .7; }
   update(dt, W) {
-    const b = this.b, m = Man.b, d = gap(b, m), fire = FX.heatAt(m.x, m.z) > .08 || Wild.nearFire(m, 11), brave = !fire && Pack.torch <= 0 && !Needs.covered(m.x, m.z); this.t -= dt;
+    const b = this.b, m = this.prey || Man.b, d = gap(b, m), fire = FX.heatAt(m.x, m.z) > .08 || Wild.nearFire(m, 11), brave = !fire && Pack.torch <= 0 && !Needs.covered(m.x, m.z); this.t -= dt;
     if (this.state === 'leave') { const a = headingTo(m.x, m.z, b.x, b.z); this.go(dt, b.x + Math.sin(a) * 20, b.z + Math.cos(a) * 20, 6.5); if (d > 62) this.gone = true; }
     else if (this.state === 'back') { const a = headingTo(m.x, m.z, b.x, b.z); this.go(dt, b.x + Math.sin(a) * 9, b.z + Math.cos(a) * 9, 6.8); if (this.t < 0) { this.state = 'circle'; this.t = rand(4, 8); } }
     else if (this.state === 'lunge') { this.go(dt, m.x, m.z, 7.6); b.strike(''); if (d < 1.25) { Needs.hurt(11); Man.hurt = 1; Cam.kick = 1; Man.b.flinch = 1; Sound.growl(b.x, b.z, 1.2, .5); Sound.thud(m.x, m.z); this.state = 'back'; this.t = 3.4; W.bites++; } else if (this.t < 0 || !brave) { this.state = 'back'; this.t = 2; } }
-    else { const a = headingTo(m.x, m.z, b.x, b.z) + this.way * .5, r = (fire ? 17 : 12.5) + this.n; this.go(dt, m.x + Math.sin(a) * r, m.z + Math.cos(a) * r, d > r + 9 ? 6.4 : 2.7); b.strike(d < 15 && b.speed < 3 ? 'stalk' : ''); if (this.t < 0) { this.t = rand(4, 8); if (Math.random() < .3) this.way = -this.way; if (Math.random() < .5) Sound.growl(b.x, b.z, .7); if (brave && d < 20 && W.turn <= 0) { this.state = 'lunge'; this.t = 4; W.turn = 3.2; Sound.growl(b.x, b.z, 1.3, .8); } } }
+    else { const a = headingTo(m.x, m.z, b.x, b.z) + this.way * .5, r = this.prey ? 6.5 : (fire ? 17 : 12.5) + this.n; this.go(dt, m.x + Math.sin(a) * r, m.z + Math.cos(a) * r, d > r + 9 ? 6.4 : 2.7); b.strike(d < 15 && b.speed < 3 ? 'stalk' : ''); if (this.t < 0) { this.t = rand(4, 8); if (Math.random() < .3) this.way = -this.way; if (Math.random() < .5) Sound.growl(b.x, b.z, .7); if (brave && !this.prey && d < 20 && W.turn <= 0) { this.state = 'lunge'; this.t = 4; W.turn = 3.2; Sound.growl(b.x, b.z, 1.3, .8); } } }
     b.lookAt = this.state === 'leave' ? null : Dog.headOf(m); const g = groundY(b.x, b.z); b.y += (g - b.y) * ease(15, dt); b.update(dt);
   }
-  scare() { if (this.state !== 'leave') { this.state = 'back'; this.t = rand(2.6, 4.2); } }
+  scare() { if (this.prey && this.state === 'back') return; if (this.nerve !== undefined && --this.nerve <= 0) this.state = 'leave'; if (this.state !== 'leave') { this.state = 'back'; this.t = rand(2.6, 4.2); } }
 }
 const Wolves = {
   all: [], turn: 0, bites: 0, calm: 0, on: false,
   come(n = 3) { if (this.all.length || !Game.options.wolves) return false; const a0 = rand(TAU), m = Man.b; for (let i = 0; i < n; i++) { const a = a0 + i * .5, r = 34 + i * 3; this.all.push(new Wolf(m.x + Math.sin(a) * r, m.z + Math.cos(a) * r, i)); } this.turn = 7; this.bites = this.calm = 0; this.on = true; const f = this.all[0].b; Sound.howl(f.x, f.z, 1.15); Hud.hear(f.x, f.z); return true; },
-  hear(x, z) { for (const w of this.all) if (gap(w.b, { x, z }) < 13 && Math.random() < .65) w.scare(); },
+  hear(x, z) { for (const w of this.all) if (gap(w.b, { x, z }) < 13 && (w.prey || Math.random() < .65)) w.scare(); },
   leave() { for (const w of this.all) w.state = 'leave'; },
   clear() { for (const w of this.all) w.b.drop(); this.all = []; this.on = false; },
   update(dt) {
@@ -97,7 +97,7 @@ const Wild = {
   on: false, fires: [], shelters: [], snares: [], rabbits: [], holes: [], fishing: null, home: null, rabbitT: 0, growl: 0, scentT: 0, men: false, note: null, onQuiet: null, onNight: null, chop: 0, slept: 0,
 
   start(o = {}) {
-    this.stop(); Object.assign(this, { on: true, rabbitsMax: 4, fish: true, sleepy: true, dig: true, onQuiet: null, onWake: null, onBlack: null, home: null, wolfHour: undefined, storms: null, hunted: 0, caught: 0, slept: 0, ...o }); Spots.on = true; Spots.day = Clock.on ? Clock.day : 1; Spots.tick = 0;
+    this.stop(); Object.assign(this, { on: true, rabbitsMax: 4, fish: true, sleepy: true, dig: true, onQuiet: null, onWake: null, onBlack: null, home: null, quick: 1, wolfHour: undefined, storms: null, noDays: false, hunted: 0, caught: 0, slept: 0, ...o }); Spots.on = true; Spots.day = Clock.on ? Clock.day : 1; Spots.tick = 0;
     if (o.regrow) { for (const s of Spots.list) s.back = 0; Spots.list = Spots.list.filter(s => !s.extra); } const me = () => Man.b, free = () => !this.busy && Man.carrying !== 'dog';
     Acts.add({ who: 'man', r: 99, rank: 2, at: me, on: () => !!Spots.near && !this.fishing && free(), label: () => Spots.LABEL[Spots.near.type], hold: () => (Spots.near.type === 'log' ? 1.75 : 0), during: dt => { if (Spots.near.type === 'log') this.swing(dt, Spots.near); }, fn: () => Spots.take(Spots.near) });
     Acts.add({ who: 'dog', r: 99, rank: 2, at: () => Dog.b, on: () => !!Spots.near && Spots.near.type === 'cache', label: 'Hold to dig', hold: 1.3, during: dt => { Dog.b.dig = 1; Dog.digT = .1; if (Math.random() < dt * 9) FX.dust(Spots.near.x, groundY(Spots.near.x, Spots.near.z), Spots.near.z, 2); }, fn: () => { Dog.b.dig = 0; Spots.take(Spots.near); } });
@@ -151,14 +151,14 @@ const Wild = {
   canSleep() { return this.sleepy && !Dog.weak && (Clock.h > 16.8 || Clock.h < 5) && (this.hearth(4.5) || Needs.covered(Man.x, Man.z)) && !Wolves.on && !this.menNear(70); },
   /* How many hours until morning, and how much more wood this fire needs to get there. */
   untilMorning() { return Clock.h > 12 ? 30.3 - Clock.h : 6.3 - Clock.h; }, burn(f) { return (1 + Sky.storm * .5) * (Build.den.inside ? .72 : 1); },
-  nightWood(f) { return Math.max(0, Math.ceil((this.untilMorning() * this.burn(f) - Math.max(0, f.fuel)) / 1.7)); },
+  nightWood(f) { const have = Math.max(0, f.fuel); return Math.max(0, Math.ceil((Math.min(13.2, this.untilMorning() * this.burn(f)) - have) / 1.7)); },
   *sleep() {
     const m = Man.b, d = Dog.b, f = this.hearth(4.5), S_ = Story; this.busy = true; this.home = { x: m.x, z: m.z }; Man.frozen = Dog.frozen = true; Man.stop(); if (f) Man.b.yaw = headingTo(m.x, m.z, f.x, f.z) + Math.PI / 2; m.lieGoal = 1; const s = S_.by(m, -.2, .85); if (Needs.withDog && d.root.visible) Dog.task({ x: s.x, z: s.z, pose: 'sleep', stop: .5 }); yield 1.8; yield* S_.out(1.5);
     const inside = Build.den.inside, until = this.untilMorning(), burn = this.burn(f), last = f && f.on ? f.fuel / burn : 0, early = last < until - 1.6 && !inside && !(Needs.covered(m.x, m.z) && last > until * .45), hours = early ? Math.min(until, Math.max(1.5, last)) : until, M = Needs.man, D = Needs.dog;
     if (f) { f.fuel = Math.max(0, f.fuel - hours * burn); if (f.fuel <= 0) { f.on = false; f.level = 0; } } Clock.h += hours; if (Clock.h >= 24) { Clock.h -= 24; Clock.day++; } Clock.look = ''; Spots.day = Clock.day; Spots.tick = 0; this.slept++;
     const cold = clamp((until - last) / until); M.warm = early ? 38 : lerp(94, inside ? 52 : 34, cold); D.warm = early ? 55 : lerp(96, inside ? 66 : 50, cold); const eat = hours * 1.7; M.food = Math.max(0, M.food - eat); D.food = Math.max(0, D.food - eat); if (M.food > 8) M.health = Math.min(100, M.health + hours * 3.4); if (D.food > 8) D.health = Math.min(100, D.health + hours * 3.4); Needs.wet = 0;
     for (const s of this.snares) if (!s.full && Math.random() < .6) { s.full = true; s.hare.visible = true; } Clock.show(0); G.fresh = true; m.lie = m.lieGoal = 0; Man.frozen = Dog.frozen = false; Dog.set('follow'); d.setPose(''); this.busy = false; this.wokeEarly = early; Cam.behind(m, 0);
-    if (!early) { Hud.card(`Day ${Clock.day}`, ''); yield 1.5; Hud.card(''); } yield* S_.in(1.4); if (this.onWake) this.onWake(early); else if (early) { S_.note('The fire is out.'); if (!inside && Clock.dark) Wolves.come(3); }
+    if (!early) { Hud.card(this.noDays ? 'Morning' : `Day ${Clock.day}`, ''); yield 1.5; Hud.card(''); } yield* S_.in(1.4); if (this.onWake) this.onWake(early); else if (early) { S_.note('The fire is out.'); if (!inside && Clock.dark) Wolves.come(3); }
   },
 
   /* ---- men on your trail ---- */
@@ -180,10 +180,10 @@ const Wild = {
     if (Dog.weak) { const D = Dog.b, cosy = FX.heatAt(D.x, D.z) > .12 || Needs.covered(D.x, D.z) || (G.time - Needs.holding < .3); if (cosy) { Needs.dog.health += dt * 1.9; if (Needs.dog.health > 34 && Man.carrying !== 'dog') { Dog.weak = false; Dog.set('follow'); Dog.happy = 1; Dog.trust = Math.min(100, Dog.trust + 6); Hud.pop('{n} is back on {his} feet'); Sound.good(); } } } if (G.time - (this.swung || -9) > .3 && Man.toolName === 'axe' && !this.keepAxe) Man.tool('');
     if (Pack.torch > 0) { Pack.torch -= dt; const h = Man.b.bone.handL; if (this.flame) { this.flame.getWorldPosition(tmpV); this.flameSrc.x = tmpV.x; this.flameSrc.y = tmpV.y + .42; this.flameSrc.z = tmpV.z; if (Math.random() < dt * 30) FX.puff(true, tmpV.x, tmpV.y + .4, tmpV.z, { size: rand(.12, .22), grow: -.2, life: rand(.25, .5), v: [rand(-.1, .1), rand(.6, 1.2), rand(-.1, .1)], color: 0xff9a35, color2: 0xb03008, alpha: .6 }); } if (Pack.torch <= 0) { this.torchOff(); Hud.pop('The torch burned out'); } }
     if (!this.on) return;
-    for (const f of this.fires) if (f.on && !f.free) { f.fuel -= dt * Clock.RATE * (1 + Sky.storm * .5) * (f.den ? .72 : 1); f.src.power = 46 * lerp(.4, 1, part(0, 2, f.fuel)); if (f.fuel <= 0) { f.on = false; if (far(f.x, f.z, who.x, who.z) < 25) Hud.pop('The fire went out'); } }
+    for (const f of this.fires) if (f.on && !f.free) { f.fuel -= dt * Clock.RATE * (1 + Sky.storm * .5) * (f.den ? .72 : 1); f.src.power = f.bright * lerp(.4, 1, part(0, 2, f.fuel)); if (f.fuel <= 0) { f.on = false; if (far(f.x, f.z, who.x, who.z) < 25) Hud.pop('The fire went out'); } }
     this.fishStep(dt); this.holesShown(iceOn);
     // rabbits come and go
-    this.rabbitT -= dt; if (this.rabbitT < 0) { this.rabbitT = rand(2, 5); if (this.rabbits.length < this.rabbitsMax && Sky.storm < .5) for (let i = 0; i < 12; i++) { const a = rand(TAU), r = rand(26, 62), x = who.x + Math.sin(a) * r, z = who.z + Math.cos(a) * r; if (riverGap(x, z) < 6 || waterY(x, z) > landY(x, z) || Math.abs(landY(x + 2, z) - landY(x - 2, z)) > 2 || floorAt(x, z)) continue; const front = Math.abs(turnGap(Cam.yaw, headingTo(who.x, who.z, x, z))) < .7; if (front && r < 46) continue; this.rabbits.push(new Rabbit(x, z)); break; } }
+    this.rabbitT -= dt; if (this.rabbitT < 0) { this.rabbitT = rand(2, 5); if (this.rabbits.length < this.rabbitsMax && Sky.storm < .5) for (let i = 0; i < 12; i++) { const a = rand(TAU), r = rand(26, 62), x = who.x + Math.sin(a) * r, z = who.z + Math.cos(a) * r; if (riverGap(x, z) < 6 || (!iceOn && (z - riverZ(x)) * (who.z - riverZ(who.x)) < 0) || waterY(x, z) > landY(x, z) || Math.abs(landY(x + 2, z) - landY(x - 2, z)) > 2 || floorAt(x, z)) continue; const front = Math.abs(turnGap(Cam.yaw, headingTo(who.x, who.z, x, z))) < .7; if (front && r < 46) continue; this.rabbits.push(new Rabbit(x, z)); break; } }
     for (const r of this.rabbits) { r.update(dt); if (gap(r, who) > 105) r.gone = true; if (r.gone) r.drop(); } this.rabbits = this.rabbits.filter(r => !r.gone);
     Wolves.update(dt);
     // the dog hears trouble before you do

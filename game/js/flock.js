@@ -61,17 +61,24 @@ const Flock = {
   },
   /* Frightened sheep look for the open gate, or for the trail they already know. */
   pull(s) {
+    const way = this.around(s); if (way) { const dx = way.x - s.x, dz = way.z - s.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, w: 2.4 }; }
     if (this.gate && this.gate.goal > .5 && this.pen && !s.penned && !this.letOut) { const P = this.pen, west = far(s.x, s.z, this.gate.x, this.gate.z); if (west < 19 && s.x < P.x0 + 1.5) { const ix = P.x0 + 4, iz = this.gate.z, dx = (s.x > P.x0 - 3 ? ix : P.x0 - 1.5) - s.x, dz = iz - s.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, w: lerp(.5, 2.1, 1 - west / 19) }; } }
     if (this.letOut && this.gate && this.pen && Build.inside(s, this.pen, -.2)) { const dx = this.gate.x - s.x, dz = (Math.abs(s.x - this.gate.x) < 1.4 ? this.pen.z1 + 4 : this.pen.z1 - 1.2) - s.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, w: 2.6 }; }
     if (this.road) { const R = this.road; let k = 0, best = 1e9; for (let i = 0; i < R.length; i++) { const d = far(R[i][0], R[i][1], s.x, s.z); if (d < best) { best = d; k = i; } } const q = R[Math.min(R.length - 1, k + 3)], dx = q[0] - s.x, dz = q[1] - s.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, w: 1.9 * this.roadPull }; }
     return null;
   },
 
+  /* Next to the pen but on the wrong side of its fence: the corner to go around first. */
+  around(p) {
+    const g = this.gate, P = this.pen; if (!g || g.goal < .5 || !P || p.penned || this.letOut) return null; const out = P.x0 - p.x, side = p.z < g.z ? -1 : 1, off = Math.abs(p.z - g.z);
+    if (out > 12 || p.x > P.x1 + 14 || off > 26 || off < 2 + Math.max(0, out)) return null; return { x: P.x0 - 15, z: g.z + side * 15 };
+  },
+
   /* Where the dog should be next to bring the loose sheep to the man (or into the pen if he is standing by the gate). */
   plan(b, man) {
     let L = this.loose().filter(s => far(s.x, s.z, man.x, man.z) < 115 || far(s.x, s.z, b.x, b.z) < 50); if (!L.length) return null;
     const near = this.gate && this.gate.goal > .5 && this.pen && far(man.x, man.z, this.gate.x, this.gate.z) < 17, c = this.center(L), limit = 1.5 * Math.sqrt(L.length) + 2.4;
-    let tx = man.x, tz = man.z; if (near) { const ahead = far(c.x, c.z, this.pen.x0 - 9, this.gate.z); tx = ahead > 9 && c.x < this.pen.x0 - 5 ? this.pen.x0 - 9 : this.pen.x0 + 7; tz = this.gate.z; }
+    let tx = man.x, tz = man.z; const way = near && this.around({ x: c.x, z: c.z }); if (way) { tx = way.x; tz = way.z; } else if (near) { const ahead = far(c.x, c.z, this.pen.x0 - 9, this.gate.z); tx = ahead > 9 && c.x < this.pen.x0 - 5 ? this.pen.x0 - 9 : this.pen.x0 + 7; tz = this.gate.z; }
     else if (far(c.x, c.z, man.x, man.z) < 5.5) return null;
     // the sheep that is farthest from the others comes first
     let stray = null, most = 0; for (const s of L) { const d = far(s.x, s.z, c.x, c.z); if (d > most) { most = d; stray = s; } }

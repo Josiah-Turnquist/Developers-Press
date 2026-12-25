@@ -16,7 +16,7 @@ const Story = {
   clear() {
     this.gen = null; this.until = null; this.hint = null; this.onTick = null; this.chat = []; this.failing = false; this.robot = null; Camp.close(true); Acts.clear(); this.sides = []; Wild.stop(); Clock.stop(); Flock.clear(); Thieves.clear(); Scent.clear(); FX.story.clear(); Needs.stop(); Cam.cut(); Hud.goal(''); Hud.mark(null); Hud.hush(); Hud.card(''); Hud.show(true); Hide.extra = []; Hud.want = ''; $('pops').textContent = ''; Build.burn(false); if (Build.axe) Build.axe.visible = true;
     for (const p of this.props) p.removeFromParent(); this.props = []; for (const f of this.fires) f.remove(); this.fires = []; Little.clear();
-    Build.gates.pen.set(true, true); Build.gates.corral.set(false, true); Build.span.set(false); this.allow(); U.uDogEyes.value = 0; Sky.storm = 0; this.stormGoal = 0; this.eyesGoal = 0; Man.carrying = null; Man.frozen = Dog.frozen = false; Man.hits = 0; Man.b.lieGoal = 0; Man.auto = null; Dog.pose_ = ''; Dog.drag = 1; Dog.low = false; Dog.ears = []; Dog.frozenWiggle = false; Dog.noHug = false; Dog.prize = false; Dog.weak = false; Man.fixed = null; Man.gone = false; this.noTrail = false; this.noSmell = false; if (Dog.b) { Dog.b.dangle = 0; Dog.b.shutEyes = 0; Dog.b.root.visible = true; Dog.bite(null); } Man.b.root.visible = true; if ($('choice')) $('choice').hidden = true; Hud.asking = null; Maker.close();
+    Build.gates.pen.set(true, true); Build.gates.corral.set(false, true); Build.span.set(false); Build.logWay.on = true; this.allow(); U.uDogEyes.value = 0; Sky.storm = 0; this.stormGoal = 0; this.eyesGoal = 0; Man.carrying = null; Man.frozen = Dog.frozen = false; Man.hits = 0; Man.b.lieGoal = 0; Man.auto = null; Dog.pose_ = ''; Dog.drag = 1; Dog.low = false; Dog.ears = []; Dog.frozenWiggle = false; Dog.noHug = false; Dog.prize = false; Dog.weak = false; Man.fixed = null; Man.gone = false; this.noTrail = false; this.noSmell = false; if (Dog.b) { Dog.b.dangle = 0; Dog.b.shutEyes = 0; Dog.b.root.visible = true; Dog.bite(null); } Man.b.root.visible = true; if ($('choice')) $('choice').hidden = true; Hud.asking = null; Maker.close();
   },
   *play(first) {
     for (;;) {
@@ -118,7 +118,7 @@ const Story = {
   /* Set the scene. o: season, hour, sky, man [x,z,turn], outfit, dog [x,z,turn], stage, as, yaw, storm */
   scene(o) {
     Sky.look(o.season, o.hour, 0, o.sky || {}); windowMat.emissiveIntensity = Sky.now.stars > .15 ? 1.5 : .06; if (Man.outfit !== (o.outfit || 'man')) Man.dress(o.outfit || 'man'); Man.setHat(o.hat !== false); Man.wear(o.gear !== false);
-    if (!Dog.b || Dog.stage !== (o.stage || 'grown') || Dog.madeFor !== JSON.stringify(Game.dogInfo)) { Dog.make(o.stage || 'grown'); Dog.madeFor = JSON.stringify(Game.dogInfo); } Dog.set('follow'); Dog.paw = o.paw === undefined ? 1 : o.paw; Dog.scared = Dog.tired = 0; Dog.b.tie(!!o.bandana); if (Dog.b.wrap) Dog.b.wrap.visible = false; Build.burn(!!o.burnt);
+    if (!Dog.b || Dog.stage !== (o.stage || 'grown') || Dog.madeFor !== JSON.stringify(Game.dogInfo)) { Dog.make(o.stage || 'grown'); Dog.madeFor = JSON.stringify(Game.dogInfo); } Dog.set('follow'); Dog.paw = o.paw === undefined ? 1 : o.paw; Dog.scared = Dog.tired = 0; Dog.b.tie(!!o.bandana); Dog.b.bandage(!!o.wrapped); if (Dog.b.wrap) Dog.b.wrap.visible = false; Build.burn(!!o.burnt);
     if (o.man) { Man.put(o.man[0], o.man[1], o.man[2]); Man.b.root.visible = true; } else Man.b.root.visible = false; if (o.dog) { Dog.put(o.dog[0], o.dog[1], o.dog[2]); Dog.b.root.visible = true; } else Dog.b.root.visible = false;
     this.be(o.as || 'man', true); Cam.behind(this.who, 0); if (o.yaw !== undefined) Cam.yaw = o.yaw; if (o.pitch !== undefined) Cam.pitch = o.pitch; Sky.storm = this.stormGoal = o.storm || 0; Build.span.set(!!o.broken); this.allow(...(o.cmds || [])); Man.b.snap(); G.fresh = true;
   },
@@ -129,6 +129,8 @@ const Story = {
   prop(mesh, x, z, turn = 0, y) { mesh.position.set(x, (y === undefined ? groundY(x, z) : y), z); mesh.rotation.set(0, turn, 0); G.scene.add(mesh); this.props.push(mesh); return mesh; },
   unprop(mesh) { mesh.removeFromParent(); const i = this.props.indexOf(mesh); if (i >= 0) this.props.splice(i, 1); },
   fire(x, z, o = {}) { const f = FX.fire(x, o.y === undefined ? groundY(x, z) : o.y, z, o); f.free = o.fuel === undefined; f.fuel = o.fuel === undefined ? 9 : o.fuel; this.fires.push(f); if (o.camp !== false) Wild.fires.push(f); return f; },
+  /* A faint light that only this scene has, so faces can be seen in the dark. */
+  lamp(x, y, z, power = 5, color = 0xa9c2f0, reach = 9) { const s = FX.light({ x, y, z, power, reach, color, halo: 0, flicker: 0 }); this.props.push({ removeFromParent() { FX.drop(s); } }); return s; },
   shot(o) { Cam.shot(o); }, freeze(on = true) { Man.frozen = Dog.frozen = on; if (on) { Man.vx = Man.vz = 0; } },
   /* A point next to something, in the direction it faces: forward and to the left. */
   by(b, ahead, left = 0) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw); return { x: b.x + s * ahead + c * left, z: b.z + c * ahead - s * left }; },

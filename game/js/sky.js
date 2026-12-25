@@ -18,7 +18,7 @@ const HOURS = {
     disc: 0xfff0c4, stars: 0, moon: 0, cloud: .5, cloudLit: 0xffe0ae, cloudDark: 0xa58f94, mist: .4, mistTop: 8, bright: 1.05, mtLight: 0xffd6a2, mtShade: 0x8087a4 },
   dusk: { sun: [286, 5], sunColor: 0xff9058, sunPower: 1.9, top: 0x2c3f66, mid: 0x8a7590, low: 0xe9a071, glow: 0x42200e, fog: .0034, hemiSky: 0x8390b8, hemiGround: 0x6a5448, hemi: 1.35,
     disc: 0xffd2a0, stars: .25, moon: 0, cloud: .52, cloudLit: 0xf0a27c, cloudDark: 0x655d7c, mist: .45, mistTop: 9, bright: 1.05, mtLight: 0xe99a80, mtShade: 0x4f5576 },
-  night: { sun: [152, 40], sunColor: 0x9db8e8, sunPower: 1.25, top: 0x0b1530, mid: 0x1a2c4f, low: 0x33496b, glow: 0x0c121c, fog: .0036, hemiSky: 0x7188b4, hemiGround: 0x333c50, hemi: .82,
+  night: { sun: [152, 40], sunColor: 0x9db8e8, sunPower: 1.3, top: 0x0b1530, mid: 0x1a2c4f, low: 0x33496b, glow: 0x0c121c, fog: .0036, hemiSky: 0x7188b4, hemiGround: 0x3d4861, hemi: 1.18,
     disc: 0xf2f4ff, stars: 1, moon: 1, cloud: .3, cloudLit: 0x3c5076, cloudDark: 0x1c2a48, mist: .4, mistTop: 9, bright: 1.12, mtLight: 0x5c76a6, mtShade: 0x26375c },
   dawn: { sun: [84, 7], sunColor: 0xffb08a, sunPower: 2.7, top: 0x4b6898, mid: 0xb7a7b8, low: 0xf7cfb2, glow: 0x44240f, fog: .0034, hemiSky: 0x9eaed2, hemiGround: 0x7d6a62, hemi: 1.5,
     disc: 0xffe4c4, stars: .1, moon: 0, cloud: .46, cloudLit: 0xffcfb0, cloudDark: 0x8d86a6, mist: .8, mistTop: 11, bright: 1.05, mtLight: 0xffc6a4, mtShade: 0x6f7ba0 },

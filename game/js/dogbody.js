@@ -186,11 +186,11 @@ class DogBody extends Beast {
           transformed += (nn*vOut*.86 + (comb*.95 + vec3(0.,-.22,0.) + uFlow + sway)*vOut*vOut*.8)*hair; }`,
       fHead: COAT_F + 'varying float vOut; uniform float uStrands, uSnowy;',
       fColor: `{ if (vCoat.z < .05) discard;
-        vec3 q = vRest*uStrands; q += (noise3(vRest*uStrands*.16)-.5)*3.2; vec3 cell = floor(q), f = fract(q)-.5; float r = hash3(cell);
+        vec3 q = vRest*uStrands; q += (noise3(vRest*uStrands*.16)-.5)*3.2; vec3 cell = floor(q), f = fract(q)-.5; float r = hash3(cell), tiny = smoothstep(.45, 1.25, length(fwidth(vRest))*uStrands);   // hairs thinner than a dot on the screen are drawn as a smooth coat
         float tall = .45+.55*r, thick = .62*(1.-pow(vOut/tall, 1.6)); float d = length(f-(vec3(hash3(cell+3.1),hash3(cell+7.7),hash3(cell+1.3))-.5)*.3);
-        float a = smoothstep(thick+.1, thick-.1, d)*step(vOut, tall); if (a < .3) discard;
+        float a = mix(smoothstep(thick+.1, thick-.1, d)*step(vOut, tall), step(vOut, .64), tiny); if (a < .3) discard;
         diffuseColor.a = a;
-        diffuseColor.rgb = coatColor()*mix(.58, 1.12, smoothstep(0.,.85,vOut))*(.9+.2*r);
+        diffuseColor.rgb = coatColor()*mix(mix(.58, 1.12, smoothstep(0.,.85,vOut))*(.9+.2*r), .96, tiny);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.9,.95), uSnowy*smoothstep(.62,.8,noise3(vRest*uStrands*.12))*smoothstep(.5,.8,vOut)); }`,
     });
     this.fur = new THREE.SkinnedMesh(layered, furMat);
@@ -236,6 +236,16 @@ class DogBody extends Beast {
     }
     if (this.bandana) this.bandana.visible = on;
     return this;
+  }
+  /* The same red cloth, tied around his hurt front paw. */
+  bandage(on = true) {
+    if (!this.cloth && on) {
+      const N = this.plan.bones.fLL, k = new Kit(8), q = t => [.085, lerp(.205, .088, t), lerp(.164, .18, t)], c = [0xc23b2a, 0xb23325];
+      for (let i = 0; i < 4; i++) k.pole(q(i / 4 - .05), q((i + 1) / 4 + .05), lerp(.047, .041, i / 3), lerp(.049, .042, i / 3), c[i % 2], 10, { vary: .14 });
+      k.lump(.017, c[0], .132, .165, .166, { detail: 0 }); k.pole([.132, .165, .166], [.165, .112, .15], .007, .015, c[1], 4); k.pole([.132, .165, .166], [.152, .1, .19], .007, .014, c[0], 4);
+      const m = this.cloth = new THREE.Mesh(k.shape(), plainMat({ twoSided: 1 })); m.position.set(-N[1], -N[2], -N[3]); m.castShadow = true; this.bone.fLL.add(m);
+    }
+    if (this.cloth) this.cloth.visible = on; return this;
   }
   /* A warm wrap made of hide, tied under his belly. */
   dressUp(on = true) {

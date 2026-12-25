@@ -194,7 +194,7 @@ const Build = {
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, y = yS + Math.cos(a) * .2; k.pole([.25, yS, H - .2], [.25 + Math.cos(a) * 1.25, y + Math.sin(a) * 1.05, H + .55 + k.r() * .4], .17, .035, WOOD.dark, 5); }
     for (const [t, s] of [[.3, 1], [.45, -1], [.62, 1], [.2, -1]]) { const z = lerp(zN, zS, t) - zc; k.pole([(t - .5) * .5, lerp(yN, yS, t), z], [(t - .5) * .5 + s * 1.1, lerp(yN, yS, t) + .75, z - .5], .09, .03, WOOD.log, 5); }
     this.put(k, x, 0, zc);
-    addFloor(x, zc, .5, H + .5, 0, (px, pz) => yAt(pz), { logWay: true });
+    this.logWay = addFloor(x, zc, .5, H + .5, 0, (px, pz) => yAt(pz), { logWay: true });
   },
 
   /* ---- the old trapper's cabin, with an inside ---- */

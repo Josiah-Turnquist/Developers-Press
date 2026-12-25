@@ -28,7 +28,8 @@ button { cursor: pointer; }
 #goal { position: absolute; top: 16px; left: 16px; max-width: min(400px, 58vw); padding: 8px 13px 9px; font-size: 19px; line-height: 1.25; font-weight: 650; transition: opacity .4s; }
 #goal:empty { display: none; }
 #goal small { display: block; font-size: 16px; font-weight: 500; margin-top: 3px; opacity: .94; }
-#clock { position: absolute; top: 16px; right: 70px; height: 46px; padding: 4px 13px; text-align: right; font-size: 16px; line-height: 1.25; font-weight: 650; }
+#clock { position: absolute; top: 16px; right: 70px; height: 46px; padding: 4px 13px; text-align: right; font-size: 16px; line-height: 1.25; font-weight: 650; display: flex; flex-direction: column; justify-content: center; }
+#clock > :empty { display: none; }
 #clock span { display: block; font-size: 14px; font-weight: 500; opacity: .94; }
 #mark { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; transition: opacity .3s; }
 #mark i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: #fff; border: 2px solid rgba(0,0,0,.5); transform: rotate(45deg); }
@@ -141,6 +142,8 @@ input[type=range] { width: 150px; height: 30px; accent-color: var(--red); }
 #pause { position: absolute; right: 16px; top: 16px; pointer-events: auto; width: 46px; height: 46px; border-radius: 3px; border: 0; background: rgba(21,26,30,.68); display: grid; grid-auto-flow: column; place-content: center; gap: 6px; }
 #pause::before, #pause::after { content: ""; width: 5px; height: 18px; background: #fff; }
 .fingers #hud #needs { bottom: auto; top: 76px; } .fingers #talk { bottom: 33%; font-size: 19px; } .fingers #act { display: none; } .fingers #pops { bottom: 46%; } .fingers #choice { bottom: 24%; }
+@media (min-width: 861px) { .stats:not(.filming):not(.fingers) #talk { left: calc(50% + 102px); max-width: min(700px, calc(100vw - 540px)); } }
+@media (max-width: 860px) { .stats:not(.filming):not(.fingers) #talk { bottom: 172px; } }
 @media (max-width: 700px) {
   #talk { font-size: 19px; } #goal { font-size: 17px; max-width: 50vw; } #goal small { font-size: 15px; } #clock { font-size: 15px; padding: 5px 10px; } #needs .names, .body { grid-template-columns: 72px repeat(3, 52px); column-gap: 7px; }
   #maker { top: auto; bottom: 10px; right: 12px; transform: none; max-height: 62%; } #menu { justify-content: flex-start; padding-top: 9vh; } #cmds { font-size: 14px; } .fingers #talk { bottom: 44%; }

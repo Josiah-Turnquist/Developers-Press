@@ -55,6 +55,8 @@ const Sound = {
     last.connect(out); s.start(t); s.stop(t + end + .05); return s;
   },
   get t() { return this.ctx.currentTime + .005; },
+  /* The wind picking up: a warning first, then the blow. */
+  gust(vol = 1) { if (!this.ctx) return; const o = this.spot(null, null, .5 * vol, .1), t = this.t; this.hiss(o, t, { f: 260, f2: 820, len: 3, v: .8, q: .7, in: 1.2 }); this.hiss(o, t + .5, { f: 900, f2: 1700, len: 2.4, v: .22, q: 1.6, in: .9 }); },
 
   /* ---- the dog. size: 1 grown, about .5 for a pup ---- */
   bark(x, z, size = 1, vol = 1) {

@@ -11,12 +11,14 @@ const Hud = {
   put(id, v) { const e = $(id); if (e.dataset.v !== v) { e.dataset.v = v; e.textContent = v; } },
   goal(text, small = '') { const e = $('goal'), v = text + '|' + small; if (e.dataset.v === v) return; e.dataset.v = v; e.textContent = this.fill(text || ''); if (small) { const s = document.createElement('small'); s.textContent = this.fill(small); e.append(s); } },
   show(on) { $('hud').classList.toggle('off', !on); },
-  film(on) { $('film').classList.toggle('film', on); $('hud').classList.toggle('quiet', on); },
+  film(on) { document.body.classList.toggle('filming', on); $('film').classList.toggle('film', on); $('hud').classList.toggle('quiet', on); },
   fade(v) { $('fade').style.opacity = v; },
 
   /* Spoken lines. */
   talkFor: 0,
-  say(text, secs) { const t = this.fill(text); $('talk').textContent = t; $('talk').style.opacity = 1; this.talkFor = secs || clamp(1.5 + t.length * .054, 2.4, 8); return this.talkFor; },
+  /* When words wrap onto a second line, shrink the plate behind them to fit. */
+  snug(box) { box.style.width = ''; const r = document.createRange(); r.selectNodeContents(box); let a = 1e9, b = 0; for (const q of r.getClientRects()) { a = Math.min(a, q.left); b = Math.max(b, q.right); } if (b > a) { const s = getComputedStyle(box); box.style.width = Math.ceil(b - a + 2 + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight)) + 'px'; } },
+  say(text, secs) { const t = this.fill(text), box = $('talk'); box.textContent = t; box.style.opacity = 1; this.snug(box); this.talkFor = secs || clamp(1.5 + t.length * .054, 2.4, 8); return this.talkFor; },
   hush() { this.talkFor = 0; $('talk').style.opacity = 0; },
   card(title, line) { $('card').children[0].textContent = title || ''; $('card').children[1].textContent = line || ''; $('card').style.opacity = title ? 1 : 0; },
 
@@ -48,7 +50,7 @@ const Hud = {
   hear(x, z) { this.ring = { x, z, t: 0 }; },
 
   /* ---- meters: health, warmth and food for each of you ---- */
-  needs(on) { $('needs').hidden = !on; if (!on) this.clock(); },
+  needs(on) { $('needs').hidden = !on; document.body.classList.toggle('stats', on); if (!on) this.clock(); },
   meters(man, dog, mood) {
     const set = (id, n) => { const m = $(id).querySelectorAll('.meter'); [n.health, n.warm, n.food].forEach((v, i) => { const k = clamp(v / 100).toFixed(3); if (m[i].dataset.v !== k) { m[i].dataset.v = k; m[i].firstChild.style.transform = `scaleX(${k})`; m[i].classList.toggle('low', v < 25); } }); };
     $('n-man').hidden = !man; $('n-dog').hidden = !dog; if (man) set('n-man', man);

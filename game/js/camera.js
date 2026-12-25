@@ -2,7 +2,7 @@
 /* The camera. It follows whoever you are playing, or holds a set shot during a story moment. */
 
 const Cam = {
-  yaw: 0, pitch: .2, dist: 4, at: new V3(), look: 1, flip: false, kick: 0, shotNow: null, back: 0, was: { pos: new V3(), q: new THREE.Quaternion() }, zoom: 1, fresh: true,
+  yaw: 0, pitch: .2, dist: 4, hold: 0, at: new V3(), look: 1, flip: false, kick: 0, shotNow: null, back: 0, was: { pos: new V3(), q: new THREE.Quaternion() }, zoom: 1, fresh: true,
   VIEW: { man: { up: 1.5, dist: 3.7, side: .42, fov: 56 }, low: { up: 1.02, dist: 3.2, side: .42, fov: 56 }, dog: { up: .62, dist: 2.75, side: 0, fov: 62 }, pup: { up: .34, dist: 1.75, side: 0, fov: 60 } },
 
   /* Put the camera straight behind someone. */
@@ -21,19 +21,22 @@ const Cam = {
     }
     if (this.shotNow) {
       const o = this.shotNow; o.t += dt; const u = smooth(0, 1, o.t / o.secs), val = (a, b) => { const p = typeof a === 'function' ? a() : a; if (!b) return p; const q = typeof b === 'function' ? b() : b; return p.map((v, i) => lerp(v, q[i], u)); };
-      const p = val(o.pos, o.pos2), l = val(o.look, o.look2); c.position.set(p[0], p[1], p[2]); if (o.shaky) { c.position.x += noise(o.t * 9, 1) * o.shaky; c.position.y += noise(o.t * 9, 7) * o.shaky; } c.lookAt(l[0], l[1], l[2]); this.setFov(o.fov2 ? lerp(o.fov, o.fov2, u) : o.fov);
+      const p = val(o.pos, o.pos2), l = val(o.look, o.look2); c.position.set(p[0], p[1], p[2]); if (o.shaky) { c.position.x += noise(o.t * 9, 1) * o.shaky; c.position.y += noise(o.t * 9, 7) * o.shaky; } c.lookAt(l[0], l[1], l[2]); this.setFov(o.fov2 ? lerp(o.fov, o.fov2, u) : o.fov); this.seenAt = l;
       this.fresh = true; this.settle(c); return;
     }
     const v = this.VIEW[kind], k = 1 - Math.exp(-dt * 6), inside = Build.den.inside;
+    // while the two of them are close together, come around to the side and look at both
+    const held = kind !== 'dog' && kind !== 'pup' && G.time - Dog.heldAt < .3; this.hold = step(this.hold, held ? 1 : 0, dt * (held ? 1.5 : 2.2));
+    if (held) { const a = headingTo(Man.b.x, Man.b.z, Dog.b.x, Dog.b.z), q = [a + Math.PI / 2 - .3, a - Math.PI / 2 + .3].sort((x, y) => Math.abs(turnGap(this.yaw, x)) - Math.abs(turnGap(this.yaw, y)))[0]; if (Input.idle > .5 || !this.held_) this.yaw += clamp(turnGap(this.yaw, q), -1.4, 1.4) * ease(2.6, dt); this.pitch += (.12 - this.pitch) * ease(2, dt); } this.held_ = held; const H = smooth(0, 1, this.hold);
     if (this.fresh) { this.up = v.up; this.goal = v.dist; this.side = v.side; this.fov = v.fov; }
     this.up = lerp(this.up, v.up, k); this.goal = lerp(this.goal, v.dist * this.zoom * (inside ? 1.12 : 1), k); this.side = lerp(this.side, inside ? 0 : v.side, k); this.fov = lerp(this.fov, v.fov + clamp(who.speed - 4, 0, 6) * 1.3, 1 - Math.exp(-dt * 4));
-    const tx = who.x, ty = who.y + (who.air || 0) * .7 + this.up, tz = who.z;
+    const D_ = Dog.b, tx = lerp(who.x, (who.x + D_.x) / 2, H), ty = who.y + (who.air || 0) * .7 + lerp(this.up, .78, H), tz = lerp(who.z, (who.z + D_.z) / 2, H);
     if (this.fresh) this.at.set(tx, ty, tz); else { const e = ease(16, dt), ey = ease(9, dt); this.at.x += (tx - this.at.x) * e; this.at.z += (tz - this.at.z) * e; this.at.y += (ty - this.at.y) * ey; }
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), pitch = inside ? Math.max(this.pitch, .52) : this.pitch, cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const ax = this.at.x - cy * this.side, az = this.at.z + sy * this.side, ay = this.at.y;
+    const side = this.side * (1 - H), ax = this.at.x - cy * side, az = this.at.z + sy * side, ay = this.at.y;
     // shorten the distance if a hill or a building is in the way
-    let d = this.goal; const px = -sy * cp, pz = -cy * cp, py = sp;
-    for (let i = 1; i <= 10; i++) { const q = this.goal * i / 10; if (groundY(ax + px * q, az + pz * q) + .28 > ay + py * q) { d = Math.max(.7, this.goal * (i - 1) / 10); break; } }
+    let d = this.goal * lerp(1, .74, H); const reach = d, px = -sy * cp, pz = -cy * cp, py = sp;
+    for (let i = 1; i <= 10; i++) { const q = reach * i / 10; if (groundY(ax + px * q, az + pz * q) + .28 > ay + py * q) { d = Math.max(.7, reach * (i - 1) / 10); break; } }
     if (!inside) for (const w of WALLS) if (w.on && w.h > 1.9) { const ex = ax + px * d, ez = az + pz * d; if (crossing(ax, az, ex, ez, w)) { const X = w.x2 - w.x1, Z = w.z2 - w.z1, den = (ex - ax) * Z - (ez - az) * X, t = ((w.x1 - ax) * Z - (w.z1 - az) * X) / (den || 1e-6); d = Math.max(.7, d * clamp(t) - .3); } }
     this.dist = this.fresh ? d : this.dist + (d - this.dist) * ease(d < this.dist ? 18 : 4, dt);
     const D = this.dist, y = Math.max(ay + py * D, groundY(ax + px * D, az + pz * D) + .28);
@@ -45,7 +48,11 @@ const Cam = {
     this.settle(c);
   },
   setFov(f) { const c = G.camera, narrow = c.aspect < 1 ? lerp(1.28, 1, part(.5, 1, c.aspect)) : 1, v = f * narrow; if (Math.abs(c.fov - v) > .01) { c.fov = v; c.updateProjectionMatrix(); } },
-  settle(c) { c.updateMatrixWorld(); },
+  /* Grass right in front of the camera is kept short, so it does not hide a face. */
+  settle(c) {
+    c.updateMatrixWorld(); const t = U.uTrim.value, o = this.shotNow; if (!o) { t.set(c.position.x, c.position.z, .8); return; }
+    const l = this.seenAt, d = far(c.position.x, c.position.z, l[0], l[2]), r = d < 7 ? d / 2 + .7 : 2.2, k = d < 7 ? .5 : 1.4 / d; t.set(lerp(c.position.x, l[0], k), lerp(c.position.z, l[2], k), r);
+  },
   /* The spot on the ground the player is looking at. */
   aim(reach = 60) {
     const c = G.camera, d = new V3(); c.getWorldDirection(d);

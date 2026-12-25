@@ -51,7 +51,7 @@ const FX = {
     if (o.ring !== false) g.add(new THREE.Mesh(shapeOnce('firering', () => { const k = new Kit(7); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; k.lump(.15 + k.r() * .05, 0x7d776d, Math.cos(a) * .58, .06, Math.sin(a) * .58, { detail: 0 }); } return k.shape(); }), plainMat({ snow: .5 })));
     if (o.logs !== false) g.add(new THREE.Mesh(shapeOnce('firelogs', () => { const k = new Kit(8); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3; k.pole([Math.cos(a) * .4, .05, Math.sin(a) * .4], [-Math.cos(a) * .06, .34, -Math.sin(a) * .06], .06, .05, 0x4a382a, 6); } return k.shape(); }), plainMat({})));
     g.traverse(m => { m.castShadow = m.receiveShadow = true; }); this.scene.add(g);
-    const f = { x, y, z, node: g, size: o.size || 1, on: o.on !== false, heat: o.heat === undefined ? 1 : o.heat, level: 0, tick: 0, smoky: o.smoky !== false, src: this.light({ x, y: y + .55 * (o.size || 1), z, power: 46 * (o.power || 1), reach: 24, flicker: .3, halo: 2.1 * (o.size || 1), level: 0 }) };
+    const f = { x, y, z, node: g, size: o.size || 1, on: o.on !== false, heat: o.heat === undefined ? 1 : o.heat, level: 0, tick: 0, smoky: o.smoky !== false, bright: 32 * (o.power || 1), src: this.light({ x, y: y + .55 * (o.size || 1), z, power: 32 * (o.power || 1), reach: 24, flicker: .3, halo: 2.1 * (o.size || 1), level: 0 }) };
     f.remove = () => { this.scene.remove(g); this.drop(f.src); const i = this.fires.indexOf(f); if (i >= 0) this.fires.splice(i, 1); };
     this.fires.push(f);
     return f;

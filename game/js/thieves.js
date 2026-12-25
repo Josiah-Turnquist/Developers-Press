@@ -8,7 +8,7 @@ class Thief {
     const b = this.b = new Person(outfit); G.scene.add(b.root); this.o = o; this.route = o.route || null; this.leg = 0; this.wait = 0; this.state = o.state || (o.route ? 'round' : 'idle'); this.alert = 0; this.alertDog = 0; this.t = 0; this.shots = 0; this.cool = rand(.4, 1.6); this.pace = rand(.93, 1.07); this.vx = this.vz = 0; this.last = null; this.stuck = 0; this.dodge = 0; this.dodgeT = 0;
     this.range = o.range || 25; b.put(o.x, o.z, o.yaw || 0); b.stepped = (f, x, z) => { if (far(x, z, Sound.ear.x, Sound.ear.z) < 24) footfall(x, z, b.yaw, 0, b.speed, .7); };
     if (o.gun !== false) this.gun = b.hold(Thing.rifle(), 'R', .75); if (this.gun) { this.grip = b.held[b.held.length - 1]; this.grip.turn = .5; }
-    if (o.lamp) { this.lamp = Thing.lantern(); b.hold(this.lamp, o.gun !== false ? 'L' : 'R', 0); this.light = FX.light({ x: o.x, y: 0, z: o.z, power: 17, reach: 17, flicker: .12, halo: 1.25 }); }
+    if (o.lamp) { this.lamp = Thing.lantern(); b.hold(this.lamp, o.gun !== false ? 'L' : 'R', 0); this.light = FX.light({ x: o.x, y: 0, z: o.z, power: 11, reach: 17, flicker: .12, halo: 1.25 }); }
     this.pose(); if (this.state === 'sleep') { b.lieGoal = 1; b.snap(); }
   }
   pose() {

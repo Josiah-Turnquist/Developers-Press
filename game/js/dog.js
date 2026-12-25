@@ -44,7 +44,7 @@ const Dog = {
   },
 
   /* ---- his voice ---- */
-  bark(vol = 1) { const b = this.b; b.barkKick = 1; this.barked = G.time; Sound.bark(b.x, b.z, this.size, vol); for (const f of this.ears) f(b.x, b.z); },
+  bark(vol = 1) { const b = this.b; b.barkKick = 1; this.barked = G.time; Sound.bark(b.x, b.z, this.size, vol); if (Wolves.all.length) Wolves.hear(b.x, b.z); for (const f of this.ears) f(b.x, b.z); },
   ears: [],
   whine(vol = 1) { Sound.whine(this.b.x, this.b.z, this.size, vol); this.b.tiltGoal = 0; },
   howl() { Sound.howl(this.b.x, this.b.z, this.size); },
@@ -73,7 +73,7 @@ const Dog = {
   /* ---- on his own ---- */
   think(dt) {
     const b = this.b, m = Man.b; this.t += dt; if (this.pending && G.time >= this.pending.at) { const p = this.pending; this.pending = null; this.obey(p); }
-    this.sniffing = 0;
+    this.sniffing = 0; if (this.mode === 'lap') { if (this.nested && G.time - this.heldAt > .25) { this.nested = false; const p = Story.by(m, .55); this.put(p.x, p.z, m.yaw + 1.4); this.set('follow'); this.shakeOff(); } return; }
     if (this.mode === 'follow') this.follow(dt, b, m);
     else if (this.mode === 'stay') { this.halt(dt); if (this.t > .35) { if (b.posed !== 'lie') b.strike(this.t > 16 && !this.pup ? 'lie' : 'sit'); } b.lookAt = this.headOf(m); if (this.t > this.patience) { this.set('follow'); this.broke = true; } }
     else if (this.mode === 'go') { const d = this.go(dt, this.spot.x, this.spot.z, this.sprint * .8, .5); if (d < 1 || this.t > 14 || this.stuck > 2.5) { this.set('stay'); this.patience = 9; } }
@@ -107,10 +107,11 @@ const Dog = {
     this.halt(dt); this.face(s.x, s.z, dt); b.strike('sniff'); b.dig = .8; if (Math.random() < dt * 5) FX.dust(b.x + Math.sin(b.yaw) * .4, b.y, b.z + Math.cos(b.yaw) * .4, 2); this.voice -= dt; if (this.voice < 0) { this.voice = rand(2.4, 4); b.dig = 0; b.strike(''); this.bark(.8); Hud.hear(b.x, b.z); } if (this.t > 26 || gap(b, m) > 30) { b.dig = 0; s.shy = G.time + 90; this.set('follow'); }
   },
   /* Kneel down with him. It warms you both and he likes it. */
-  canHug() { const b = this.b; return b.root.visible && Man.b.root.visible && ['follow', 'stay', 'hide', 'task'].includes(this.mode) && !this.noHug && Man.carrying !== 'dog' && !Man.fixed && gap(b, Man.b) < 1.9 && Man.b.speed < 1.6; },
+  canHug() { const b = this.b; return b.root.visible && Man.b.root.visible && ['follow', 'stay', 'hide', 'task', 'lap'].includes(this.mode) && !this.noHug && Man.carrying !== 'dog' && !Man.fixed && gap(b, Man.b) < 1.9 && Man.b.speed < 1.6; },
   hug(dt) {
     const m = Man.b, b = this.b, cold = Needs.on && Needs.chill(m.x, m.z) > .25; Needs.holding = this.heldAt = G.time; Man.busy = .14; Man.pose('kneel', cold && gap(m, b) < 1 ? 'hug' : 'pet'); m.lookAt = this.headOf(b); Man.face(b.x, b.z, dt, 8); this.petted(dt); this.trust = Math.min(100, this.trust + dt * .7); this.hugT = (this.hugT || 0) + dt;
-    if (gap(m, b) > .95) { const a = headingTo(m.x, m.z, b.x, b.z); walkTo(m, m.x + Math.sin(a) * dt * 1.5, m.z + Math.cos(a) * dt * 1.5, .2, { climb: .6, wade: .4 }); } if (this.mode === 'follow') { b.lookAt = this.headOf(m); this.face(m.x, m.z, dt, 4); this.halt(dt); if (b.posed !== 'sit' && !this.old) b.strike('sit'); this.still_ = .3; }
+    if (this.pup && cold && gap(m, b) < .8 && this.mode !== 'lap') { this.nested = true; this.set('lap', { ahead: .27, up: .66, left: 0, turn: 1.3, pose: 'lie' }); Sound.cloth(b.x, b.z); }   // a pup fits inside the coat
+    if (gap(m, b) > (this.pup ? .7 : .95) && this.mode !== 'lap') { const a = headingTo(m.x, m.z, b.x, b.z); walkTo(m, m.x + Math.sin(a) * dt * 1.5, m.z + Math.cos(a) * dt * 1.5, .2, { climb: .6, wade: .4 }); } if (this.mode === 'follow') { b.lookAt = this.headOf(m); this.face(m.x, m.z, dt, 4); this.halt(dt); if (b.posed !== 'sit' && !this.old) b.strike('sit'); this.still_ = .3; }
     if (this.mode === 'hide') { this.scared -= dt * .8; this.calm = (this.calm || 0) + dt; if (this.calm > 1.7) { this.calm = 0; this.scared = 0; this.set('follow'); } }
   },
   headOf(p) { return this.eyes_ = (this.eyes_ || new V3()).set(p.x, (p === Man.b ? Man.headY() : p.y + .5) - .05, p.z); },
@@ -172,7 +173,7 @@ const Dog = {
   update(dt) {
     const b = this.b; if (!b) return;
     if (b.air) { b.air += this.hop * dt; b.airSpeed = this.hop; this.hop -= 12.5 * dt; if (b.air <= 0) { b.air = 0; b.airSpeed = 0; FX.dust(b.x, b.y, b.z, 2); Sound.step(b.x, b.z, surfaceAt(b.x, b.z), .4); } }
-    if (this.mode !== 'carried') { const g = groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; }
+    if (this.mode !== 'carried' && this.mode !== 'lap') { const g = groundY(b.x, b.z), k = b.y < g ? 22 : b.air ? 6 : 15; b.y += (g - b.y) * ease(k, dt); if (Math.abs(g - b.y) > 2.4) b.y = g; }
     this.x = b.x; this.z = b.z; this.tired = clamp(this.tired + (b.speed > 6 ? dt * .09 : -dt * .05)); this.happy = Math.max(0, this.happy - dt * .035); this.scared = Math.max(0, this.scared - dt * .12);
     const want = this.happy > .35 && this.mode !== 'bring' ? this.happy : 0; if (!this.frozenWiggle) b.wiggle += (want * (b.speed > 3 ? .4 : 1) - b.wiggle) * ease(3, dt);
     b.limp = this.paw < .95 ? clamp(1 - this.paw + .25) : 0;
