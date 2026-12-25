@@ -58,7 +58,7 @@ class Thief {
 
   chase(dt, m) {
     const b = this.b, d = far(b.x, b.z, m.x, m.z), T = Thieves, open = d < 52 && !sightBlocked(b.x, this.eyeY(), b.z, m.x, Man.headY() - .35, m.z); if (open) this.last = { x: m.x, z: m.z, t: G.time };
-    if (open && !(T.canLose && d > 45)) this.lost = 0; else this.lost = (this.lost || 0) + dt * (open ? .7 : 1); if (T.canLose && this.lost > 9 && d > 30) { this.lost = 0; this.alert = 0; if (this.route) { let k = 0, best = 1e9; this.route.forEach((p, i) => { const e = far(p[0], p[1], b.x, b.z); if (e < best) { best = e; k = i; } }); this.leg = k; this.wait = 0; } this.set(this.route ? 'round' : 'idle'); if (!T.all.some(t => t.state === 'chase' || t.state === 'aim')) { T.watch = true; T.fired = 0; if (T.onLost) T.onLost(); } return; }
+    if (T.rob && open && d < 2.3) { T.rob(this); return; } if (open && !(T.canLose && d > 45)) this.lost = 0; else this.lost = (this.lost || 0) + dt * (open ? .7 : 1); if (T.canLose && this.lost > (d > 30 ? 9 : 34)) { this.lost = 0; this.alert = 0; if (this.route) { let k = 0, best = 1e9; this.route.forEach((p, i) => { const e = far(p[0], p[1], b.x, b.z); if (e < best) { best = e; k = i; } }); this.leg = k; this.wait = 0; } this.set(this.route ? 'round' : 'idle'); if (!T.all.some(t => t.state === 'chase' || t.state === 'aim')) { T.watch = true; T.fired = 0; if (T.onLost) T.onLost(); } return; }
     const keep = T.keep, speed = d < keep ? 2.2 : d < keep * 1.7 ? 4.4 : d < keep * 3 ? 5.6 : 7.2, q = this.last && !open ? this.last : m; this.step(dt, q.x + Math.sin(this.pace * 90) * 3, q.z + Math.cos(this.pace * 70) * 3, speed, 1); if (this.gun === undefined) return;
     if (open && T.shoot && this.cool < 0 && T.turn <= 0 && d > 3) { T.turn = rand(.5, 1.3) * T.ease; this.hold = rand(.75, 1.15); this.set('aim'); Sound.click(b.x, b.z); }
   }
@@ -73,9 +73,11 @@ class Thief {
 }
 
 const Thieves = {
-  all: [], watch: false, shoot: true, keep: 17, ease: 1, turn: 0, fired: 0, warn: 3, lastHit: -9, canLose: false, brave: false, onHit: null, onShot: null, onLost: null, onSpot: null, quiet: false, grab: false, onGrab: null, lure: 16, loud: 34,      // lure: how long a noise keeps them looking. loud: how far off they hear it
+  all: [], watch: false, shoot: true, keep: 17, ease: 1, turn: 0, fired: 0, warn: 3, lastHit: -9, canLose: false, brave: false, onHit: null, onShot: null, onLost: null, onSpot: null, quiet: false, grab: false, onGrab: null, lure: 16, loud: 34, rob: null,      // lure: how long a noise keeps them looking. loud: how far off they hear it. rob: what happens when one of them walks up to him
   add(outfit, o) { const t = new Thief(outfit, o); this.all.push(t); return t; },
-  clear() { for (const t of this.all) t.drop(); this.all = []; this.watch = false; this.shoot = true; this.keep = 17; this.ease = 1; this.fired = 0; this.warn = 3; this.lastHit = -9; this.onHit = this.onShot = this.onLost = this.onSpot = this.onGrab = null; this.quiet = this.grab = this.canLose = this.brave = false; this.lure = 16; this.loud = 34; },
+  clear() { for (const t of this.all) t.drop(); this.all = []; this.watch = false; this.shoot = true; this.keep = 17; this.ease = 1; this.fired = 0; this.warn = 3; this.lastHit = -9; this.onHit = this.onShot = this.onLost = this.onSpot = this.onGrab = null; this.quiet = this.grab = this.canLose = this.brave = false; this.lure = 16; this.loud = 34; this.rob = null; },
+  /* They have what they came for, or it is getting late: off they go, along the last part of the way they had in mind. */
+  leave() { this.watch = false; this.rob = null; this.onLost = null; for (const t of this.all) { if (!t.route || !t.oneWay) { t.gone = true; continue; } const L = t.route, half = Math.floor(L.length * .55); let k = L.length - 1, best = 1e9; for (let i = half; i < L.length; i++) { const e = far(L[i][0], L[i][1], t.x, t.z); if (e < best) { best = e; k = i; } } t.leg = k; t.wait = 0; t.alert = 0; t.set('round'); } },
   /* One of them is sure he saw you. */
   spot(t) { if (this.onSpot) { const f = this.onSpot; this.onSpot = null; f(t); return; } this.wake(); },
   wake() { this.watch = false; for (const t of this.all) if (t.state !== 'told') { t.set('chase'); t.cool = rand(.8, 2.6); } },

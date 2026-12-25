@@ -92,7 +92,7 @@ const Scav = {
   },
 
   /* ---- a chalk X on the door: nothing left in this one ---- */
-  finish(i, from) { const w = Road.wrecks[i]; if (!w || w.chalk || this.spots.some(q => q.car === i && q.back <= Spots.day)) return; this.chalk(w, from); if (from) Sound.mark(); },
+  finish(i, from) { const w = Road.wrecks[i], L = this.spots.filter(q => q.car === i); if (!w || w.chalk || !L.length || L.some(q => q.back <= Spots.day)) return; this.chalk(w, from); if (from) Sound.mark(); },
   tone() {
     return shapeOnce('chalkmat', () => {
       const c = document.createElement('canvas'), x = c.getContext('2d'), r = makeRandom(77); c.width = c.height = 128; x.fillStyle = '#efe9da';
