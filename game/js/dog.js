@@ -113,7 +113,7 @@ const Dog = {
   lead(dt, b, m) {
     const d = gap(b, m), left = far(b.x, b.z, this.spot.x, this.spot.z); this.wayT -= dt; b.earsGoal = .6;
     if (left < 3.5) { this.halt(dt); this.face(m.x, m.z, dt); if (b.posed !== 'sit') b.strike('sit'); b.lookAt = this.headOf(m); if (d < 7 || this.t > 200) { this.set('follow'); this.happy = 1; this.homeAt = G.time; } }
-    else if (d > 9.5) { this.halt(dt); this.face(m.x, m.z, dt); b.lookAt = this.headOf(m); if (d > 16 && this.wayT < 2) this.go(dt, m.x, m.z, this.trot, 8); } else { const q = this.route.next(b); this.go(dt, q.x, q.z, d > 7.5 ? 1.2 : Math.max(2.4, m.speed + 1), .1); b.lookAt = null; if (b.posed) b.strike(''); }
+    else if (d > 9.5) { this.halt(dt); this.face(m.x, m.z, dt); b.lookAt = this.headOf(m); if (d > 16 && this.wayT < 2) this.go(dt, m.x, m.z, this.trot, 8); } else { const q = this.route.next(b, 1.6, true); this.go(dt, q.x, q.z, d > 7.5 ? 1.2 : Math.max(2.4, m.speed + 1), .1); b.lookAt = null; if (b.posed) b.strike(''); }
     if (this.wayT < 0) { this.wayT = rand(4, 6.5); this.bark(.9); Hud.hear(b.x, b.z); }
   },
   /* Water: he goes to it on his own and has a drink. When there is snow he just eats some. */
