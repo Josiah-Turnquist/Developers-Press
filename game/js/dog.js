@@ -22,7 +22,7 @@ const Dog = {
     this.showOff = this.dozing = false; this.want = null; this.apart = this.lain = 0; this.stage = stage; const pup = stage === 'pup', yaw = this.b ? this.b.yaw : 0, x = this.b ? this.b.x : 0, z = this.b ? this.b.z : 0, tied = this.b && this.b.bandana && this.b.bandana.visible;
     if (this.b) this.b.drop();
     const b = this.b = new DogBody(pup ? 'pup' : 'grown', Game.dogInfo); G.scene.add(b.root);
-    b.scale = stage === 'teen' ? .8 : 1; this.prize = false; this.sees_ = null; b.tone.uOld.value = stage === 'old' ? 1 : 0; this.soaked = b.tone.uWetDog.value = b.swim = b.swimGoal = 0; this.size = pup ? .5 : stage === 'teen' ? .85 : stage === 'old' ? 1.12 : 1;
+    b.scale = stage === 'teen' ? .8 : 1; this.prize = false; this.sees_ = null; b.age(stage === 'old'); this.soaked = b.tone.uWetDog.value = b.swim = b.swimGoal = 0; this.size = pup ? .5 : stage === 'teen' ? .85 : stage === 'old' ? 1.12 : 1;
     b.stepped = (n, lx, lz) => { if (!b.root.visible) return; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), px = b.x + lx * c + lz * s, pz = b.z - lx * s + lz * c, w = surfaceAt(px, pz); if (w === 'snow' || (w === 'dirt' && !pup)) FX.prints.add(px, pz, b.yaw, pup ? 2 : 1); if (b.speed > 5 && (w === 'snow' || w === 'dirt')) FX.dust(px, b.y, pz, 1); if (w === 'water') FX.splash(px, waterY(px, pz), pz, 2, .5); if (far(px, pz, Sound.ear.x, Sound.ear.z) < 9 && (n[0] === 'f' || b.speed < 4)) Sound.step(px, pz, w, pup ? .1 : .17); };
     b.put(x, z, yaw); this.load = null; this.paw = 1; this.scared = 0; this.tired = 0; if (tied && !pup) b.tie(); this.set('follow'); return b;
   },

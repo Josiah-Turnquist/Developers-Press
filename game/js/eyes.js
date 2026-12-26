@@ -29,9 +29,11 @@ class Eye {
     this.o = { shape: [.76, .34, 1, 1], whites: 0x4a3a30, up: .5, low: .5, thick: .12, seam: .72, flat: 0, ...o }; o = this.o;
     this.group = new THREE.Group(); const lit = c => (c.isColor ? c : linear(c));
     this.ball = new THREE.Mesh(shapeOnce('eyeball', () => new THREE.SphereGeometry(1, 28, 20)), eyeMat({ uIrisA: { value: lit(o.iris[0]) }, uIrisB: { value: lit(o.iris[1]) }, uWhites: { value: lit(o.whites) }, uEyeShape: { value: new THREE.Vector4(...o.shape) } }));
-    const lidMat = plainMat({ round: 1, twoSided: 1 }); const lid = way => { const c = lit(o.lid), d = lit(o.rim); return new THREE.Mesh(shapeOnce(`lid ${way} ${[c.r, c.g, c.b, d.r, d.g, d.b, o.thick].map(v => v.toFixed(4))}`, () => lidShape(way, c, d, o.thick)), lidMat); }; this.up = lid(1); this.low = lid(-1);
+    const lidMat = plainMat({ round: 1, twoSided: 1 }); this.up = new THREE.Mesh(undefined, lidMat); this.low = new THREE.Mesh(undefined, lidMat); this.lids(lit(o.lid), lit(o.rim));
     this.up.receiveShadow = this.low.receiveShadow = true; this.group.add(this.ball, this.up, this.low); this.group.scale.setScalar(o.r); this.set(0, 0, 0);
   }
+  /* The color of the lids and of the dark edge around the eye. */
+  lids(c, d = this.rim) { this.rim = d; const lid = way => shapeOnce(`lid ${way} ${[c.r, c.g, c.b, d.r, d.g, d.b, this.o.thick].map(v => v.toFixed(4))}`, () => lidShape(way, c, d, this.o.thick)); this.up.geometry = lid(1); this.low.geometry = lid(-1); }
   /* shut: 0 open, 1 closed. x and y turn the ball. wide: opens them further. smile: the lower lid comes up, the way it does when he is happy. slant: the lids lean to one side (the outer corner drops when he is sad). */
   set(shut, x, y, wide = 0, smile = 0, slant = 0) { const o = this.o, seam = o.low * o.seam - smile * .20, low = o.low * (1 + wide * .22) - smile * .52; this.up.rotation.set(lerp(-o.up - wide * .32, seam, shut), 0, slant); this.low.rotation.set(lerp(low, seam + .01, shut), 0, slant * .6); this.group.scale.z = o.r * (1 - o.flat * shut); this.ball.rotation.set(y, x, 0); }
 }

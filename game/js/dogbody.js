@@ -8,7 +8,7 @@ const both = (name, b) => { const o = {}; o[name + 'L'] = [b[0][0] === '*' ? b[0
    15 inside of the ear, 20 nails, 21 inside of the mouth, 22 teeth, 23 dark lip. */
 const DOG = {
   grown: {
-    q: 1, seed: 5, lickNear: .038, earBack: [.22, 1.08, 1.0, .02],
+    q: 1, seed: 5, lickNear: 0, wayOut: [.0635, .0135, .0170], earBack: [.22, 1.08, 1.0, .02],
     bones: {
       pelvis: [null, 0, .47, -.23], spine: ['pelvis', 0, .485, -.05], chest: ['spine', 0, .48, .12], neck: ['chest', 0, .54, .225], head: ['neck', 0, .672, .328], jaw: ['head', 0, .645, .3716],
       ...both('ear', ['head', .0440, .7440, .3030]), tail: ['pelvis', 0, .50, -.335],
@@ -71,7 +71,7 @@ const DOG = {
     fur: { back: .046, ruff: .080, bib: .078, rump: .070, belly: .056, legBack: .040, leg: .0115, paw: .0058, skull: .0150, cheek: .036, muzzle: .0062, ear: .0150, tail: .058, breech: .078, lift: 1, many: 1 },
   },
   pup: {
-    q: .46, seed: 6, lickNear: .014, gape: .62, earBack: [.30, .62, .20, .12], legScale: .82,
+    q: .46, seed: 6, lickNear: -.029, wayOut: [.0535, .0190, .0280], gape: .62, earBack: [.30, .62, .20, .12], legScale: .82,
     bones: {
       pelvis: [null, 0, .215, -.105], spine: ['pelvis', 0, .222, -.02], chest: ['spine', 0, .22, .055], neck: ['chest', 0, .245, .105], head: ['neck', 0, .322, .142], jaw: ['head', 0, .309, .168],
       ...both('ear', ['head', .0370, .3700, .1380]), tail: ['pelvis', 0, .23, -.155],
@@ -123,7 +123,7 @@ const DOG = {
     ear: { root: [.0370, .3700, .1380], line: [[-.0040, -.0100, .0005, .0170], [.0040, .0040, -.0005, .0205], [.0110, .0092, .0030, .0212], [.0168, .0040, .0100, .0196], [.0202, -.0080, .0165, .0160], [.0216, -.0215, .0210, .0106], [.0214, -.0335, .0232, .0016]], wide: [[.50, -.16, -.85], [.76, -.16, -.62]], cup: .30, thick: .0032 },
     eye: { at: [.0256, .3335, .1950], r: .0096, yaw: .42, pitch: .02, roll: -.10, up: .74 },
     nose: { at: [0, .3165, .2375], k: .54 },
-    mark: { neckA: [0, .235, .095], neckB: [0, .305, .138], bib: [0, .212, .120, .064], cheek: [[.0260, .3080, .1900], [.0455, .3190, .1540], .0225], brow: [.0172, .3580, .2010, .0088], fSock: .075, hSock: .05, fTan: .110, hTan: .092, lip: [.2975, -.02, .180, .2020], teeth: .1980, blazeEnd: .150, front: .2110, chinY: .300 },
+    mark: { neckA: [0, .235, .095], neckB: [0, .305, .138], bib: [0, .212, .120, .064], cheek: [[.0260, .3080, .1900], [.0455, .3190, .1540], .0225], brow: [.0172, .3580, .2010, .0088], fSock: .075, hSock: .05, fTan: .110, hTan: .092, lip: [.2975, -.02, .180, .2020], rim: .0064, teeth: .1980, blazeEnd: .150, front: .2110, chinY: .300 },
     fur: { back: .021, ruff: .025, bib: .026, rump: .024, belly: .021, legBack: .014, leg: .0088, paw: .0050, skull: .0105, cheek: .0160, muzzle: .0044, ear: .0100, tail: .030, breech: .023, lift: 1.5, many: 3.1 },
   },
 };
@@ -183,7 +183,7 @@ function modelDog(plan) {
   const teeth = (list, bone) => { const k = new Kit(2); for (const [x, y, z, h, r] of list) for (const s of [1, -1]) k.pole([x * s, y, z], [x * s * 1.04, y + h, z + Math.abs(h) * .12], r, r * .25, 0xf2ead8, 6); hard.push(bitSkin(k, ids[bone], 22)); };
   { const F = M.teeth || M.front, y = M.lip[0]; teeth([[.0115 * q, y + .003 * q, F - .004 * q, .0125 * q, .0026 * q], [.0070 * q, y + .003 * q, F + .003 * q, .0055 * q, .0018 * q], [.0025 * q, y + .003 * q, F + .005 * q, .005 * q, .0017 * q]], 'jaw'); teeth([[.0128 * q, y + .012 * q, F + .002 * q, -.0135 * q, .0028 * q]], 'head'); }
   // the inside of the mouth: skin that faces the gap between the jaws and is covered when his mouth is shut
-  for (const [s, way, other] of [[head, -1, jaw], [jaw, 1, head]]) for (let v = 0; v < s.count; v++) { const x = s.position[v * 3], y = s.position[v * 3 + 1], z = s.position[v * 3 + 2]; if (s.part[v] === 4 && s.normal[v * 3 + 1] * way > .72 && Math.abs(x) < .022 * q && z > M.lip[2] - .003 * q && z < M.lip[3] + .002 * q && (way > 0 ? y > M.lip[0] - .006 * q : y < M.lip[0] + .012 * q) && other.field(x, y, z) < (way > 0 ? .0045 : .0005) * q) s.part[v] = 21; else if (way > 0 && s.part[v] === 4 && z > M.lip[2] && head.field(x, y, z) < -.0012 * q) s.part[v] = 23; }
+  for (const [s, way, other] of [[head, -1, jaw], [jaw, 1, head]]) for (let v = 0; v < s.count; v++) { const x = s.position[v * 3], y = s.position[v * 3 + 1], z = s.position[v * 3 + 2]; if (s.part[v] === 4 && s.normal[v * 3 + 1] * way > .72 && Math.abs(x) < .022 * q && z > M.lip[2] - .003 * q && z < M.lip[3] + .002 * q && (way > 0 ? y > M.lip[0] - .006 * q : y < M.lip[0] + .012 * q) && other.field(x, y, z) < (way > 0 ? .0045 : .0005) * q) s.part[v] = 21; else if (way > 0 && s.part[v] === 4 && z > M.lip[2] && y > M.lip[0] - (M.rim || 1) && head.field(x, y, z) < -.0012 * q) s.part[v] = 23; }
   const skins = [body, legs, head, jaw, ...ears, ...hard], skin = gather(skins);
 
   /* ---- which way fur grows, how long and how thick, for every spot ---- */
@@ -211,7 +211,7 @@ function modelDog(plan) {
     if (p === 9) { const high = smooth(M.hTan, M.hTan * 1.55, y), rearF = smooth(-.1, -.6, n.z) * smooth(M.hTan * .75, M.hTan * 1.25, y), flow = smooth(.74, 1.08, y / plan.bones.hUL[2]); return { many: lerp(q < 1 ? 9 : 11.5, 3.6, Math.max(high, rearF)) * many, len: lerp(lerp(f.leg, f.back, high), f.breech, rearF), wide: lerp(.0038, .0092, Math.max(high, rearF)) * W, lift: lerp(.12, .42, Math.max(high, rearF)) * up, comb: [n.x * .1, lerp(-1, -.66, flow), lerp(lerp(-.35, -.7, rearF), -1, flow)], messy: lerp(.10, .15, Math.max(high, rearF)), swirl: .26, shine: .55 }; }
     return null;
   };
-  const deep = -.0035 * q, F4 = [body.field, legs.field, head.field, jaw.field], buried = (x, y, z) => { let k = 0; for (const g of F4) { const d = g(x, y, z); if (d < deep && ++k) return true; } return false; };
+  const deep = -.0035 * q, F4 = [body.field, legs.field, head.field, jaw.field], chin = (y, z) => M.rim && y < M.lip[0] - M.rim && z > M.lip[2], buried = (x, y, z) => { for (const g of F4) if (g(x, y, z) < deep && !(g === head.field && chin(y, z))) return true; return false; };      // a pup's chin hides inside his muzzle, but you see it when he yawns
   const roots = growHair(skin, rule, plan.seed, buried);
 
   // under the bandana and under the hide coat the fur is pressed flat
@@ -288,17 +288,28 @@ const wetMat = color => paint(new THREE.MeshPhongMaterial({ color, shininess: 26
       sky = hemisphereLights[0].skyColor;
     #endif
     sky = mix(sky, vec3(dot(sky, vec3(.333))), .6); totalEmissiveRadiance += sky*open*wetHole*(.012 + .046*smoothstep(.15, .95, dot(normal, up))); }` });
-/* The tongue: a soft strip with a crease down the middle. Three shapes in one: lying in his mouth, hanging out over the front of the jaw, and curled up over his nose. */
-const LICK = [[.0125, .064], [.0150, .094], [.0390, .1200], [.0700, .1265], [.0980, .1120]];
+/* The tongue: a soft strip, thicker in the middle, with a crease down the top. It lies in his mouth, slides out over his lower lip and hangs down from there, or curls up over his nose.
+   Here it is flat. TONGUE bends it along the way out of his mouth: uWay is where the lip is, how high, and how round his chin is. */
+const LICK = [[.0115, .052], [.0165, .080], [.0400, .0915], [.0665, .0965], [.0900, .0885]];
 const tongueShape = () => shapeOnce('tongue', () => {
-  const p = [], r = [], l = [], i = [], nu = 22, nv = 10; for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) {
-    const u = a / nu, v = b / nv * 2 - 1, tip = Math.sqrt(1 - Math.pow(u, 7)), end = 1 - smooth(.78, 1, u), t = Math.max(0, u - .42) / .58, up = Math.sin(Math.min(1, u / .42) * Math.PI * .5), round = .0046 * (1 - v * v) * lerp(.4, 1, end) - .0024 * Math.exp(-v * v * 26) * end;
-    p.push(v * .0140 * tip * (.78 + .30 * u), round + .0125 * up - .047 * Math.pow(t, 1.45), .064 * Math.min(u, .42) / .42 + .018 * Math.sin(t * 2.2)); r.push(v * .0122 * tip * (.86 + .14 * u), round + .0120 * up - .003 * (1 - end), .052 * u);
-    { const f = t * 4, k = Math.min(3, Math.floor(f)), w = f - k, P = j => LICK[clamp(j, 0, 4)], c = q => { const [A, B, C, D] = [P(k - 1)[q], P(k)[q], P(k + 1)[q], P(k + 2)[q]]; return .5 * (2 * B + (C - A) * w + (2 * A - 5 * B + 4 * C - D) * w * w + (3 * B - A - 3 * C + D) * w * w * w); }; l.push(v * .0140 * tip * (.78 + .34 * u), t ? c(0) + round * (1 - t) : round + .0125 * up, t ? c(1) + round * t : .064 * u / .42); }
-    if (a < nu && b < nv) { const q = a * (nv + 1) + b, r = q + nv + 1; i.push(q, r, q + 1, q + 1, r, r + 1); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('inside', new THREE.Float32BufferAttribute(r, 3)); g.setAttribute('licking', new THREE.Float32BufferAttribute(l, 3)); g.setIndex(i); g.computeVertexNormals();
-  const turned = new THREE.BufferGeometry(); turned.setAttribute('position', g.attributes.licking); turned.setIndex(i); turned.computeVertexNormals(); g.setAttribute('lickSide', turned.attributes.normal); return g;
+  const p = [], l = [], f = [], i = [], nu = 24, nv = 10, ring = nv * 2; for (let a = 0; a <= nu; a++) for (let b = 0; b < ring; b++) {
+    const u = a / nu, top = b <= nv, v = top ? b / nv * 2 - 1 : 3 - b / nv * 2, tip = Math.sqrt(1 - Math.pow(u, 7)), end = 1 - smooth(.78, 1, u), t = Math.max(0, u - .42) / .58, up = Math.sin(Math.min(1, u / .42) * Math.PI * .5), x = v * .0140 * tip;
+    const o = top ? .0046 * (1 - v * v) * lerp(.4, 1, end) - .0024 * Math.exp(-v * v * 26) * end : -.0030 * Math.sqrt(1 - v * v) * lerp(.35, 1, end);
+    p.push(x * (.78 + .30 * u), o, u); f.push(x * (.78 + .30 * u), o, u * .118);
+    { const g = t * 4, k = Math.min(3, Math.floor(g)), w = g - k, P = j => LICK[clamp(j, 0, 4)], c = q => { const [A, B, C, D] = [P(k - 1)[q], P(k)[q], P(k + 1)[q], P(k + 2)[q]]; return .5 * (2 * B + (C - A) * w + (2 * A - 5 * B + 4 * C - D) * w * w + (3 * B - A - 3 * C + D) * w * w * w); }; l.push(x * (.78 + .34 * u), t ? c(0) + o * (1 - t) : o + LICK[0][0] * up, t ? c(1) + o * t : LICK[0][1] * u / .42); }
+    if (a < nu) { const q = a * ring + b, n = a * ring + (b + 1) % ring; i.push(q, q + ring, n, n, q + ring, n + ring); } }
+  const sides = L => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.setIndex(i); g.computeVertexNormals(); return g.attributes.normal; };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', sides(f)); g.setAttribute('licking', new THREE.Float32BufferAttribute(l, 3)); g.setAttribute('lickSide', sides(l)); g.setIndex(i); g.boundingSphere = new THREE.Sphere(new V3(0, .01, .06), .11); return g;
 });
+const TONGUE = {
+  vHead: `attribute vec3 licking, lickSide; uniform float uOut, uLick, uSide, uNear, uHang, uLoll, uCurl; uniform vec3 uWay;
+    vec4 wayOut(float d) {      // d along the way. xy: how far forward and up that is, zw: which way it goes there
+      float q = min(1., d/.026)*1.5708; if (d < uWay.x) return vec4(d, uWay.y*sin(q), normalize(vec2(1., uWay.y*60.4*cos(q))));
+      float e = min((d - uWay.x)/uWay.z, uHang), m = max(0., d - uWay.x - uWay.z*uHang); return vec4(uWay.x + uWay.z*sin(e) + cos(uHang)*m, uWay.y - uWay.z*(1. - cos(e)) - sin(uHang)*m, cos(e), -sin(e)); }`,
+  vNormal: `{ vec4 w = wayOut(position.z*mix(.052, .124, uOut)); objectNormal = normalize(mix(vec3(objectNormal.x, objectNormal.y*w.z + objectNormal.z*w.w, objectNormal.z*w.z - objectNormal.y*w.w), lickSide, uLick)); }`,
+  vPlace: `{ float d = position.z*mix(.052, .124, uOut), o = position.y + uCurl*uOut*.012*pow(max(0., position.z - .6)/.4, 2.); vec4 w = wayOut(d);
+    transformed = mix(vec3(position.x*mix(.90, 1., uOut) + uLoll*max(0., d - uWay.x), w.y + o*w.z, w.x - o*w.w), licking + vec3(uSide*.020*smoothstep(.40, 1., position.z), 0., -uNear*smoothstep(.16, .60, position.z)), uLick); }`,
+};
 
 class DogBody extends Beast {
   constructor(stage, look) {
@@ -325,8 +336,10 @@ class DogBody extends Beast {
     });
     { const whiskers = () => { const k = new Kit(11), q = plan.q, r = makeRandom(4), c = linear(0xb9b4ac), F = plan.mark.front; for (const s of [1, -1]) for (let i = 0; i < 9; i++) { const row = i % 3, col = Math.floor(i / 3), a = new V3(s * (.0265 - col * .0022) * q, plan.mark.lip[0] + (.012 + row * .0055) * q, F - (.026 - col * .0105) * q), L = (.050 + r() * .022) * q, d = new V3(s * (.86 + r() * .1), .12 - row * .12 - r() * .1, -.18 + col * .22).normalize(), w = .00042 * Math.max(q, .7); let p = a, u; for (let j = 1; j <= 4; j++) { const t = j / 4, n = a.clone().addScaledVector(d, L * t); n.y -= t * t * L * .22; const e = w * (1 - (j - 1) / 4), g = w * (1 - t); k.face([[p.x, p.y + e, p.z], [p.x, p.y - e, p.z], [n.x, n.y - g, n.z], [n.x, n.y + g, n.z]], 0xb9b4ac); p = n; } } return k.shape(); };
       const m = new THREE.Mesh(plan.whiskers || (plan.whiskers = whiskers()), plainMat({ twoSided: 1 })); m.position.set(-Z[1], -Z[2], -Z[3]); this.whiskers = m; tip.add(m); }
-    const J = plan.bones.jaw, chin = plan.jaw[plan.jaw.length - 1], t = new THREE.Mesh(tongueShape(), paint(new THREE.MeshPhongMaterial({ color: 0xc9606c, shininess: 50, specular: 0x4a3a3a, side: THREE.DoubleSide }), { key: 'tongue', uniforms: this.lick = { uOut: { value: 0 }, uLick: { value: 0 }, uSide: { value: 0 }, uNear: { value: plan.lickNear } }, vHead: 'attribute vec3 inside, licking, lickSide; uniform float uOut, uLick, uSide, uNear;', vNormal: 'objectNormal = normalize(mix(objectNormal, lickSide, uLick));', vPlace: 'transformed = mix(mix(inside, transformed, uOut), licking + vec3(uSide*.020*smoothstep(.40, 1., inside.z/.052), 0., -uNear*smoothstep(.16, .60, inside.z/.052)), uLick);' })); t.position.set(0, plan.mark.lip[0] - J[2] - .001 * plan.q, chin.a[2] + chin.r - J[3] - .0793 * plan.q); t.receiveShadow = true; this.tongue = t; this.tongueY = t.position.y; this.bone.jaw.add(t);
+    const J = plan.bones.jaw, chin = plan.jaw[plan.jaw.length - 1], t = new THREE.Mesh(tongueShape(), paint(new THREE.MeshPhongMaterial({ color: 0xc9606c, shininess: 50, specular: 0x4a3a3a, side: THREE.DoubleSide }), { key: 'tongue', uniforms: this.lick = { uOut: { value: 0 }, uLick: { value: 0 }, uSide: { value: 0 }, uNear: { value: plan.lickNear }, uHang: { value: 1.3 }, uLoll: { value: 0 }, uCurl: { value: .35 }, uWay: { value: new V3(...plan.wayOut) } }, ...TONGUE })); t.position.set(0, plan.mark.lip[0] - J[2] - .001 * plan.q, chin.a[2] + chin.r - J[3] - .0793 * plan.q); t.receiveShadow = true; this.tongue = t; this.tongueY = t.position.y; this.bone.jaw.add(t);
   }
+  /* When he is old he is gray around the eyes and on his muzzle. */
+  age(old) { const c = this.dress.lid; this.tone.uOld.value = old ? 1 : 0; for (const e of this.eyes) e.lids(old ? new THREE.Color(Math.max(c.r, .135), Math.max(c.g, .130), Math.max(c.b, .126)) : c); }
   /* A long bushy tail, for wolves. */
   longTail(look) {
     const m = new THREE.Mesh(shapeOnce('wolftail', () => { const k = new Kit(4); k.pole([0, .01, .02], [0, -.07, -.13], .024, .034, 0x5c5952, 8); k.pole([0, -.07, -.13], [0, -.2, -.2], .034, .03, 0x4c4943, 8); k.pole([0, -.2, -.2], [0, -.32, -.225], .03, .008, 0x33302c, 8); return k.shape(); }), plainMat({ round: 1 })); m.castShadow = true; this.bone.tail.add(m);
@@ -412,7 +425,11 @@ class DogBody extends Beast {
     for (const [S, q, more] of [['L', 1, M.browL], ['R', -1, M.browR]]) { const w = B['brow' + S], up = clamp(M.brow + more - ly * 1.7 + lx * q * 1.1, -.7, 1.25) - shut * .35; w.position.set(R['brow' + S].x - R.head.x - q * M.inner * .0026 * fs, R['brow' + S].y - R.head.y + (up * .0092 + M.inner * .0034) * fs, R['brow' + S].z - R.head.z + (up * .0012 + M.inner * .0014) * fs); w.rotation.z = -q * M.inner * .52; }
     for (const [S, q] of [['L', 1], ['R', -1]]) { const w = B['lip' + S], a = M.smile; w.position.set(R['lip' + S].x - R.head.x + q * a * .0034 * fs, R['lip' + S].y - R.head.y + a * .0088 * fs, R['lip' + S].z - R.head.z - a * .0070 * fs); }
     { const n = M.nose * Math.sin(this.t * 34), w = B.snout; w.position.set(R.snout.x - R.head.x, R.snout.y - R.head.y + (n * .0013 + M.nose * .0006) * fs, R.snout.z - R.head.z - Math.abs(n) * .0006 * fs); w.rotation.set(-n * .030, 0, 0); this.nose.scale.setScalar(this.plan.nose.k * (1 + n * .030)); }
-    this.tongue.visible = open > .1 || M.lick > .02 || M.blep > .02; this.tongue.scale.setScalar(k * 1.04); this.tongue.rotation.x = .04 - .10 * open; const agape = Math.max(smooth(.35, 1, this.A.jaw), smooth(.12, .45, this.mouth) * .55); this.tongue.position.y = this.tongueY + .011 * k * agape; const out = Math.max(smooth(.44, .68, this.mouth), M.blep); this.lick.uOut.value = out * (1 + pant); this.lick.uLick.value = M.lick; this.lick.uSide.value = M.tside;
+    this.tongue.visible = open > .1 || M.lick > .02 || M.blep > .02; this.tongue.scale.setScalar(k * 1.04); const agape = Math.max(smooth(.35, 1, this.A.jaw), smooth(.12, .45, this.mouth) * .55), out = Math.max(smooth(.44, .68, this.mouth), M.blep), held = smooth(.1, .4, M.blep), J = B.jaw.matrixWorld.elements, L = this.lick;
+    this.tongue.rotation.x = lerp(.04 - .10 * open, 0, out); this.tongue.position.y = this.tongueY + k * lerp(.011 * agape, .006, out); L.uOut.value = out * (1 + pant);
+    // it hangs straight down whichever way he holds his head, a little stiff and a little late. held: he stretches it out himself, in a yawn (a pup's jaw is so short that it still falls over his chin)
+    L.uHang.value += (lerp(clamp(lerp(1.3, Math.atan2(J[5], -J[9]), .7), .45, 1.65), k < 1 ? 1 : .2, held) - L.uHang.value) * ease(9, dt); L.uCurl.value = lerp(.35, 1, held); L.uLoll.value += (clamp(-J[1] / (Math.hypot(J[1], J[5], J[9]) || 1) * .8 - this.turning * .10 + .22 * Math.sin(this.t * .31), -.7, .7) - L.uLoll.value) * ease(6, dt);
+    this.lick.uLick.value = M.lick; this.lick.uSide.value = M.tside;
     this.flow.set(-this.turning * .1, -clamp(this.airSpeed * .06, -.4, .4), -clamp(this.speed * .075 / Math.sqrt(this.size), 0, .75)); this.tone.uFlow.value.lerp(this.flow, ease(6, dt));
     // far away fewer, wider tufts are enough
     const c = G.camera.position, d = Math.hypot(c.x - this.x, c.y - this.y, c.z - this.z) * Math.tan(G.camera.fov * Math.PI / 360) / .53, share = clamp(6.5 / Math.max(d, .1), .05, 1); if (Math.abs(share - this.share) > .08 * this.share) { this.furry(share); if (this.brush) thinHair(this.brush, share * G.detail.fur); }
