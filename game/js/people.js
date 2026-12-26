@@ -208,6 +208,20 @@ const STANCES = {   // hip drop, lean, feet [z, x] left and right, rise of the h
   bend: { drop: .2, lean: 1.0, L: [.1, .02], R: [-.1, .02], heel: [0, .2] },
 };
 
+/* How a leg moves through one step, taken from how people really walk and run. While it is free, the foot peels off and folds up behind him,
+   and only then the knee comes forward, never higher than his belt buckle.
+   Each row: how far along (0 the toes leave the ground, 1 the foot lands), thigh forward, knee bend, heel up, in degrees.
+   Kept as the path of his toes: [ahead, up, turn of the foot]. peel: how far into the standing part of the step the heel starts to rise. */
+const footPath = (K, hipUp, peel) => {
+  const out = [], rad = Math.PI / 180, at = (w, c) => { let i = 0; while (i < K.length - 2 && w > K[i + 1][0]) i++; const a = K[Math.max(0, i - 1)], b = K[i], d = K[i + 1], e = K[Math.min(K.length - 1, i + 2)], h = d[0] - b[0], t = (w - b[0]) / h, m0 = i ? (d[c] - a[c]) / (d[0] - a[0]) * h : d[c] - b[c], m1 = i < K.length - 2 ? (e[c] - b[c]) / (e[0] - b[0]) * h : d[c] - b[c], t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * b[c] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * d[c] + (t3 - t2) * m1; };
+  for (let i = 0; i <= 40; i++) { const w = i / 40, T = at(w, 1) * rad, S = T - at(w, 2) * rad, f = at(w, 3) * rad; out.push([-.116 + .42 * (Math.sin(T) + Math.sin(S)) - .10 * Math.sin(f) + .10 * Math.cos(f), hipUp - .42 * (Math.cos(T) + Math.cos(S)) - .10 * Math.cos(f) - .10 * Math.sin(f), f]); }
+  const lo = out[0][1], hi = out[40][1]; out.forEach((q, i) => q[1] = Math.max(0, q[1] - lerp(lo, hi, i / 40))); out.peel = peel; return out;      // he leaves the ground and lands on it exactly
+};
+const RUN_STEP = footPath([[0, -23, 17, 54], [.12, -22, 44, 82], [.24, -11, 76, 100], [.36, 3, 97, 102], [.48, 18, 101, 88], [.60, 31, 89, 60], [.72, 38, 64, 28], [.84, 38, 34, 3], [.93, 33, 18, -8], [1, 27, 14, -6]], .866, .42);
+const WALK_STEP = footPath([[0, -20, 14, 50], [.15, -13, 41, 64], [.30, 1, 59, 57], [.45, 14, 59, 36], [.60, 23, 45, 14], [.75, 27, 24, -4], [.88, 25, 9, -13], [1, 20, 4, -13]], .872, .5);
+/* Where that foot is: on the ground it moves straight back, in the air it follows the path. c: 0 ahead, 1 up, 2 turn. */
+const footAt = (P, on, u, c) => { if (on) return c === 0 ? lerp(P[40][0], P[0][0], u) : c === 1 ? 0 : u > P.peel ? P[0][2] * Math.pow((u - P.peel) / (1 - P.peel), 1.5) : u < .16 ? P[40][2] * (1 - u / .16) : 0; const f = clamp(u) * 40, i = Math.min(39, Math.floor(f)); return lerp(P[i][c], P[i + 1][c], f - i); };
+
 class Person {
   constructor(outfit) {
     const o = this.outfit = OUTFITS[outfit]; this.root = new THREE.Group(); this.tip = new THREE.Group(); this.root.add(this.tip); const hair = manHair(outfit);
@@ -242,9 +256,9 @@ class Person {
     const B = this.bone, v = this.speed, t = this.t;
     this.moving += (part(.05, .5, v + Math.abs(this.turning) * .12) - this.moving) * ease(11, dt);
     this.running += (part(2.2, 4.4, v) - this.running) * ease(8, dt);
-    const m = this.moving, run = this.running, go = Math.max(v, Math.abs(this.turning) * .22), stride = lerp(.7 + .5 * v, 1.25 + .3 * v, run), duty = lerp(.62, .36, run);
+    const m = this.moving, run = this.running, go = Math.max(v, Math.abs(this.turning) * .22), stride = lerp(.7 + .5 * v, 1.25 + .36 * v, run), duty = lerp(.62, .31, run);
     this.phase = (this.phase + dt * go / stride) % 1;
-    const p = this.phase * TAU, sw = Math.sin(p) * m;
+    const p = this.phase * TAU, sw = Math.sin(p) * m, turn = Math.cos(p + .5 * run) * m;      // turn: hips go forward with the leading leg, shoulders and arms the other way
     let drop = 0, lean = 0, posed = 0; const F = { L: [0, 0], R: [0, 0] }, heel = [0, 0];
     for (const s in this.stance) {
       this.stance[s] += (this.stanceGoal[s] - this.stance[s]) * ease(8, dt); const w = this.stance[s]; if (w < .003) continue;
@@ -253,16 +267,16 @@ class Person {
     }
     const T0 = this.touch; this.stoop += ((T0 && T0.low && this.handsPose === T0.as ? T0.low : 0) - this.stoop) * ease(6, dt); lean += this.stoop;      // a pup is small: lean down to reach him
     this.flinch = Math.max(0, this.flinch - dt * 2.2);
-    const bob = m * lerp(.014, .045, run) * Math.cos(p * 2 + lerp(0, .9, run)), breath = Math.sin(t * 1.7) * .006, shiver = this.cold * Math.sin(t * 38) * .014;
-    const hipY = .98 - drop - m * lerp(.02, .075, run) + bob - this.flinch * .1, fwd = lean + m * lerp(.05, .27, run) + this.flinch * .4;
+    const bob = m * lerp(.026 * part(.3, 1.8, v), .032, run) * Math.cos(p * 2 + lerp(2.39, 1.17, run)), breath = Math.sin(t * 1.7) * .006, shiver = this.cold * Math.sin(t * 38) * .014;
+    const hipY = .98 - drop - m * lerp(.008 + .022 * part(.3, 1.8, v), .075, run) + bob - this.flinch * .1, fwd = lean + m * lerp(.075, .32, run) + this.flinch * .4;
     this.root.position.set(this.x, this.y + this.air, this.z); this.root.rotation.y = this.yaw;
     this.lie += (this.lieGoal - this.lie) * ease(3, dt);
     let feetY = 0, tilt = 0; if (this.lie > .02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = groundY(this.x + s * .8, this.z + c * .8), h = groundY(this.x - s, this.z - c); feetY = clamp(f - this.y, -.4, .4); tilt = Math.atan(clamp((h - f) / 1.8, -.6, .6)); }   // lie along the slope
     this.tip.rotation.x = (tilt - Math.PI / 2) * this.lie; this.tip.position.set(0, (.13 - .04 * this.sprawl + feetY) * this.lie, .8 * this.lie);
     B.hips.position.set(0, hipY, -fwd * .1 - (this.stance.sit > .1 ? .1 * this.stance.sit : 0));
-    B.hips.rotation.set(fwd * .35, -sw * lerp(.1, .2, run), clamp(-this.turning * v * .012, -.12, .12) + sw * .03);
-    B.belly.rotation.set(fwd * .33 + breath, sw * lerp(.08, .16, run), 0);
-    B.chest.rotation.set(fwd * .32 + breath, sw * lerp(.1, .22, run) + shiver, -sw * .02);
+    B.hips.rotation.set(fwd * .35, -turn * lerp(.09, .15, run), clamp(-this.turning * v * .012, -.12, .12) + sw * .03);
+    B.belly.rotation.set(fwd * .33 + breath, turn * lerp(.07, .13, run), 0);
+    B.chest.rotation.set(fwd * .32 + breath, turn * lerp(.1, .20, run) + shiver, -sw * .02);
     let yaw = 0, pitch = 0;
     if (this.lookAt) { const L = this.lookAt, d = far(this.x, this.z, L.x, L.z); yaw = clamp(turnGap(this.yaw, headingTo(this.x, this.z, L.x, L.z)), -1.2, 1.2); pitch = clamp(-Math.atan2(L.y - (this.y + 1.62 - drop), Math.max(d, .2)), -.7, .85); }
     this.lookYaw += (yaw - this.lookYaw) * ease(6, dt); this.lookPitch += (pitch - this.lookPitch) * ease(6, dt);
@@ -274,9 +288,9 @@ class Person {
     const free = this.arms.easy / Math.max(sum, .01); this.lit += (this.litGoal - this.lit) * ease(6, dt); if (this.lit > .003) for (let i = 0; i < 7; i++) A.L[i] = lerp(A.L[i], (ARMS.torch.L[i] === undefined ? ARM_REST[i] : ARMS.torch.L[i]) * sum, this.lit * free);      // a torch is held up whenever that hand has nothing else to do
     if (this.throwT >= 0) { this.throwT += dt; const u = this.throwT; if (u > .75) this.throwT = -1; const w = u < .28 ? smooth(0, .28, u) : 1 - smooth(.42, .75, u); A.R[0] = lerp(A.R[0], u < .28 ? 1.5 * smooth(0, .28, u) : lerp(1.5, -2.1, smooth(.28, .42, u)), Math.max(w, .01)); A.R[3] = lerp(A.R[3], u < .28 ? -1.3 : -.3, w); }
     for (const [f, s] of [['L', 1], ['R', -1]]) {
-      const loose = f === 'L' ? free * (1 - this.lit) : free, swing = -s * Math.sin(p) * m * lerp(.42, .85, run) * loose;
-      B['armU' + f].rotation.set(A[f][0] / sum + swing - fwd * .35 * loose, s * -A[f][2] / sum, s * (A[f][1] / sum + run * m * .06 * loose));
-      B['armL' + f].rotation.set(A[f][3] / sum - m * loose * lerp(.12, 1.15, run) + Math.min(0, swing) * .4 * loose, 0, 0);
+      const loose = f === 'L' ? free * (1 - this.lit) : free, swing = s * turn * lerp(.36, .56, run) * loose, drive = run * m * loose;
+      B['armU' + f].rotation.set(A[f][0] / sum + swing - fwd * .35 * loose + drive * .24, s * -A[f][2] / sum, s * (A[f][1] / sum + drive * .06));
+      B['armL' + f].rotation.set(A[f][3] / sum - m * loose * lerp(.12, 1.42, run) + (run > .5 ? swing * .30 : Math.min(0, swing) * .4) * loose, 0, 0);
       const h = B['hand' + f], full = h.children.some(q => q.isMesh && q.visible), want = full ? 1 : lerp(A[f][6] / sum, .8, run * free); this.grip[f] += (want - this.grip[f]) * ease(12, dt); const g = this.grip[f];
       h.rotation.set(A[f][4] / sum, -s * A[f][5] / sum, 0); B['finA' + f].rotation.z = -s * (.02 + 1.42 * g); B['finB' + f].rotation.z = -s * (.02 + 1.62 * g); B['thumb' + f].rotation.set(.30 * g, 0, -s * (.10 + .55 * g));
     }
@@ -285,11 +299,10 @@ class Person {
     for (const a in REACH) { const w = this.arms[a] / sum; if (w > .02) for (const f in REACH[a]) { const [bone, x, y, z, out] = REACH[a][f]; if (a === 'hold' && !this.held.length) continue; this.reachWait.push([f, bone, x, y, z, out, w]); } }
     // legs
     B.hips.updateMatrix(); this.inv.copy(B.hips.matrix).invert();
-    const G_ = this.leg, reach = Math.min(stride * duty * .5, .44) * m, c = Math.cos(this.yaw), s_ = Math.sin(this.yaw);
+    const G_ = this.leg, far_ = clamp(stride * duty / .78), quick = Math.min(1, v / 4.4), c = Math.cos(this.yaw), s_ = Math.sin(this.yaw);
     for (const [f, side, off, hi] of [['L', 1, 0, 0], ['R', -1, .5, 1]]) {
-      const q = (this.phase + off) % 1, on = q < duty, u = on ? q / duty : (q - duty) / (1 - duty), e = u * u * (3 - 2 * u);
-      let z = (on ? lerp(reach, -reach, u) : lerp(-reach, reach, e)) + F[f][0], lift = (on ? 0 : Math.sin(u * Math.PI) * lerp(.07, .17, run)) * m, x = side * (.10 + F[f][1] - .025 * m);
-      let fold = on ? (u > .55 ? (u - .55) * 2.2 : u < .2 ? -(.2 - u) * 1.6 : 0) * m : (Math.sin(Math.min(1, u * 1.3) * Math.PI) * lerp(.5, 1.1, run) + (1 - e) * .95 - e * .32) * m;
+      const q = (this.phase + off) % 1, on = q < duty, u = on ? q / duty : (q - duty) / (1 - duty), mix = (c, a, b) => (run < .003 ? footAt(WALK_STEP, on, u, c) * a : lerp(footAt(WALK_STEP, on, u, c) * a, footAt(RUN_STEP, on, u, c) * b, run)) * m;
+      let z = mix(0, far_, quick) + F[f][0], lift = mix(1, .45 + .55 * far_, lerp(.62, 1, part(3, 5.6, v))), fold = mix(2, .4 + .6 * far_, 1), x = side * (.10 + F[f][1] - .025 * m);
       fold = lerp(fold, 0, Math.min(1, posed) * (1 - m)) + heel[hi];
       if (this.air) { lift += .12; fold += .5; z += f === 'L' ? .16 : -.1; }
       const wx = this.x + x * c + z * s_, wz = this.z - x * s_ + z * c; let y = lift; if (!this.air && this.lie < .3) y += clamp(groundY(wx, wz) - this.y, -.45, .45);

@@ -7,7 +7,7 @@ const SHAPES = {};
 const shapeOnce = (name, make) => SHAPES[name] || (SHAPES[name] = make());
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new V3(), tmpC = new THREE.Color();
 
-const KIND = { plain: 0, plank: 1, log: 2, end: 3, stone: 4, canvas: 5, rope: 6, metal: 7, straw: 8, paint: 9, bark: 10, coal: 11, snow: 12, ice: 13, chink: 14, steel: 15, concrete: 16, rubber: 17, glass: 18, gloss: 19 };      // steel: painted metal, such as signs and rails. gloss: car paint and chrome
+const KIND = { plain: 0, plank: 1, log: 2, end: 3, stone: 4, canvas: 5, rope: 6, metal: 7, straw: 8, paint: 9, bark: 10, coal: 11, snow: 12, ice: 13, chink: 14, rust: 15, concrete: 16, rubber: 17, glass: 18 };      // rust: painted metal that has been out in the weather for years
 /* Some colors always mean the same stuff. */
 const KIND_OF = { 0x8c877e: 'stone', 0x7d776d: 'stone', 0x5d5850: 'stone', 0x6b5a48: 'stone', 0xb9ab8f: 'chink', 0xa58a5c: 'rope', 0xb09566: 'rope', 0xc9a94f: 'straw', 0x8d4438: 'paint', 0x7d3a30: 'paint', 0xcfc2aa: 'paint', 0x1d1a18: 'coal', 0x2b2724: 'coal', 0x3a342f: 'coal', 0x55504b: 'stone', 0xb08a3c: 'metal', 0xb9923f: 'metal', 0x9da3a8: 'metal' };
 
@@ -43,11 +43,11 @@ class Kit {
     } }
     this.rim = 0; return this;
   }
-  /* A round pole from one point to another. Thick ones are never perfectly round or straight, unless o.even and o.straight say so. */
+  /* A round pole from one point to another. Thick ones are never perfectly round or straight. */
   pole(a, b, r1, r2, color, sides = 6, o = {}) {
     const A = new V3(...a), dir = new V3(...b).sub(A), len = dir.length(), thick = Math.max(r1, r2), n = thick > .1 ? Math.max(sides, 11) : thick > .03 ? Math.max(sides, 8) : sides; if (len < 1e-6) return this;
     const m = this.start(new THREE.Matrix4().compose(A, new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir.normalize()), new V3(1, 1, 1))), c = this.tone(color, o), kind = this.kindOf(color, o, 'log'), rope = kind === KIND.rope, round = Math.max(1, Math.round(thick * TAU / .5)), slip = [this.r() * 3, this.r() * 3], slope = (r1 - r2) / len;
-    const bits = o.straight || rope || thick < .04 || len < thick * 5 ? 1 : clamp(Math.round(len / 1.1), 1, 5), wob = thick * .05, rows = [], lump = Array.from({ length: n }, () => 1 + (this.r() - .5) * (thick > .05 && !o.even ? .07 : 0));
+    const bits = o.straight || rope || thick < .04 || len < thick * 5 ? 1 : clamp(Math.round(len / 1.1), 1, 5), wob = thick * .05, rows = [], lump = Array.from({ length: n }, () => 1 + (this.r() - .5) * (thick > .05 ? .07 : 0));
     for (let k = 0; k <= bits; k++) { const t = k / bits, r = lerp(r1, r2, t) * (k && k < bits ? 1 + (this.r() - .5) * .08 : 1), ox = k && k < bits ? (this.r() - .5) * wob * 2 : 0, oz = k && k < bits ? (this.r() - .5) * wob * 2 : 0, row = []; for (let j = 0; j <= n; j++) { const q = j / n * TAU, s = Math.sin(q), e = Math.cos(q), R = r * lump[j % n]; row.push([[ox + s * R, t * len, oz + e * R], [s, slope, e], rope ? [j / n, t * len / .055 + slip[1]] : [j / n * round + slip[0], t * len / 1.6 + slip[1]]]); } rows.push(row); }
     for (let k = 0; k < bits; k++) for (let j = 0; j < n; j++) for (const [y, x] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) { const q = rows[k + y][j + x]; this.dot(m, q[0], q[1], q[2], c, kind); }
     if (!o.open && !rope) for (const [row, s] of [[rows[0], -1], [rows[bits], 1]]) { const y = row[0][0][1], f = kind === KIND.log || kind === KIND.bark ? KIND.end : kind, uv = p => kind === KIND.metal || kind === KIND.plain ? [0, 0] : [p[0], p[2]]; for (let j = 0; j < n; j++) for (const p of s > 0 ? [[0, y, 0], row[j][0], row[j + 1][0]] : [[0, y, 0], row[j + 1][0], row[j][0]]) this.dot(m, p, [0, s, 0], uv(p), c, f); }
@@ -130,25 +130,25 @@ function plainMat(o = {}) {
   const name = 'plain' + JSON.stringify(o); if (MATS[name]) return MATS[name];
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: o.twoSided ? THREE.DoubleSide : THREE.FrontSide }); if (o.glow) m.emissive = linear(o.glow);
   return MATS[name] = paint(m, {
-    key: name, nearFade: o.nearFade, uniforms: { uWood: { value: TILES.wood() }, uBark: { value: TILES.bark() }, uRockTile: { value: TILES.rock() }, uWeave: { value: TILES.weave() }, uFolds: { value: TILES.folds() }, uPits: { value: TILES.pits() } },
+    key: name, nearFade: o.nearFade, uniforms: { uWood: { value: TILES.wood() }, uBark: { value: TILES.bark() }, uRockTile: { value: TILES.rock() }, uWeave: { value: TILES.weave() }, uFolds: { value: TILES.folds() }, uRust: { value: TILES.rust() } },
     vHead: 'attribute float aKind; varying vec2 vGrain; varying float vStuff, vDry; uniform float uSnow, uIce;',
     vPlace: `vGrain = uv; vDry = step(31.5, aKind); vStuff = aKind - 32.*vDry;
       if (aKind > 11.5 && aKind < 12.5) { float up = smoothstep(.12, 1., uSnow)*${(o.snow ? 1 : 0).toFixed(1)}; transformed.y += uv.x*up; if (up < .02) transformed *= 0.; }
       if (aKind > 12.5 && aKind < 13.5) { if (uSnow < .5) transformed *= 0.; }
       ${o.thin ? `transformed += objectNormal*max(0., length((modelMatrix*vec4(transformed,1.)).xyz-cameraPosition)*${(.00062 * o.thin).toFixed(6)} - .028);   // thin steel far away stays wide enough to see` : ''}`,
-    fHead: `uniform sampler2D uWood, uBark, uRockTile, uWeave, uFolds, uPits; uniform vec3 uWaterSky; uniform float uIce; varying vec2 vGrain; varying float vStuff, vDry;
+    fHead: `uniform sampler2D uWood, uBark, uRockTile, uWeave, uFolds, uRust; uniform vec3 uWaterSky; uniform float uIce; varying vec2 vGrain; varying float vStuff, vDry;
       // the sky, the trees and the ground around you, as something smooth shows them. r: which way it looks
       vec3 around(vec3 r) { vec2 d = normalize(r.xz + 1e-4), s = r.xz/(max(r.y, 0.) + .22); float t = .030 + .10*softNoise(d*6.3 + 40.) + .045*softNoise(d*23. + 80.), up = smoothstep(t - .014, t + .014, r.y), cloud = smoothstep(.42, .80, softNoise(s*1.7 + 9.)*.65 + softNoise(s*4.3)*.35);
-        return uWaterSky*mix(mix(vec3(.30,.32,.17), vec3(.15,.20,.15), smoothstep(-.10,-.02, r.y)), vec3(mix(1.20, .58, clamp(r.y*1.3, 0., 1.))) + vec3(.62,.50,.42)*cloud, up); }
+        return uWaterSky*mix(mix(vec3(.30,.28,.19), vec3(.15,.17,.13), smoothstep(-.10,-.02, r.y)), vec3(mix(1.20, .58, clamp(r.y*1.3, 0., 1.))) + vec3(.58,.50,.44)*cloud, up); }
       ${GLSL_PRESS}${GLSL_SIDES}`,
     fNormal: `
       float shiny = 0., rough = .5; vec3 mirrored = vec3(0.); {
       int k = int(vStuff + .5); vec3 c = diffuseColor.rgb, n = normalize(normal); vec2 g = vGrain; float stain = softNoise(vGround.xz*1.1 + vGround.y*1.7);
-      if (k == 1 || k == 2 || k == 9) {                                       // boards, logs, painted boards
+      if (k == 1 || k == 2 || k == 9) {                                       // boards, logs, old paint
         vec2 q = k == 2 ? g*vec2(1.,.8) : g; vec4 t = texture2D(uWood, q), f = texture2D(uWood, q*vec2(3.1,.7)+.31); float h = t.b*.65+f.b*.35; rough = h;
-        c *= mix(.52, 1.30, h)*(.74+.52*t.a)*(.84+.30*stain); float gray = (.10+.30*smoothstep(.30,.85,stain*.6+f.a*.55))*(1.-.7*vDry); c = mix(c, vec3(dot(c, vec3(.34,.46,.20)))*vec3(1.04,1.,.95), gray);
+        c *= mix(.52, 1.30, h)*(.74+.52*t.a)*(.84+.30*stain); float gray = (.22+.55*smoothstep(.30,.85,stain*.6+f.a*.55))*(1.-.7*vDry); c = mix(c, vec3(dot(c, vec3(.34,.46,.20)))*vec3(1.04,1.,.95), gray);
         n = pressed(n, q, (t.xy-.5)*2.*.7 + (f.xy-.5)*2.*.45, k == 2 ? .62 : .50);
-        if (k == 9) { float worn = smoothstep(.56,.74, f.a*.42 + (1.-h)*.52 + softNoise(vec2(g.x*1.7, g.y*.9))*.34); c = mix(diffuseColor.rgb*(.74+.28*h)*(.90+.16*stain), vec3(.34,.27,.19)*(.5+.8*h), worn*.10); }
+        if (k == 9) { float worn = smoothstep(.56,.74, f.a*.42 + (1.-h)*.52 + softNoise(vec2(g.x*1.7, g.y*.9))*.34); c = mix(diffuseColor.rgb*(.60+.34*h)*(.78+.34*stain), vec3(.215,.185,.15)*(.5+.8*h), worn*.8); }
       } else if (k == 3) {                                                    // cut ends: rings and small cracks
         float r = length(g), a = atan(g.y, g.x), ring = .5+.5*sin(r*165. + softNoise(g*21.)*4.5), crack = smoothstep(.045,.0,abs(fract(a*1.114+softNoise(vec2(a*1.3,r*9.))*.12+.5)-.5))*smoothstep(.015,.07,r); c = mix(c, vec3(.52,.385,.235)*(.5+dot(c,vec3(1.1))), .42)*(.70+.32*ring)*(1.-.55*crack)*(.82+.3*stain);
       } else if (k == 4) {                                                    // stone
@@ -166,18 +166,22 @@ function plainMat(o = {}) {
       else if (k == 13) { shiny = .9; c = mix(vec3(.55,.70,.80), vec3(.80,.90,.96), clamp(g.y,0.,1.)); }
       else if (k > 14) {
         vec3 wn = normalize((vec4(normal,0.)*viewMatrix).xyz), q3 = vGround, tn = wn, eye = normalize(cameraPosition - q3); float low = softNoise(q3.xz*.8+q3.y*1.1)*.50 + softNoise(q3.zy*2.1+q3.x*1.7+4.)*.32 + softNoise(q3.xy*5.3+q3.z*3.9)*.18, upright = 1.-abs(wn.y);
-        if (k == 15 || k == 19) {                                                     // painted metal: good paint with a little dust on it, more where g.x says things get dusty
-          vec2 b = layTile(uPits, q3*3.3+.4, tn, 0.); rough = .5; float up = max(wn.y, 0.), dust = clamp((.05+.26*up)*(.35+low) + .30*smoothstep(.52,1.05, g.x+(low-.5)*.5)*(1.-.5*up), 0., 1.);
-          c *= (.94+.10*low)*(.97+.05*b.y); c = mix(c, vec3(.36,.33,.285)*(.85+.25*b.y), dust*.42); shiny = .72*(1.-dust*1.5);
-          if (k == 19) { float f = pow(1.-max(dot(wn, eye), 0.), 4.); mirrored = around(reflect(-eye, wn))*mix(vec3(.05+.45*f), vec3(.42+.40*f), g.y)*(1.-dust); c *= 1.-.45*g.y; }      // g.y: chrome
-        } else if (k == 16) {                                                 // concrete: light and even, a shade darker where water runs down
-          vec2 a = layTile(uRockTile, q3*.41, tn, .07), b = layTile(uPits, q3*1.9, tn, .06); n = normalize((viewMatrix*vec4(tn,0.)).xyz); rough = b.x; float run = smoothstep(.55,.95, softNoise(vec2(dot(q3.xz,vec2(4.3,3.7)), q3.y*.35)))*upright;
-          c *= (.88+.12*a.y+.07*b.y)*(.92+.14*low); c *= 1.-.09*run;
-        } else if (k == 17) {                                                 // tire: black, with a little dust on top
-          vec2 b = layTile(uPits, q3*4.7, tn, .10); n = normalize((viewMatrix*vec4(tn,0.)).xyz); c *= .82+.25*b.y; c = mix(c, vec3(.20,.185,.16)*(.8+.3*b.y), (.03+.09*max(wn.y,0.))*(.6+.6*low));
-        } else {                                                              // window glass: dark, with the sky and the trees in it. It has no inner side, so from in there you see straight out
-          float f = pow(1.-max(dot(wn, eye), 0.), 4.), dust = clamp(.02+.12*low*low, 0., 1.); vec3 bent = normalize(wn + .045*vec3(sin(q3.y*4.+q3.x*2.), sin(q3.x*2.4+q3.z*2.1), sin(q3.y*3.-q3.z*1.7)));
-          c = mix(vec3(.012,.018,.022), c, dust*.6); mirrored = around(reflect(-eye, bent))*(.24+.72*f)*(1.-dust*.6); shiny = .95*(1.-dust*.6);
+        if (k == 15) {                                                        // painted metal: bleached by the sun, dusty on top, and rust that eats in from the edges and seams, where g.x says it is worn
+          vec2 a = layTile(uRust, q3*.83, tn, 0.), b = layTile(uRust, q3*3.3+.4, tn, 0.); float up = max(wn.y, 0.), eat = g.x*1.02 - .10 + (low-.5)*.78 + (a.x-.5)*.80 + (b.x-.5)*.42, r = smoothstep(.50,.56,eat), lift = smoothstep(.435,.50,eat)*(1.-r);
+          vec3 rust = mix(vec3(.034,.019,.013), vec3(.150,.066,.031), clamp(a.y*.95+b.y*.62-.30, 0., 1.))*mix(1.12, .66, smoothstep(.62,1.05,eat)), coat = c*(.80+.28*low)*(.90+.18*b.y); float chalk = .14 + .24*smoothstep(.3,.8,low) + .32*up; coat = mix(coat, vec3(dot(coat,vec3(.36,.5,.14)))*1.14+.014, chalk);
+          float run = smoothstep(.62,.92, softNoise(vec2(dot(q3.xz,vec2(13.3,11.7)), q3.y*.9)))*upright; coat = mix(coat, coat*vec3(.66,.50,.38), run*smoothstep(.14,.60,g.x+low*.4-.1)*.60); coat = mix(coat, min(coat*1.40+.045, vec3(.72)), lift*.7);
+          float car = step(900., g.y), dirt = car*smoothstep(.74,.14, g.y-1000. + (low-.5)*.55 + (b.x-.5)*.30)*.60, dust = up*(.06+.24*low); c = mix(mix(coat, rust, r), vec3(.150,.122,.092)*(.75+.5*b.y), min(dirt+dust, .8));      // a car also has road dirt on it, low down
+          rough = mix(.5, b.x, r); shiny = .42*(1.-r)*(1.-chalk*1.1)*(1.-dirt); if (r > .02) { tn = wn; layTile(uRust, q3*.83, tn, .42*r); layTile(uRust, q3*3.3+.4, tn, .42*r); n = normalize((viewMatrix*vec4(tn,0.)).xyz); }
+          if (car > .5 && r < .98) { float f = pow(1.-max(dot(wn, eye), 0.), 4.); mirrored = around(reflect(-eye, wn))*(.022+.30*f)*(1.-r)*(1.-dirt*1.3)*(1.-min(dust*2.5, .8)); }
+        } else if (k == 16) {                                                 // concrete: pitted, darker where water runs down, a little green low on the wall
+          vec2 a = layTile(uRockTile, q3*.41, tn, .18), b = layTile(uRust, q3*1.9, tn, .13); n = normalize((viewMatrix*vec4(tn,0.)).xyz); rough = b.x; float run = smoothstep(.48,.88, softNoise(vec2(dot(q3.xz,vec2(4.3,3.7)), q3.y*.35)))*upright;
+          c *= (.72+.28*a.y+.18*b.y)*(.83+.25*low); c = mix(c, c*vec3(.56,.53,.48), run*.46); c = mix(c, vec3(.10,.115,.055)*(.6+.8*b.x), smoothstep(.66,.92,low+(a.x-.5)*.6)*.34*g.x*2.); c *= 1.-.56*smoothstep(.040,.0,abs(a.x-.33))*step(.55,low);
+        } else if (k == 17) {                                                 // old tire: gray, dusty, cracked
+          vec2 b = layTile(uRust, q3*4.7, tn, .2); n = normalize((viewMatrix*vec4(tn,0.)).xyz); c *= .74+.44*b.y; c = mix(c, vec3(.17,.145,.115)*(.7+.5*b.y), (.16+.42*max(wn.y,0.))*(.6+.6*low));
+        } else {                                                              // dusty window glass with the sky and the trees in it. It has no inner side, so from in there you see straight out
+          float f = pow(1.-max(dot(wn, eye), 0.), 4.), dust = clamp(.13+.55*low*low+.26*softNoise(vec2(dot(q3.xz,vec2(11.,9.)), q3.y*1.3)), 0., 1.); vec3 bent = normalize(wn + .045*vec3(sin(q3.y*4.+q3.x*2.), sin(q3.x*2.4+q3.z*2.1), sin(q3.y*3.-q3.z*1.7)));
+          c = mix(vec3(.012,.016,.019), c, dust*.62); mirrored = around(reflect(-eye, bent))*(.17+.66*f)*(1.-dust*.78); shiny = .85*(1.-dust*.7);
+          vec3 rp = q3-uRoom; if (abs(rp.x) < uRoomSize.x+.5 && abs(rp.z) < uRoomSize.z+.5 && abs(rp.y-1.5) < 2.5 && dot(wn.xz, rp.xz) < 0.) { c *= .4; mirrored = uWaterSky*(.40+.62*dust)*(.90+.25*softNoise(q3.zy*.9+q3.x)); shiny = 0.; }      // from inside the room it belongs to: daylight coming through the dust
         }
       } else if (k == 14) { rough = softNoise(vGround.xy*19.+vGround.z*17.); c *= (.66+.44*rough)*(.74+.4*stain); }
       ${o.snow ? `

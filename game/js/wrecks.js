@@ -1,12 +1,12 @@
 'use strict';
-/* The cars, trucks and the school bus. They were modeled once (see art/ in this folder) and are kept as packed lists of corner points in wrecks-data.js.
-   Every point knows what it is made of, how dark its corner is and how worn it is. The paint color is picked when one is put in the valley. */
+/* The dead cars, trucks and the school bus. They were modeled once (see art/ in this folder) and are kept as packed lists of corner points in wrecks-data.js.
+   Every point knows what it is made of, how dark its corner is, how worn it is, and (as 1000 and more) how high above the road it sits, for the dirt. The paint color is picked when one is put in the valley. */
 
 const Wrecks = {
-  /* What the parts are made of, in the order the models use: [surface, color, how dusty, chrome]. A and B are the paint of this one car. */
-  STUFF: [['gloss', 'A'], ['gloss', 'B'], ['steel', 0x9a9fa3], ['gloss', 0xdfe3e5, 1, 1], ['steel', 0x2b2f34], ['glass', 0x9aa6aa], ['rubber', 0x26282a], ['plain', 0x16181a], ['canvas', 0x7a563c], ['steel', 0xc4281a], ['steel', 0xf0912a], ['glass', 0xe8eff2], ['steel', 0x8a6a46], ['canvas', 0x6f8468], ['canvas', 0x4a4238], ['canvas', 0xa08a66], ['rubber', 0x232527], ['gloss', 0xf4f1e8]],
-  /* Some models use a color of their own for a part: the inside of the bus is pale green steel. */
-  OWN: { bus: { 14: ['steel', 0xcfd9c4, .4] } }, stuff(name, i) { const o = this.OWN[name]; return o && o[i] || this.STUFF[i]; },
+  /* What the parts are made of, in the order the models use: [surface, color]. A and B are the paint of this one car. */
+  STUFF: [['rust', 'A'], ['rust', 'B'], ['rust', 0x86827a], ['rust', 0xb4b0a6], ['rust', 0x2e2c2b], ['glass', 0x8c877b], ['rubber', 0x3a3836], ['plain', 0x191715], ['canvas', 0x5a4030], ['rust', 0x7d1c14], ['rust', 0xb4691c], ['glass', 0xb8b2a0], ['rust', 0x6e5236], ['canvas', 0x5f6a52], ['canvas', 0x3b332b], ['canvas', 0x7a6a50], ['rubber', 0x2c2a28], ['rust', 0xd3cdbd]],
+  /* Some models use a color of their own for a part: the inside of the bus is pale green steel, and it has stayed dry, so there is less rust on it. */
+  OWN: { bus: { 14: ['rust', 0xa3ad97, .52] } }, stuff(name, i) { const o = this.OWN[name]; return o && o[i] || this.STUFF[i]; },
   shapes: {}, tones: {},
   bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; },
   /* Unpack one model. The models look toward -y with z up. In the valley they look toward +z with y up. */
@@ -15,7 +15,7 @@ const Wrecks = {
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), kind = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const x = P[i] / 4096, y = P[n * 2 + i] / 4096, z = -P[n + i] / 4096, a = N[i] / 127, b = N[n * 2 + i] / 127, c = -N[n + i] / 127, s = this.stuff(name, Q[i]); pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; nor[i * 3] = a; nor[i * 3 + 1] = b; nor[i * 3 + 2] = c; kind[i] = KIND[s[0]];
-      if (kind[i] > 14) { uv[i * 2] = Q[n * 2 + i] / 255 * (s[2] || 1); uv[i * 2 + 1] = s[3] || 0; } else { const A = Math.abs(a), B = Math.abs(b), C = Math.abs(c); uv[i * 2] = A > B && A > C ? z : x; uv[i * 2 + 1] = B > A && B > C ? z : y; }
+      if (kind[i] > 14) { uv[i * 2] = Q[n * 2 + i] / 255 * (s[2] || 1); uv[i * 2 + 1] = 1000 + y; } else { const A = Math.abs(a), B = Math.abs(b), C = Math.abs(c); uv[i * 2] = A > B && A > C ? z : x; uv[i * 2 + 1] = B > A && B > C ? z : y; }
     }
     const f = (a, k) => new THREE.BufferAttribute(a, k); return this.shapes[name] = { n, I, stuff: Q.subarray(0, n), shade: Q.subarray(n, n * 2), pos: f(pos, 3), nor: f(nor, 3), uv: f(uv, 2), kind: f(kind, 1), groups: D.groups, box: D.box, snow: this.snow(D) };
   },

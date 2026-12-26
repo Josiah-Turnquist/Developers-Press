@@ -1,6 +1,6 @@
 'use strict';
 /* Every page: the title, pause, settings, how to play, the tapes, and the page where you make your dog.
-   A page is things lying on something: the hood of the truck, his blanket by the fire, the wall of the bus, or the bottom of the ice box. */
+   A page is things lying on something: the hood of the old truck, a tarp by the fire, or the wall of the bus. */
 
 const Menu = {
   hide() { $('menu').hidden = true; $('over').hidden = true; },
@@ -23,17 +23,13 @@ const Menu = {
 
   /* ---- pages ---- */
   /* title goes on the road sign. fill puts things on the page, back is where "Back" goes.
-     o: on (hood, blanket, wall or icebox), dark (by the fire), aside (a few words next to the sign), cls */
+     o: on (hood, tarp or wall), dark (by the fire), aside (a few words next to the sign), cls */
   open(title, fill, back, o = {}) {
     const p = el('section', 'page ' + (o.cls || '')), body = el('div', 'body'), h = el('div', 'head'); if (back) { const b = strip({ text: 'Back', icon: 'back', cls: 'nav', fn: back }); b.dataset.name = 'Back'; h.append(b); } h.append(el('h2', title.length > 13 ? 'plate long' : 'plate', title)); if (o.aside) h.append(el('p', 'aside', o.aside)); fill(body, h); p.append(h, body); this.put(p, back, o);
   },
-  /* What the dog brought him: his ball or a stick at the edge of the page, and a leaf or two that came in with him. Somewhere else on every page. */
-  brought(t, seed) {
-    const r = makeRandom(seed), side = r() < .4 ? 1 : -1, put = (cls, x, y, turn) => { const m = el('i', cls); m.style.left = (side > 0 ? x : 100 - x) + '%'; m.style.top = y + '%'; m.style.rotate = turn + 'deg'; t.append(m); };
-    if (r() < .55) put('ball', 3 + r() * 3, 93 + r() * 3, 0); else put('stick', 9 + r() * 5, 95 + r() * 2, r() * 40 - 20);
-    put('leaf', 93 + r() * 4, 88 + r() * 6, r() * 80 - 40); if (r() < .7) put('leaf two', 24 + r() * 14, 95 + r() * 3, r() * 80 - 40);
-  },
-  put(p, back, o = {}) { const v = $('over'), t = el('div', `table ${o.on || 'hood'}${o.dark ? ' dark' : ''}`); v.textContent = ''; if (!['wall', 'icebox'].includes(o.on)) this.brought(t, (p.querySelector('.plate') || p).textContent.length * 7 + 3); v.append(t, p); v.hidden = false; $('menu').style.visibility = 'hidden'; this.backTo = back; if (o.focus !== false) this.first(p); },
+  /* He was here too: a few muddy paw prints across whatever the page lies on, somewhere different on every page. */
+  paws(t, seed) { const r = makeRandom(seed), way = r() * 5 - 2.5, n = 3 + Math.floor(r() * 2); let x = 46 + r() * 34, y = 62 + r() * 20; for (let i = 0; i < n; i++) { const m = el('i', 'mud'), s = i % 2 ? 4 : -4; m.style.left = x + Math.cos(way) * s + '%'; m.style.top = y + Math.sin(way) * s * 1.7 + '%'; m.style.transform = `rotate(${way + (r() - .5) * .3}rad)`; m.style.opacity = .30 + r() * .3; x += Math.sin(way) * 8; y -= Math.cos(way) * 14; t.append(m); } },
+  put(p, back, o = {}) { const v = $('over'), t = el('div', `table ${o.on || 'hood'}${o.dark ? ' dark' : ''}`); v.textContent = ''; if (o.on !== 'wall') this.paws(t, (p.querySelector('.plate') || p).textContent.length * 7 + 3); v.append(t, p); v.hidden = false; $('menu').style.visibility = 'hidden'; this.backTo = back; if (o.focus !== false) this.first(p); },
   first(p) { const f = p.querySelector('.body button.main') || p.querySelector('.body button:not(:disabled), .body input') || p.querySelector('button'); if (f) f.focus({ preventScroll: true }); },
   back() { $('over').hidden = true; $('menu').style.visibility = ''; this.backTo = null; if (this.paused) this.pause(true); else if (!$('menu').hidden) this.title(); },
 
@@ -132,7 +128,7 @@ const Menu = {
 const Maker = {
   open_: false, NAMES: ['Boone', 'Juniper', 'Huck', 'Birdie', 'Scout', 'Moose', 'Tilly', 'Banjo', 'Willa', 'Rooster', 'Hazel', 'Otis', 'Pepper', 'Gus', 'Clover', 'Waylon'],
   /* The coat's real name, what it says on the paint chip, and its colors from most to least. */
-  COATS: { blackTri: ['Black tri', 'Night Shift', '#1b1b1f', '#8d5128', '#efeae0'], blueMerle: ['Blue merle', 'Road Salt', '#8b96a3', '#24262c', '#efeae0'], redMerle: ['Red merle', 'Maple Swirl', '#c79a7a', '#7a3a22', '#efeae0'], redTri: ['Red tri', 'Barn Door', '#6f3219', '#c08a52', '#efeae0'] },
+  COATS: { blackTri: ['Black tri', 'Night Shift', '#1b1b1f', '#8d5128', '#efeae0'], blueMerle: ['Blue merle', 'Road Salt', '#8b96a3', '#24262c', '#efeae0'], redMerle: ['Red merle', 'Rust Bucket', '#c79a7a', '#7a3a22', '#efeae0'], redTri: ['Red tri', 'Old Brick', '#6f3219', '#c08a52', '#efeae0'] },
   IRIS: { brown: ['Brown', 1], blue: ['Blue', 2], odd: ['One of each', 3], amber: ['Amber', 4] },
   /* The color on a paint chip. Merle coats are blotchy, so their chips are too. */
   paint(k) {

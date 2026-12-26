@@ -9,7 +9,7 @@ const SHEEP = {
     ...both('fU', ['chest', .105, .50, .23]), ...both('fL', ['*fU', .108, .33, .215]), ...both('fP', ['*fL', .108, .12, .235]),
     ...both('hU', ['pelvis', .105, .52, -.30]), ...both('hL', ['*hU', .108, .35, -.235]), ...both('hP', ['*hL', .108, .185, -.35]),
   },
-  toes: { f: .265, h: -.305 }, legScale: 1.02,
+  toes: { f: .265, h: -.305 }, legScale: 1.02, rest: { lie: { ...POSES.lie, spread: .01, hock: 1.32 } },      // a lying sheep keeps its legs tucked under the wool
   // parts: 1 body, 2 neck, 3 tops of the legs, 4 woolly head, 6 face, 7 bare legs, 8 hooves
   wool: [
     { a: [0, .600, -.325], b: [0, .618, -.12], r: [.186, .208], bone: 'pelvis', part: 1 }, { a: [0, .604, -.12], b: [0, .600, .09], r: [.212, .208], bone: 'spine', part: 1 }, { a: [0, .530, -.16], b: [0, .528, .08], r: [.172, .170], bone: 'spine', part: 1 },
@@ -95,7 +95,7 @@ const bellShape = () => shapeOnce('bell', () => {
 });
 class Sheep extends Beast {
   constructor(look = 'dark', bell = false) {
-    const d = dressSheep(look), tone = hairTone({ uStrands: { value: woolPicture() }, uKinds: { value: 4 }, uDroop: { value: .06 }, uRootDark: { value: .30 }, uCurl: { value: 1 } });
+    const d = dressSheep(look), tone = hairTone({ uKinds: { value: 4 }, uStrands: { value: woolPicture() }, uDroop: { value: .06 }, uRootDark: { value: .30 }, uCurl: { value: 1 } });
     super(SHEEP, d.skin, paint(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'sheepskin', vHead: 'varying vec3 vRest;', vPlace: 'vRest = position;', fHead: 'varying vec3 vRest;', fColor: 'diffuseColor.rgb *= .80 + .40*softNoise(vRest.xy*170. + vRest.z*190.);' }));
     const fat = shapeOnce('sheepshade', () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal)*.022*smoothstep(.38, .48, position.y)*(1.-smoothstep(.40,.46,position.z));'); }; m.customProgramCacheKey = () => 'sheepshade'; return m; }); this.skin.customDepthMaterial = fat;
     this.look = look; this.tone = tone; this.fur = hairMesh(hairGeo(d.roots, d.tone, d.more), tone, this.skin); this.root.add(this.fur); this.share = 1; thinHair(this.fur, G.detail.fur); this.blinkAt = rand(1, 5); this.eyes = [];

@@ -68,12 +68,12 @@ const Swap = {
   NOTES: [
     'The lid still works, and so do you.\n\nTake what you need. Leave what you can. I come by when my knees let me.\n\nR.',
     'Somebody was here. Somebody with a dog.\n\nGood. I was starting to think I was writing to the raccoons.\n\nR.',
-    'The men on the bridge want three food now. Last month it was one.\n\nAt night it is Gary in the chair. Gary sleeps.\n\nYou did not hear that from me.\n\nR.',
+    'The men on the bridge want three food now. Last year it was one.\n\nAt night it is Gary in the chair. Gary sleeps.\n\nYou did not hear that from me.\n\nR.',
     'What is the dog\'s name? Write it on the lid.\n\nI am tired of calling {him} The Dog.\n\nR.',
     '{n}. That is a good name.\n\nI had one like {him} once. He ate a couch.\n\nR.',
     'If you ever get a radio going, I am on it. Mostly I talk to nobody.\n\nIt would be nice if it was somebody.\n\nR.',
     'I saw your smoke. I did not come over. I hope that is all right.\n\nSome of us are out of practice.\n\nR.',
-    'Do not use the tape on something stupid. It is the good kind, and nobody is making more.\n\nYes, I used some on my glasses.\n\nR.',
+    'Do not use the tape on something stupid. It is the last good kind there is.\n\nYes, I used some on my glasses.\n\nR.',
     'There is a sunny spot behind the pumps around four. If you see an old woman asleep in it, let her.\n\nR.',
     'I do not have any news. I just like knowing you will open this.\n\nR.',
   ],
@@ -81,7 +81,7 @@ const Swap = {
   GIFTS: [
     [2, () => { Pack.get('med', 1, true); Pack.get('tape', 1, true); return '+1 medicine, +1 tape'; }, 'You left food. Nobody leaves food.\n\nThere is something under the lid for you. Do not argue, I will not be here.\n\nR.'],
     [5, () => { if (Pack.dogCoat) { Pack.get('hide', 2, true); return '+2 hide'; } Pack.dogCoat = true; Dog.b.dressUp(true); Dog.happy = 1; return 'A coat for {n}'; }, 'This was my good coat. I cut it down.\n\nIt will fit {n} better than it fits me.\n\nR.'],
-    [8, () => { Needs.man.food = Needs.man.water = Needs.dog.food = Needs.dog.water = 100; Dog.happy = 1; return 'A root beer. Warm, and a year old. We split it'; }, 'I was saving this for a special day.\n\nThen I thought: what day would that be?\n\nR.'],
+    [8, () => { Needs.man.food = Needs.man.water = Needs.dog.food = Needs.dog.water = 100; Dog.happy = 1; return 'A root beer. Warm, and five years old. We split it'; }, 'I was saving this for a special day.\n\nThen I thought: what day would that be?\n\nR.'],
   ],
 
   start(o) { Object.assign(this, { day: 0, took: [], kind: 0, notes: 0, gifts: 0, gift: 0, ...o }); Acts.add({ who: 'man', at: Road.BOX, r: 1.5, rank: 1, on: () => !Wild.busy && Needs.on && Man.b.speed < 3, label: 'Open the box', up: 1.05, fn: () => this.open() }); },
@@ -98,7 +98,7 @@ const Swap = {
       this.today().forEach(([give, get], i) => { const k = Object.keys(get)[0], gone = this.took.includes(i), b = strip({ text: gone ? 'Gone' : `${get[k]} ${Pack.NAMES[k]}`, face: thing(k), end: gone ? '' : el('span', 'for', 'for', Camp.price(give)), fn: () => { if (Pack[k] >= Pack.room(k)) { Hud.pop(`No room for more ${Pack.NAMES[k]}`); return; } Pack.pay(give); Pack.get(k, get[k], true); this.took.push(i); Sound.cloth(Man.x, Man.z); again(); } }); b.disabled = gone || !Pack.can(give); L.append(b); });
       const left = strip({ text: 'Leave 1 food', small: 'For whoever comes next', icon: 'food', cls: 'leave', fn: () => { Pack.food--; this.kind++; Sound.good(); Dog.trust = Math.min(100, Dog.trust + 1); again(); } }); left.disabled = Pack.food < 1; L.append(left);
       const have = el('div', 'goods small'); for (const k in Pack.NAMES) if (Pack[k]) have.append(el('div', 'good', thing(k), el('b', '', String(Pack[k])), el('span', 'flag', Pack.NAMES[k]))); s.append(el('div', 'swap', Hud.paper('note', words), el('div', 'col', L, have.children.length ? have : '')));
-    }, shut, { on: 'icebox', aside: 'The ice box by the gas station', cls: 'box', focus: false }); const f = $('over').querySelector('.strips button:not(:disabled)') || $('over').querySelector('.nav'); f.focus({ preventScroll: true });
+    }, shut, { on: 'icebox', aside: 'The old ice box by the gas station', cls: 'box', focus: false }); const f = $('over').querySelector('.strips button:not(:disabled)') || $('over').querySelector('.nav'); f.focus({ preventScroll: true });
   },
 };
 
@@ -115,7 +115,7 @@ const Radio = {
     ['I drove a school bus for thirty one years. Number fourteen.', 'She is still out there on the highway, where I left her.'],
     ['The last day, there were twenty three kids on it. I walked every one of them home.', 'It took until dark. I still know all the stops.'],
     ['If somebody is living in that bus: good.', 'The heater never worked. Kick the door on the left side, low.'],
-    ['I counted today. I have talked on this thing for more than four hundred days.', 'This is the first week I brushed my hair for it.'],
+    ['I counted today. I have talked on this thing for almost two thousand days.', 'This is the first week I brushed my hair for it.'],
     ['Do you know what I miss?', 'Being annoyed by somebody.'],
     ['There was a light out that way last night. I am not going to say where.', 'You know where.'],
     ['I could walk out there and say this to your face. Maybe I will, when it is warmer.', 'I am glad you are there. Both of you. I heard {him} bark once, when the wind was right.'],

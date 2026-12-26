@@ -11,7 +11,7 @@ class Brush {
   }
   /* A soft blob of snow. */
   pad(x, y, rx, ry, turn, power) { const c = this.on.snow; c.save(); c.globalCompositeOperation = 'lighten'; c.translate(x, y); c.rotate(turn); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1), q = Math.round(clamp(power) * 255); g.addColorStop(0, `rgb(${q},${q},${q})`); g.addColorStop(.62, `rgb(${q * .8 | 0},${q * .8 | 0},${q * .8 | 0})`); g.addColorStop(1, 'rgb(0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); }
-  leaf(x, y, r, turn, light, long = 1.15) { const g = v => { const q = Math.round(clamp(v) * 255); return `rgb(${q},${q},${q})`; }; for (const k of ['green', 'light']) { const c = this.on[k]; c.save(); c.translate(x, y); c.rotate(turn); c.scale(1, long); c.fillStyle = k === 'green' ? '#fff' : g(light); c.beginPath(); c.moveTo(0, -r * 1.15); c.quadraticCurveTo(r * 1.15, -r * .55, r * .8, r * .35); c.quadraticCurveTo(r * .4, r, 0, r); c.quadraticCurveTo(-r * .4, r, -r * .8, r * .35); c.quadraticCurveTo(-r * 1.15, -r * .55, 0, -r * 1.15); c.fill(); if (k === 'light') { c.strokeStyle = g(light + .13); c.lineWidth = Math.max(1, r * .12); c.beginPath(); c.moveTo(0, -r * .9); c.lineTo(0, r * 1.1); c.stroke(); } c.restore(); } }
+  leaf(x, y, r, turn, light, long = 1.15, hold = 1) { const g = v => { const q = Math.round(clamp(v) * 255); return `rgb(${q},${q},${q})`; }; for (const k of ['green', 'light']) { const c = this.on[k]; c.save(); c.translate(x, y); c.rotate(turn); c.scale(1, long); c.fillStyle = g(k === 'green' ? hold : light); c.beginPath(); c.moveTo(0, -r * 1.15); c.quadraticCurveTo(r * 1.15, -r * .55, r * .8, r * .35); c.quadraticCurveTo(r * .4, r, 0, r); c.quadraticCurveTo(-r * .4, r, -r * .8, r * .35); c.quadraticCurveTo(-r * 1.15, -r * .55, 0, -r * 1.15); c.fill(); if (k === 'light') { c.strokeStyle = g(light + .13); c.lineWidth = Math.max(1, r * .12); c.beginPath(); c.moveTo(0, -r * .9); c.lineTo(0, r * 1.1); c.stroke(); } c.restore(); } }
   /* Put the four layers together. Smaller copies for far away keep as much cover as the big one, so trees do not get thin with distance. */
   done() {
     const { w, h } = this, L = {}; for (const k in this.on) L[k] = this.on[k].getImageData(0, 0, w, h).data; const D = new Uint8Array(w * h * 4); for (let i = 0; i < D.length; i += 4) { D[i] = L.light[i]; D[i + 1] = L.green[i]; D[i + 2] = L.snow[i]; D[i + 3] = L.cover[i]; }
@@ -48,16 +48,16 @@ const PICS = {
     }
     return k.done();
   }),
-  /* Bare twigs with leaves that can be switched on. Two for trees on the left, two for bushes on the right. */
+  /* Bare twigs with leaves on them. Two for trees on the left, two for bushes on the right. How green a leaf is drawn here says how long it hangs on: the pale ones drop first when the year gets late. */
   twigs: () => shapeOnce('pic-twigs', () => {
-    const W = 512, H = 512, k = new Brush(W, H, 41), r = k.r;
+    const k = new Brush(1024, 1024, 41), r = k.r; for (const c of Object.values(k.on)) c.scale(2, 2);      // drawn twice as fine as the numbers below say
     for (let q = 0; q < 4; q++) {
       const cx = q % 2 * 256 + 128, cy = (q >> 1) * 256, bush = q % 2, x0 = cx - 122, x1 = cx + 122, y1 = cy + 250;
       const grow = (x, y, a, len, w, deep) => {
         if (x < x0 + 14 || x > x1 - 14 || y > y1 - 12) return; const pts = bendLine(x, y, a + (cx - x) * -.0022 * Math.sin(a), len, (r() - .5) * .7, 5); for (const p of pts) { p[0] = clamp(p[0], x0, x1); p[1] = clamp(p[1], cy + 2, y1); } k.stroke(pts, w, w * .62, .30 + r() * .12, .45 + r() * .2, { cover: 1 });
         for (let i = 1; i < 6; i++) if (r() < (deep > 1 ? .8 : .5)) k.pad(pts[i][0], pts[i][1] + w * .35, len * .12, w * .7 + 1.3, a, .5 + r() * .5);
         const many = bush ? 3 + (r() < .5) : 2 + (r() < .6); if (deep > 0) for (let i = 0; i < many; i++) { const u = i === 0 ? 1 : .45 + r() * .5, p = pts[Math.round(u * 5)]; grow(p[0], p[1], a + (i === 0 ? (r() - .5) * .3 : (i % 2 ? 1 : -1) * (.35 + r() * .5)) + (Math.PI / 2 - a) * .12, len * (.60 + r() * .22), Math.max(1.4, w * .60), deep - 1); }
-        if (deep < 2) for (let i = 0; i < (bush ? 3 : 4); i++) { const p = pts[1 + Math.floor(r() * 5)], s = bush ? 3 + r() * 2.6 : 5.2 + r() * 3.6; k.leaf(clamp(p[0] + (r() - .5) * 24, x0 + s, x1 - s), clamp(p[1] + (r() - .5) * 24, cy + s + 2, y1 - s), s, r() * TAU, .30 + r() * .55, bush ? 1.8 : 1.05); }
+        if (deep < 2) for (let i = 0; i < (bush ? 4 : 9); i++) { const p = pts[1 + Math.floor(r() * 5)], s = bush ? 2.3 + r() * 2.2 : 2.5 + r() * 1.9, w = bush ? 9 : 10; k.leaf(clamp(p[0] + (r() + r() - 1) * w * 1.5, x0 + s, x1 - s), clamp(p[1] + (r() + r() - 1) * w * 1.5, cy + s + 2, y1 - s), s, r() * TAU, .22 + r() * .66, bush ? 1.8 : 1.1, .56 + r() * .44); }
       };
       if (bush) for (let i = 0; i < 5; i++) grow(cx + (i - 2) * 9, cy + 1, Math.PI / 2 + (2 - i) * .30 + (r() - .5) * .15, 78 + r() * 14, 5, 3); else for (let i = 0; i < 3; i++) grow(cx, cy + 1, Math.PI / 2 + (i - 1) * .40, 74 - (i % 2 ? 0 : 6), 6, 4);
     }

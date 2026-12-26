@@ -2,7 +2,7 @@
 
 A 3D survival game about a man, his Australian shepherd, and what everybody left behind. It runs in a web browser. There is nothing to install.
 
-Last fall the power went out and never came back. Nobody knows why. There are no zombies and no monsters. There is a valley, a highway full of parked cars, a few people who are still around, and the two of you.
+Five years ago the power went out and never came back. Nobody knows why. There are no zombies and no monsters. There is a valley, an old highway full of dead cars, a few people who are still around, and the two of you.
 
 "Scraps" is a working name. The last table on this page says where to change it.
 
@@ -27,14 +27,14 @@ The first load takes a few seconds while the game builds the valley. Click the p
 | 7. Take Them Back | Steal the key, open the pen, and run for the river. |
 | 8. One Night | Ten years later. An empty box, a cold night, and small tracks. |
 
-**Just survive** has no story. You start with nearly nothing and an empty school bus. Every day gets a little harder. See how many days you two last.
+**Just survive** has no story. You start with nearly nothing and an old school bus. Every day gets a little harder. See how many days you two last.
 
 ## Staying alive
 
 - You both have health, warmth, food and water. The two photos in the corner show how you are doing.
 - **Water:** river water makes you sick until you boil it. Rain in a barrel is clean.
 - **Things:** search the cars, the gas station and the camps. Cloth, tape, cord and scrap fix nearly anything.
-- **Food:** hunt rabbits with the dog, set snares, fish, pick berries, and look for cans. You both eat from the same pack.
+- **Food:** hunt rabbits with the dog, set snares, fish, pick berries, and open old cans. You both eat from the same pack.
 - **Home:** the bus has four things to fix: the windows, a stove, a bed and the radio.
 - **Weather:** a year goes around in Just survive. There is rain, thunder, heat, snow and ice, and each one wants something else from you.
 - **People:** three men hold the highway bridge and want to be paid. Somebody runs a swap box at the gas station. Somebody is on the radio once a day.
@@ -110,4 +110,4 @@ Every file starts with a line or two saying what it does.
 The valley, the people, the animals, the sounds and the music are all made by the code in this folder. The menu pictures and the cars were made in Blender, a free 3D program, with the scripts in `art/`. Two things come from other people, and both are free to use:
 
 - [three.js](https://threejs.org), which draws the 3D picture. License in `vendor/three-LICENSE.txt`.
-- The handwriting (Caveat Brush and Patrick Hand) and the road sign letters (Overpass). Licenses in `fonts/`.
+- The handwriting (Sedgwick Ave) and the road sign letters (Overpass). Licenses in `fonts/`.

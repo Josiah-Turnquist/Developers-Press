@@ -2,16 +2,16 @@
 /* How a four-legged animal moves: walking, trotting, running, sitting, lying down, sniffing and so on.
    Every leg reaches for a spot on the real ground, so paws land where they should on hills. */
 
-const POSES = {   // hip and chest: how far they drop. front/hind: how far the feet slide forward. neck/head: tilt (more = down)
-  sit:    { hip: -.285, chest: -.055, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.12, head: .02 },
-  lie:    { hip: -.355, chest: -.325, hipZ: 0, front: .17, hind: .14, spread: .05, neck: -.05, head: 0 },
-  sleep:  { hip: -.362, chest: -.335, hipZ: 0, front: .15, hind: .15, spread: .055, neck: 1.18, head: .12 },
+const POSES = {   // hip and chest: how far they drop. front/hind: how far the feet slide forward. neck/head: tilt (more = down). wrist/hock: how far they come down to the ground behind the toes
+  sit:    { hip: -.285, chest: -.055, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.12, head: .02, hock: .80 },
+  lie:    { hip: -.355, chest: -.325, hipZ: 0, front: .135, hind: .165, spread: .05, neck: -.05, head: 0, wrist: 1.05, hock: 1.10 },
+  sleep:  { hip: -.362, chest: -.335, hipZ: 0, front: .120, hind: .165, spread: .055, neck: 1.18, head: .12, wrist: 1.05, hock: 1.10 },
   stalk:  { hip: -.075, chest: -.12, hipZ: 0, front: .02, hind: .02, spread: .01, neck: .85, head: -.02 },
   bow:    { hip: .015, chest: -.27, hipZ: -.03, front: .15, hind: -.02, spread: .03, neck: -.25, head: -.05 },
   sniff:  { hip: 0, chest: -.105, hipZ: 0, front: .06, hind: 0, spread: 0, neck: 2.0, head: .62 },
   graze:  { hip: 0, chest: -.055, hipZ: 0, front: .05, hind: 0, spread: 0, neck: 2.2, head: 1.0 },
-  howl:   { hip: -.285, chest: -.045, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.4, head: -.95 },
-  cower:  { hip: -.17, chest: -.2, hipZ: 0, front: .05, hind: .08, spread: .02, neck: .75, head: .15 },
+  howl:   { hip: -.285, chest: -.045, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.4, head: -.95, hock: .80 },
+  cower:  { hip: -.17, chest: -.2, hipZ: 0, front: .05, hind: .08, spread: .02, neck: .75, head: .15, hock: .35 },
 };
 const LEGS = ['hL', 'hR', 'fL', 'fR'];
 
@@ -37,10 +37,10 @@ class Beast {
     };
     const F = plan.toes || { f: r.fPL.z + .025, h: r.hPL.z + .035 };
     this.legs = {
-      fL: { ...leg('fUL', 'fLL', 'fPL', F.f), u: 'fUL', l: 'fLL', p: 'fPL', from: 'chest', bend: -1, on: [.25, .5, .48] },
-      fR: { ...leg('fUR', 'fLR', 'fPR', F.f), u: 'fUR', l: 'fLR', p: 'fPR', from: 'chest', bend: -1, on: [.75, 1, .62] },
-      hL: { ...leg('hUL', 'hLL', 'hPL', F.h), u: 'hUL', l: 'hLL', p: 'hPL', from: 'pelvis', bend: 1, on: [0, 0, 0] },
-      hR: { ...leg('hUR', 'hLR', 'hPR', F.h), u: 'hUR', l: 'hLR', p: 'hPR', from: 'pelvis', bend: 1, on: [.5, .5, .12] },
+      fL: { ...leg('fUL', 'fLL', 'fPL', F.f), u: 'fUL', l: 'fLL', p: 'fPL', t: 'fTL', from: 'chest', bend: -1, on: [.25, .5, .46] },
+      fR: { ...leg('fUR', 'fLR', 'fPR', F.f), u: 'fUR', l: 'fLR', p: 'fPR', t: 'fTR', from: 'chest', bend: -1, on: [.75, 1, .62] },
+      hL: { ...leg('hUL', 'hLL', 'hPL', F.h), u: 'hUL', l: 'hLL', p: 'hPL', t: 'hTL', from: 'pelvis', bend: 1, on: [0, 0, 0] },
+      hR: { ...leg('hUR', 'hLR', 'hPR', F.h), u: 'hUR', l: 'hLR', p: 'hPR', t: 'hTR', from: 'pelvis', bend: 1, on: [.5, .5, .13] },
     };
     this.back = Math.hypot(r.chest.z - r.pelvis.z, r.chest.y - r.pelvis.y);
     this.inv = { pelvis: new THREE.Matrix4(), chest: new THREE.Matrix4() };
@@ -59,26 +59,27 @@ class Beast {
     const gaitGoal = wet > .4 ? 1 : v < 1.75 ? 0 : v < 4.6 ? 1 : 2;
     this.gait += clamp(gaitGoal - this.gait, -dt * 5, dt * 5);
     const g = this.gait, g3 = (a, b, c) => (g < 1 ? lerp(a, b, g) : lerp(b, c, g - 1));
-    const stride = g3(.52 + .16 * v, .74 + .13 * v, 1.25 + .17 * v), duty = g3(.66, .46, .28), go = Math.max(v, Math.abs(this.turning) * .16, wet * 1.5);
+    const stride = g3(.52 + .16 * v, .74 + .13 * v, 1.2 + .21 * v), duty = g3(.66, .46, .28), go = Math.max(v, Math.abs(this.turning) * .16, wet * 1.5);
     const was = this.phase;
     this.phase = (this.phase + dt * go / stride) % 1;
     const ph = this.phase, m = this.moving, run = clamp(g - 1), trot = clamp(1 - Math.abs(g - 1));
 
     // body pose
-    const P = { hip: 0, chest: 0, hipZ: 0, front: 0, hind: 0, spread: 0, neck: 0, head: 0 };
+    const P = { hip: 0, chest: 0, hipZ: 0, front: 0, hind: 0, spread: 0, neck: 0, head: 0, wrist: 0, hock: 0 };
     let posed = 0;
     for (const n in this.pose) {
       this.pose[n] += (this.poseGoal[n] - this.pose[n]) * ease(n === 'sleep' ? 3.4 : 7.5, dt);
       const w = this.pose[n]; if (w < .002) continue;
-      const q = POSES[n]; posed += w;
-      for (const f in P) P[f] += q[f] * w;
+      const q = (this.plan.rest && this.plan.rest[n]) || POSES[n]; posed += w;
+      for (const f in q) P[f] += q[f] * w;
     }
     posed = Math.min(1, posed);
     const legScale = this.plan.legScale || 1;                           // short-legged animals fold less
     const still = 1 - m, breath = Math.sin(t * (this.mouth > .3 ? 14 : 2.1)) * .004;
     const bob = m * (g3(.007 * Math.cos(ph * 4 * Math.PI), .014 * Math.cos(ph * 4 * Math.PI + 1), 0));
-    let hip = (P.hip * legScale + bob - run * m * .036 * Math.cos((ph - .17) * TAU) - run * .02) * k, chest = (P.chest * legScale + bob + breath * still - run * m * .04 * Math.cos((ph - .62) * TAU) - run * .03) * k;
-    const flex = run * m * .2 * Math.cos((ph - .93) * TAU);
+    // at a run he stays low and level: his nose and shoulders do not pump up and down, his back does the work. It rounds as the hind legs swing in under him and stretches flat as they push off.
+    let hip = (P.hip * legScale + bob - run * m * (.014 * Math.cos((ph - .10) * TAU) + .010)) * k, chest = (P.chest * legScale + bob + breath * still - run * m * (.016 * Math.cos((ph - .60) * TAU) + .036)) * k;
+    const flex = run * m * (.03 + .13 * Math.cos((ph - .87) * TAU));
     if (this.dig) chest -= .1 * k * this.dig;
     if (wet) { hip -= .085 * k * wet; chest -= .02 * k * wet; }                       // the back end hangs lower in the water
 
@@ -97,8 +98,8 @@ class Beast {
     const pel = B.pelvis, spi = B.spine, che = B.chest;
     pel.position.set(wig * .018 * k, r.pelvis.y + hip, r.pelvis.z + P.hipZ * k + (1 - Math.cos(pitch)) * this.back * .5);
     pel.rotation.set(pitch - flex, wig * .3 + this.lean * .2, -this.lean * .5 + sh * .3);
-    spi.rotation.set(flex * .6, -wig * .16 + clamp(this.turning * .07, -.3, .3), sh * .1);
-    che.rotation.set(flex * .8, -wig * .2 + clamp(this.turning * .07, -.3, .3), sh * .3);
+    spi.rotation.set(flex * 2.05, -wig * .16 + clamp(this.turning * .07, -.3, .3), sh * .1);
+    che.rotation.set(flex * .15, -wig * .2 + clamp(this.turning * .07, -.3, .3), sh * .3);
     const bodyPitch = pel.rotation.x + spi.rotation.x + che.rotation.x;
 
     // head
@@ -111,15 +112,14 @@ class Beast {
     this.tilt += (this.tiltGoal - this.tilt) * ease(7, dt);
     this.barkKick = Math.max(0, this.barkKick - dt * 5.5);
     const down = clamp(this.pose.sniff + this.pose.sleep + this.pose.graze), chew = this.nod * Math.sin(t * 9) * .1;
-    const neckW = P.neck + (run * .5 + trot * .12) * m * (1 - down) + this.lookPitch * .3 * (1 - down) - this.barkKick * .3 + bob * 2 + chew - wet * .12, headW = P.head - wet * .12 + this.lookPitch * .7 * (1 - down) + run * m * .04 * Math.sin(ph * TAU) - this.barkKick * .35 + breath * still * 2 + chew;
+    const neckW = P.neck + (run * .66 + trot * .16) * m * (1 - down) + this.lookPitch * .3 * (1 - down) - this.barkKick * .3 + bob * 2 + chew - wet * .12, headW = P.head - wet * .12 + this.lookPitch * .7 * (1 - down) + run * m * .04 * Math.sin(ph * TAU) - this.barkKick * .35 + breath * still * 2 + chew;
     B.neck.rotation.set(neckW - bodyPitch, this.lookYaw * .48, 0);
     B.head.rotation.set(headW - neckW, this.lookYaw * .52, this.tilt + sh * .9);
     this.mouth += (this.mouthGoal - this.mouth) * ease(9, dt);
     B.jaw.rotation.x = this.mouth * .5 + this.barkKick * .55 + (this.mouth > .3 ? Math.sin(t * 14) * .04 : 0);
     this.ears += (this.earsGoal - this.ears) * ease(8, dt);             // -1 pinned back, 0 easy, 1 up and listening
     const flop = m * (trot * .12 + run * .3) * Math.sin(ph * TAU * (run > .5 ? 1 : 2));
-    const pin = Math.max(0, -this.ears), perk = Math.max(0, this.ears);      // ears that fold over lie back along the neck when he is scared, and lift and turn forward when he listens. Ears that stand up just tip back
-    for (const [e, q] of [['earL', 1], ['earR', -1]]) if (B[e]) { if (this.plan.ear && this.plan.ear.folds) B[e].rotation.set(flop - perk * .16 - pin * .50, q * (pin * 2.45 - perk * .16), q * (perk * .13 - pin * .24 + flop * .5) + sh * .6); else B[e].rotation.set(flop - pin * .5, q * pin * .6, q * (this.ears * .32 + flop * .5) + sh * .6); }
+    for (const [e, q] of [['earL', 1], ['earR', -1]]) if (B[e]) B[e].rotation.set(flop - Math.min(0, this.ears) * -.5, q * Math.min(0, this.ears) * -.6, q * (this.ears * .32 + flop * .5) + sh * .6);
     if (B.tail) B.tail.rotation.set(-.15 + run * .15 - this.pose.cower * .9 - (this.pose.sit + this.pose.lie + this.pose.sleep) * .75, wig * 2.1 + Math.sin(t * 1.7) * .08, 0);
 
     // legs
@@ -127,14 +127,14 @@ class Beast {
     this.inv.pelvis.copy(pel.matrix);
     this.inv.chest.multiplyMatrices(pel.matrix, spi.matrix).multiply(che.matrix);
     this.inv.pelvis.invert(); this.inv.chest.invert();
-    const reach = Math.min(stride * duty * .5, .34) * k * m, back = this.speed < 0 ? -1 : 1;
+    const reach = Math.min(stride * duty * .5, lerp(.34, .38, run)) * k * m, back = this.speed < 0 ? -1 : 1;
     for (const n of LEGS) {
       const L = this.legs[n], isF = L.bend < 0, side = L.x > 0 ? 1 : -1, off = g3(...L.on);
       const q = (ph * back + off + 2) % 1, stance = q < duty, u = stance ? q / duty : (q - duty) / (1 - duty), e = u * u * (3 - 2 * u);
       let z = stance ? lerp(reach, -reach, u) : lerp(-reach, reach, e), lift = stance ? 0 : Math.sin(u * Math.PI) * g3(.055, .085, isF ? .15 : .12) * k * m;
       let fold = stance ? Math.max(0, -z / k) * (isF ? .9 : 1.7) : Math.sin(Math.min(1, u * 1.25) * Math.PI) * g3(.7, 1, 1.25) * m + (1 - e) * reach / k * (isF ? .9 : 1.7);
       let x = L.x * lerp(1, .78, clamp(v / 5)) + side * P.spread * k;
-      z += L.toe + (isF ? P.front : P.hind) * k; fold *= 1 - posed * .9;
+      z += L.toe + (isF ? P.front : P.hind) * k; fold = fold * (1 - posed * .9) - (isF ? P.wrist : P.hock) * (1 - m);
       if (isF && this.limp > .01 && side > 0) { lift += this.limp * .075 * k * (1 - posed * .7); z += .035 * k * this.limp; fold += .85 * this.limp; }
       if (this.dig && isF) { const w = Math.sin(t * 17 + (side > 0 ? 0 : Math.PI)); z += .09 * k * this.dig * w; lift += .06 * k * this.dig * Math.max(0, w); }
       if (this.air) { const rise = clamp(this.airSpeed * .2, -1, 1); z += (isF ? .13 : -.15 * Math.max(0, rise) + .08) * k; lift += (isF ? .1 + .05 * rise : .05) * k; fold += isF ? .6 : .9; }
@@ -152,6 +152,7 @@ class Beast {
       B[L.u].rotation.set(ux, 0, clamp((W.x - L.x) / (L.l1 + L.l2), -.5, .5));
       B[L.l].rotation.x = lx;
       B[L.p].rotation.x = fold - (isF ? bodyPitch : pel.rotation.x) - ux - lx;
+      if (B[L.t]) B[L.t].rotation.x = this.dangle || this.air || wet > .3 ? 0 : clamp(-fold, -.9, 1.15) * (1 - clamp(lift / (.035 * k)));      // toes stay flat on the ground while the heel comes up or goes down
     }
     return was > ph;
   }

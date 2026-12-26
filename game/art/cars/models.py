@@ -51,6 +51,13 @@ def arch(x,y,z,r,a0=None,a1=None,n=16,sec=.014,out=.010,tab=None):
     if a0 is None: a0=-12; a1=192
     if tab: low=tab[0][0]+.03; a0=math.degrees(math.asin(max(-1,(low-z)/r))); a1=180-a0
     return sweep([((side_x(tab,z+math.sin(math.radians(lerp(a0,a1,i/n)))*r) if tab else x),y+math.cos(math.radians(lerp(a0,a1,i/n)))*r,z+math.sin(math.radians(lerp(a0,a1,i/n)))*r) for i in range(n+1)],[(-sec,-.03),(sec,-.03),(sec*.8,out),(-sec*.8,out)],up=(1,0,0))
+def pane(q,state,seed,stuff='glass',group='all',back=False):
+    if state=='ok': o=make(q,[tuple(range(len(q)))]); 
+    elif state=='broken': o=shards(q,seed,7,.40,.18)
+    else: o=shards(q,seed,5,.16,.62)
+    n=Vector((0,0,0)); 
+    for p in o.data.polygons: n+=p.normal*p.area
+    o['out']=1; return o
 def facing(o,d):
     d=Vector(d)
     def f(b):
@@ -59,10 +66,9 @@ def facing(o,d):
             p.normal_update()
             if p.normal@d<0: p.normal_flip()
     return edit(o,f)
-def glass(q,state,d,group='all'):
-    """A whole pane. It has no inner side, so from inside you see straight out. state: 'shut', or 'down' for one that somebody rolled down."""
-    if state=='down': return
-    o=facing(make(q,[tuple(range(len(q)))]),d); part(o,'glass',.0,group)
+def glass(q,state,seed,d,group='all',two=False):
+    o=facing(pane(q,state,seed),d); part(o,'glass',.0,group)
+    if two or state!='ok': part(flipped(o),'glass',.0,group)
 def onside(poly,xz):
     """Outline (y,z) put on the slanted side of a car: xz gives x for a height."""
     return [(xz(z),y,z) for y,z in poly]
@@ -73,9 +79,8 @@ def steering(x,y,z,tilt=1.05,r=.19,group='all'):
 
 # ---------------------------------------------------------------- cars
 def S(y,w=1,low=.24,z3=.62,z4=.86,z5=.915,g=(.80,.925,.62,.945,.965)): return (y,[(0,low),(.78*w,low,.03),(.90*w,low+.16,.08),(.925*w,z3,.15),(.905*w,z4,.05),(.86*w,z5,.03),(g[0]*w,g[1],.02),(g[2]*w,g[3],.06),(0,g[4])])
-SOFT,SIT=.014,.006      # how far a parked tire gives, and how far the body sits down on it
 def car(wagon=False,hood_up=False,door_open=False,win=None,luggage=False):
-    W=dict.fromkeys(('front','back','fl','fr','rl','rr','cl','cr'),'shut'); W.update(win or {}); gb=.94
+    W=dict(front='broken',back='ok',fl='gone',fr='ok',rl='ok',rr='broken',cl='ok',cr='gone'); W.update(win or {}); gb=.94
     st=[S(-2.42,.955,.40,.60,.765,.79,(.80,.795,.62,.80,.805)),S(-2.39,.985,.38,.60,.795,.825,(.80,.83,.62,.838,.845)),S(-2.28,1,.34,.62,.81,.845,(.80,.852,.62,.862,.872)),S(-1.6,1,.24,.62,.845,.885,(.80,.893,.62,.906,.92)),S(-.98,1,.24,.62,.865,.915,(.80,.925,.66,.945,.962)),
         S(-.38,1,.24,.62,.875,.925,(.815,gb,.605,1.365,1.405)),S(-.25,1,.24,.62,.875,.925,(.815,gb,.60,1.388,1.432)),S(.35,1,.24,.62,.875,.925,(.815,gb,.60,1.397,1.447))]
     if wagon: st+=[S(1.4,1,.24,.62,.875,.925,(.815,gb,.60,1.395,1.445)),S(2.08,1,.26,.62,.875,.925,(.815,gb,.60,1.385,1.43)),S(2.18,1,.30,.62,.875,.92,(.812,.935,.595,1.35,1.39)),S(2.38,.99,.36,.62,.865,.90,(.80,.91,.66,.93,.945)),S(2.43,.96,.40,.61,.80,.83,(.80,.835,.62,.84,.845))]
@@ -140,13 +145,13 @@ def car(wagon=False,hood_up=False,door_open=False,win=None,luggage=False):
     for s,t in((1,'l'),(-1,'r')):
         for k,p in sides:
             if door_open and s>0 and k=='f': continue
-            glass([(s*(sx(z)-.018),y,z) for y,z in p],W[k+t],(s,0,.4))
-    glass([Vector(q)+Vector((0,.012,-.016)) for q in wsq],W['front'],(0,-1,1)); glass([Vector(q)+Vector((0,-.012,-.016)) for q in bq],W['back'],(0,1,.8))
+            glass([(s*(sx(z)-.018),y,z) for y,z in p],W[k+t],hash(k+t)%97,(s,0,.4))
+    glass([Vector(q)+Vector((0,.012,-.016)) for q in wsq],W['front'],5,(0,-1,1)); glass([Vector(q)+Vector((0,-.012,-.016)) for q in bq],W['back'],6,(0,1,.8))
     # chrome and lamps
     for s in(1,-1):
         for y in(-1.50,1.42): a=arch(.918,y,.33,.402,tab=CAR); part(a if s>0 else (mirror(a),drop(a))[0],'chrome' if wagon else 'paint',.42)
         for i,x in enumerate((.555,.735)):
-            part(box(.162,.03,.128,s*x,-2.385,.665,.01),'chrome',.3); part(box(.142,.012,.108,s*x,-2.402,.665,.004),'glass',0)
+            on=not(s<0 and i==1); part(box(.162,.03,.128,s*x,-2.385,.665,.01),'chrome',.3); part(box(.142,.012,.108,s*x,-2.402,.665,.004),'glass' if on else 'dark',0); 
         part(box(.012,.10,.045,s*.905,-2.24,.66),'amber',0)
         if not wagon: part(box(.47,.022,.135,s*.60,2.405,.715,.006),'red',0); part(box(.47,.026,.012,s*.60,2.407,.715),'chrome',.3)
         else: part(box(.13,.022,.145,s*.80,2.405,.72,.006),'red',0)
@@ -155,11 +160,11 @@ def car(wagon=False,hood_up=False,door_open=False,win=None,luggage=False):
         if s<0 or not door_open: part(join(box(.05,.03,.02,s*.90,-.70,.955),box(.10,.035,.09,s*.985,-.70,1.0,.012)),'chrome',.3,smooth_deg=50)
         part(sweep([(s*.80,-.96,.945),(s*.615,-.40,1.372),(s*.607,-.25,1.402),(s*.607,.9,1.405)],[(-.010,-.004),(.010,-.004),(.007,.008),(-.007,.008)]),'chrome',.35)
         if not wagon: part(sweep([(s*.928,-1.05,.585),(s*.931,.95,.585)],[(-.004,-.020),(.012,-.012),(.012,.012),(-.004,.020)] if s>0 else [(-.012,-.012),(.004,-.020),(.004,.020),(-.012,.012)]),'chrome',.25) if not door_open else None
-    for i in range(17): part(box(.009,.03,.165,-.392+i*.049,-2.392,.665),'chrome',.35)
+    for i in range(17): part(box(.009,.03,.165,-.392+i*.049,-2.392,.665),'chrome',.35) if i not in(4,5,11) else None
     part(box(.80,.035,.014,0,-2.398,.665),'chrome',.3); part(sweep([(-.425,-2.425,.572),(.425,-2.425,.572),(.425,-2.425,.758),(-.425,-2.425,.758)],[(-.010,-.012),(.010,-.012),(.010,.012),(-.010,.012)],closed=True,up=(0,1,0)),'chrome',.25)
     bs=[(-.05,-.078),(0,-.088),(.028,-.062),(.034,0),(.028,.056),(0,.078),(-.05,.072)]; rs=[(.030,-.016),(.046,-.013),(.046,.013),(.030,.016)]
     fp=[(-.935,-2.12,.45),(-.955,-2.36,.45),(-.915,-2.47,.45),(-.50,-2.535,.45),(0,-2.55,.45),(.50,-2.535,.45),(.915,-2.47,.45),(.955,-2.36,.45),(.935,-2.12,.45)]; rp=[(x,-y+.0 if True else y,z) for x,y,z in reversed(fp)]
-    f=sweep(fp,bs); part(f,'chrome',.30,smooth_deg=50); part(sweep(fp,rs),'black',.2); r=sweep(rp,bs); move(r,0,0,.02); part(r,'chrome',.36,smooth_deg=50); r2=sweep(rp,rs); move(r2,0,0,.02); part(r2,'black',.2)
+    f=sweep(fp,bs); part(f,'chrome',.30,smooth_deg=50); part(sweep(fp,rs),'black',.2); r=sweep(rp,bs); move(r,0,0,.02,(0,0,.035)); part(r,'chrome',.36,smooth_deg=50); r2=sweep(rp,rs); move(r2,0,0,.02,(0,0,.035)); part(r2,'black',.2)
     part(box(.31,.012,.155,0,2.44,.60 if wagon else .585,rot=(0,.05,0)),'white',.35); part(box(1.0,1.5,.06,0,.2,.235),'black',.8); part(tube((-.45,1.2,.24),(-.47,2.50,.27),.028,n=8),'steel',.9)
     for s in(1,-1): part(tube((s*.35,-.965,.975),(s*.05,-.80,1.09),.007,n=5),'black',.3)
     if not wagon: part(tube((-.80,-1.05,.92),(-.86,-1.0,1.72),.004,.002,n=4),'steel',.5)
@@ -172,19 +177,19 @@ def car(wagon=False,hood_up=False,door_open=False,win=None,luggage=False):
         for w,l,h,x,y,rz,c in((.72,.48,.20,-.08,.40,.06,'cloth2'),(.60,.42,.24,.12,.92,-.12,'seat'),(.50,.36,.17,-.12,.44,.16,'cloth')): part(box(w,l,h,x,y,1.51+h/2+(.21 if c=='cloth' else 0),.03,(0,0,rz),2),c,.3,smooth_deg=50); part(box(w+.006,.022,h+.006,x,y+.1*math.sin(rz),1.51+h/2+(.21 if c=='cloth' else 0),0,(0,0,rz)),'panel',.3)
         roll=tube((-.52,1.42,1.60),(.50,1.46,1.60),.11,.115,n=12); part(roll,'cloth',.3,smooth_deg=50)
         for x in(-.3,.28): part(sweep([(x,1.44+math.cos(a)*.122,1.60+math.sin(a)*.122) for a in[i/12*math.tau for i in range(12)]],[(-.012,-.008),(.012,-.008),(.012,.008),(-.012,.008)],closed=True,up=(1,0,0)),'panel',.3)
-    for q in PARTS: move(q['o'],0,0,-SIT)
+    for q in PARTS: move(q['o'],0,0,-.045); q['like'] and None
     seen=set()
     for q in PARTS:
-        if q['like'] is not None and id(q['like']) not in seen and q['like'].name not in seen: seen.add(q['like'].name); move(q['like'],0,0,-SIT)
+        if q['like'] is not None and id(q['like']) not in seen and q['like'].name not in seen: seen.add(q['like'].name); move(q['like'],0,0,-.045)
     for s in(1,-1):
-        for y in(-1.50,1.42): wheel(s*.80,y,.335,.10,SOFT,s,'paint2',spin=y+s)
-def sedan(): car(False,win=dict(fl='down')); finish('sedan',.60)
-def wagon(): car(True,hood_up=True,door_open=True,luggage=True); finish('wagon',.60)
+        for y in(-1.50,1.42): gone=wagon and s>0 and y>0; wheel(s*.80,y,.335,.10,.055,s,'steel' if (s,y)==(-1,1.42) else 'paint2',hub=not((s,y)==(-1,1.42) or (s>0 and y<0 and not wagon)),spin=y+s)
+def sedan(): car(False,win=dict(front='broken',fl='gone',rr='broken')); finish('sedan',.60)
+def wagon(): car(True,hood_up=True,door_open=True,luggage=True,win=dict(front='ok',cr='broken',fr='gone',back='broken')); finish('wagon',.60)
 
 # ---------------------------------------------------------------- the truck cab, used three times
 def T(y,w=1,low=.42,z3=.84,z4=1.06,z5=1.12,g=(.86,1.13,.66,1.155,1.17)): return (y,[(0,low),(.84*w,low,.03),(.95*w,low+.17,.06),(.985*w,z3,.16),(.97*w,z4,.05),(.93*w,z5,.03),(g[0]*w,g[1],.02),(g[2]*w,g[3],.06),(0,g[4])])
-def cab(win=None,wheels=True):
-    W=dict.fromkeys(('front','back','l','r'),'shut'); W.update(win or {})
+def cab(win=None,wheels=True,grille='bars',sink=.05,lampgone=None,door=False):
+    W=dict(front='ok',back='ok',l='ok',r='broken'); W.update(win or {})
     st=[T(-2.62,.96,.58,.82,1.0,1.03,(.86,1.035,.66,1.04,1.045)),T(-2.585,.99,.56,.82,1.03,1.065,(.86,1.072,.66,1.08,1.088)),T(-2.46,1,.50,.84,1.045,1.085,(.86,1.095,.66,1.108,1.12)),T(-1.8,1,.42,.84,1.055,1.105,(.86,1.115,.66,1.135,1.15)),T(-1.14,1,.42,.84,1.06,1.12,(.86,1.13,.70,1.15,1.17)),T(-.66,1,.42,.84,1.06,1.12,(.905,1.14,.75,1.675,1.715)),T(-.52,1,.42,.84,1.06,1.12,(.905,1.14,.745,1.705,1.755)),T(0,1,.42,.84,1.06,1.12,(.905,1.14,.745,1.712,1.765)),T(.40,1,.42,.84,1.06,1.12,(.905,1.14,.742,1.70,1.752)),T(.52,.995,.42,.84,1.06,1.12,(.90,1.14,.74,1.665,1.705)),T(.56,.97,.44,.84,1.05,1.10,(.87,1.12,.70,1.60,1.645))]
     b=Shell(loft(st,2)); cv=[(max(-1.06,min(.505,y)),p) for y,p in inset(st,.05,.045,.52)][4:-1]; cv[-1]=(.505,cv[-1][1]); b.carve(loft(cv,2),'panel',.35)
     for s in(1,-1): b.carve(tube((s*.62,-1.92,.44),(s*1.2,-1.92,.44),.455,n=26),'black',.5)
@@ -195,19 +200,19 @@ def cab(win=None,wheels=True):
         for q in slitx(y,z0,z1,x=.88,w=.36): b.carve(q,'dark')
     for s in(1,-1): b.carve(box(.36,1.36,.009,s*.88,-.342,.503),'dark'); b.carve(box(.009,1.36,.15,s*.80,-1.86,1.10),'dark')
     b.carve(box(1.60,.009,.12,0,-1.18,1.14),'dark'); b.carve(box(1.62,.14,.27,0,-2.62,.845),'dark'); w=body_worn(.45,.92); b.sort('paint',w)
-    for s,t in((1,'l'),(-1,'r')): glass([(s*(sx(z)-.02),y,z) for y,z in P],W[t],(s,0,.3)); part(box(.012,.02,.47,s*.835,-.60,1.41,rot=(0,-s*.28,0)),'black',.4)
-    glass([Vector(q)+Vector((0,.012,-.012)) for q in wq],W['front'],(0,-1,.8)); glass([(x,y-.012,z) for x,y,z in bq],W['back'],(0,1,0))
+    for s,t in((1,'l'),(-1,'r')): glass([(s*(sx(z)-.02),y,z) for y,z in P],W[t],11+s,(s,0,.3)); part(box(.012,.02,.47,s*.835,-.60,1.41,rot=(0,-s*.28,0)),'black',.4)
+    glass([Vector(q)+Vector((0,.012,-.012)) for q in wq],W['front'],15,(0,-1,.8)); glass([(x,y-.012,z) for x,y,z in bq],W['back'],16,(0,1,0))
     for s in(1,-1):
         a=arch(.978,-1.92,.44,.462,tab=TRUCK); part(a if s>0 else (mirror(a),drop(a))[0],'paint',.45)
-        l=tube((s*.63,-2.57,.845),(s*.63,-2.60,.845),.112,n=18); part(l,'chrome',.3); part(tube((s*.63,-2.595,.845),(s*.63,-2.612,.845),.094,.075,n=18),'glass',0,smooth_deg=50); part(box(.13,.02,.05,s*.86,-2.565,.90,.006),'amber',0)
+        l=tube((s*.63,-2.57,.845),(s*.63,-2.60,.845),.112,n=18); part(l,'chrome',.3); gone=lampgone==s; part(tube((s*.63,-2.595,.845),(s*.63,-2.612,.845),.094,.075,n=18),'dark' if gone else 'glass',0,smooth_deg=50); part(box(.13,.02,.05,s*.86,-2.565,.90,.006),'amber',0)
         part(box(.022,.13,.028,s*.985,.22,1.0,.006),'chrome',.35); part(join(tube((s*.97,-.86,1.12),(s*1.10,-.88,1.24),.010,n=5),box(.03,.16,.22,s*1.13,-.88,1.34,.01)),'chrome',.35)
     for i in range(4): part(box(1.02,.03,.022,0,-2.572,.755+i*.062),'chrome',.35)
     part(box(1.66,.03,.03,0,-2.612,.985,.006),'chrome',.35); part(box(1.66,.03,.03,0,-2.612,.705,.006),'chrome',.35)
     part(sweep([(-.98,-2.40,.56),(-1.0,-2.62,.56),(-.90,-2.70,.56),(0,-2.73,.56),(.90,-2.70,.56),(1.0,-2.62,.56),(.98,-2.40,.56)],[(-.03,-.095),(.012,-.095),(.03,-.05),(.03,.05),(.012,.09),(-.03,.09)]),'chrome',.42,smooth_deg=40)
-    bench(-.02,.80,1.62,back=.58,deep=.50); part(box(1.70,.28,.26,0,-.90,1.02,.05,segs=2),'panel',.4,smooth_deg=60); steering(.42,-.58,1.10,.85,.21)
+    bench(.12,.80,1.62,back=.58,deep=.50); part(box(1.70,.28,.26,0,-.90,1.02,.05,segs=2),'panel',.4,smooth_deg=60); steering(.42,-.58,1.10,.85,.21)
     for s in(1,-1): part(tube((s*.42,-1.145,1.18),(s*.08,-1.0,1.32),.008,n=5),'black',.3)
     if wheels:
-        for s in(1,-1): wheel(s*.845,-1.92,.375,.115,SOFT,s,'white',spin=s)
+        for s in(1,-1): wheel(s*.845,-1.92,.375,.115,.05,s,'white',hub=s>0,spin=s)
 def lower(d):
     seen=set()
     for q in PARTS:
@@ -216,11 +221,11 @@ def lower(d):
 def rails(y1,x=.38,z=.50): 
     for s in(1,-1): part(box(.07,y1+1.6,.15,s*x,(y1-1.6)/2,z),'black',.85)
 def pickup():
-    cab(dict(l='down'),wheels=False); pr=lambda y,w=1:(y,[(0,.56),(.90*w,.56,.02),(.955*w,.66,.05),(.985*w,.86,.16),(.97*w,1.06,.04),(.965*w,1.115,.012),(0,1.115)]); b=Shell(loft([pr(.63,.985),pr(.65),pr(2.60),pr(2.63,.985)],2)); b.carve(box(1.80,1.90,.8,0,1.66,1.14),'paint',.62); b.carve(box(1.62,.2,.7,0,2.62,1.09),'black',.6)
+    cab(dict(l='gone',front='broken'),wheels=False,lampgone=-1); pr=lambda y,w=1:(y,[(0,.56),(.90*w,.56,.02),(.955*w,.66,.05),(.985*w,.86,.16),(.97*w,1.06,.04),(.965*w,1.115,.012),(0,1.115)]); b=Shell(loft([pr(.63,.985),pr(.65),pr(2.60),pr(2.63,.985)],2)); b.carve(box(1.80,1.90,.8,0,1.66,1.14),'paint',.62); b.carve(box(1.62,.2,.7,0,2.62,1.09),'black',.6)
     for s in(1,-1): b.carve(tube((s*.66,1.74,.44),(s*1.2,1.74,.44),.445,n=26),'black',.5)
     b.sort('paint',body_worn(.5,.98)); wear=.62
     for s in(1,-1):
-        a=arch(.978,1.74,.44,.452,tab=[(.56,.90),(.66,.95),(.86,.983),(1.06,.97)]); part(a if s>0 else (mirror(a),drop(a))[0],'paint',.5); tub=tube((s*.62,1.74,.44),(s*.91,1.74,.44),.47,n=20); cut(tub,box(3,3,1,0,1.74,.08)); part(tub,'paint',.6); part(box(.06,.03,.20,s*.90,2.635,.88,.006),'red',0); part(sweep([(s*.93,.66,1.13),(s*.93,2.60,1.13)],[(-.03,-.012),(.03,-.012),(.024,.014),(-.024,.014)]),'steel',.55)
+        a=arch(.978,1.74,.44,.452,tab=[(.56,.90),(.66,.95),(.86,.983),(1.06,.97)]); part(a if s>0 else (mirror(a),drop(a))[0],'paint',.5); tub=tube((s*.62,1.74,.44),(s*.91,1.74,.44),.47,n=20); part(tub,'paint',.6); part(box(.06,.03,.20,s*.90,2.635,.88,.006),'red',0); part(sweep([(s*.93,.66,1.13),(s*.93,2.60,1.13)],[(-.03,-.012),(.03,-.012),(.024,.014),(-.024,.014)]),'steel',.55)
     for i in range(9): part(box(.05,1.86,.016,-.72+i*.18,1.66,.748),'paint',.75)
     gate=box(1.58,.05,.40,0,0,.20,.012); 
     for z in(.10,.30): g=box(1.40,.012,.05,0,-.03,z); part(move(g,0,2.64,.74,(-1.42,0,0)),'paint',.6)
@@ -228,10 +233,10 @@ def pickup():
     # what somebody left in the back
     part(box(.62,.42,.30,-.35,1.0,.90,.02,(0,0,.2)),'wood',.4); part(tube((.35,.95,.76),(.35,.95,1.22),.17,n=14),'red' if False else 'paint2',.5,smooth_deg=45); part(tube((.35,.95,1.22),(.35,.95,1.235),.172,.165,n=14),'steel',.6); t=lathe([(.20,-.06),(.32,-.10),(.37,-.05),(.37,.05),(.32,.10),(.20,.06)],18); move(t,-.1,1.9,.86,(0,1.35,.4)); part(t,'rubber',.3,smooth_deg=60); part(box(1.2,.09,.035,.05,2.15,.80,0,(0,0,.5)),'wood',.4); part(box(1.35,.12,.03,.1,1.35,.78,0,(0,.02,-.35)),'wood',.4)
     lower(.05)
-    for s in(1,-1): wheel(s*.845,-1.92,.375,.115,SOFT,s,'white',spin=s); wheel(s*.845,1.74,.375,.115,SOFT,s,'white',spin=s*2)
+    for s in(1,-1): wheel(s*.845,-1.92,.375,.115,.06,s,'white',hub=s>0,spin=s); wheel(s*.845,1.74,.375,.115,.06 if s>0 else .10,s,'white',hub=s<0,spin=s*2)
     finish('pickup',.60)
 def boxtruck():
-    cab(wheels=False); rails(5.0)
+    cab(dict(front='gone',l='broken'),wheels=False,lampgone=1); rails(5.0)
     X,Y0,Y1,Z0,Z1=1.13,.78,5.05,.92,3.02
     b=Shell(box(X*2,Y1-Y0,Z1-Z0,0,(Y0+Y1)/2,(Z0+Z1)/2,.012)); b.carve(box(X*2-.09,Y1-Y0-.02,Z1-Z0-.09,0,(Y0+Y1)/2+.06,(Z0+Z1)/2),'panel',.4); b.sort('white',lambda p,n:.16+.35*smooth(1.35,.95,p.z)+.30*smooth(.6,.95,n.z)+.12*smooth(2.75,3.0,p.z))
     for s in(1,-1):
@@ -245,10 +250,10 @@ def boxtruck():
     part(box(2.0,.05,.05,0,Y1-.05,1.44,.01),'black',.6); part(box(2.26,.10,.13,0,Y1+.03,Z0-.05,.01),'steel',.7); part(box(2.16,4.2,.04,0,2.92,Z0+.03),'wood',.5)
     for w,l,h,x,y,z,r in((.9,.8,.62,-.5,4.0,1.27,.1),(.7,.6,.5,.45,3.9,1.21,-.2),(.6,.6,.45,.5,3.85,1.69,.3),(1.0,1.1,.14,.35,2.7,1.05,.05)): part(box(w,l,h,x,y,z,.01,(0,0,r)),'wood' if h<.6 else 'cloth2',.4)
     part(sweep([(-.95,2.0,.55),(-.95,2.9,.55)],[(-.05,-.22),(.35,-.22),(.35,.22),(-.05,.22)]),'steel',.6); lower(.05)
-    for s in(1,-1): wheel(s*.86,-1.92,.40,.12,SOFT,s,'white',hub=False,spin=s); wheel(s*.96,3.95,.40,.12,SOFT,s,'white',hub=False,spin=s*2)
+    for s in(1,-1): wheel(s*.86,-1.92,.40,.12,.06,s,'white',hub=False,spin=s); wheel(s*.96,3.95,.40,.12,.06,s,'white',hub=False,spin=s*2)
     finish('boxtruck',.75,snow_cell=.16)
 def buckettruck():
-    cab(wheels=False); rails(3.0)
+    cab(dict(front='ok',l='ok',r='ok'),wheels=False); rails(3.0)
     # bins for tools down both sides, with a deck between them
     for s in(1,-1):
         b=Shell(box(.46,2.42,.74,s*.80,1.90,1.00,.012)); b.carve(tube((s*.50,1.95,.46),(s*1.3,1.95,.46),.46,n=26),'black',.5)
@@ -258,7 +263,7 @@ def buckettruck():
         for y in(1.0,2.80): part(box(.02,.10,.05,s*1.035,y,1.06,.005),'chrome',.4)
         part(box(.03,.03,.10,s*.96,3.125,.80,.006),'red',0)
     part(box(1.16,2.42,.05,0,1.90,.80),'steel',.7); part(box(1.9,.09,.14,0,3.16,.60,.01),'steel',.7)
-    # the boom, still up at the wires
+    # the boom he went up in, still raised
     part(tube((0,1.20,.80),(0,1.20,1.62),.20,.17,n=18),'white',.4,smooth_deg=45); part(box(.44,.50,.34,0,1.24,1.76,.03),'white',.42); A=Vector((0,1.36,1.86)); B=Vector((0,3.35,3.72)); C=Vector((0,-.55,5.02))
     def beam(p,q,w,h,stuff,worn): d=(q-p); L=d.length; a=math.atan2(d.z,math.hypot(d.x,d.y)); sg=1 if d.y>0 else -1; o=box(w,L,h,0,0,0,.012); m=(p+q)/2; part(move(o,*m,(a*sg,0,0)),stuff,worn)
     beam(A,B,.20,.24,'white',.36); beam(B+Vector((.20,0,0)),C+Vector((.20,0,0)),.15,.18,'white',.34); part(tube(B+Vector((-.13,0,0)),B+Vector((.30,0,0)),.13,n=16),'steel',.6,smooth_deg=45); part(tube(Vector((0,1.30,1.66)),Vector((0,2.55,2.86)),.045,n=8),'chrome',.4); part(tube(Vector((0,2.0,2.25)),Vector((0,2.62,2.92)),.028,n=8),'chrome',.2)
@@ -267,8 +272,11 @@ def buckettruck():
     for q in PARTS[n:]:
         move(q['o'],-.16,-.62,4.30); q['like'] and move(q['like'],-.16,-.62,4.30) if q['like'] is not None and not q['like'].get('moved') else None
         if q['like'] is not None: q['like']['moved']=1
-    lower(.02)
-    for s in(1,-1): wheel(s*.845,-1.92,.40,.12,SOFT,s,'white',spin=s); wheel(s*.90,1.95,.40,.12,SOFT,s,'white',spin=s*2)
+    lower(-.02)
+    for s in(1,-1):       # it stands on wood blocks, the wheels are long gone
+        for y in(-1.75,2.0):
+            for i in range(3): part(box(.46 if i%2 else .20,.20 if i%2 else .46,.135,s*.40,y,.07+i*.137),'wood',.4)
+        d=lathe([(.17,.0),(.17,.05),(.05,.06),(.004,.06)],14,s*.80,-1.92,.44,s); part(d,'steel',.9)
     finish('buckettruck',.60)
 
 # ---------------------------------------------------------------- the school bus
@@ -296,13 +304,12 @@ def bus():
     for s in(1,-1): b.carve(prism(rounded([(s*.56,1.62),(s*.96,1.62),(s*.93,2.26),(s*.56,2.26)][::s],.05,2),'y',Y1-.3,Y1+.3),'black',.4); b.carve(box(.009,.2,1.72,s*.47,Y1,1.66),'dark')
     b.carve(box(.95,.2,.009,0,Y1,2.52),'dark'); b.sort('paint',lambda p,n:.13+.42*smooth(1.05,.55,p.z)+.34*smooth(.45,.95,n.z)+.08*smooth(1.7,1.55,p.z),deg=34,by=zone)
     side={1:'left',-1:'right'}
-    down={(1,2),(1,5),(-1,3),(-1,6)}
+    st_={1:['ok','ok','broken','ok','ok','gone','ok','ok','ok'],-1:['','ok','ok','gone','ok','ok','broken','ok','ok']}
     for s,i,p in quads:
-        if (s,i) in down: y=wy[i]; p=rounded([(y,z0),(y+.64,z0),(y+.64,1.955),(y,1.955)],.02,2); part(box(.030,.64,.026,s*(wx(1.955)-.026),y+.32,1.962),'black',.4,side[s])
-        glass([(s*(wx(z)-.022),y,z) for y,z in p],'shut',(s,0,.1),side[s]); y=wy[i]; part(box(.022,.64,.030,s*(wx(1.94)-.012),y+.32,1.95),'black',.4,side[s])
-    for w in(w1,w2): glass([(x,Y0+.03,z) for x,z in rounded(w,.07,2)],'shut',(0,-1,0),'front')
-    glass([(x,Y1-.03,z) for x,z in bd],'shut',(0,1,0),'back')
-    for s in(1,-1): glass([(x,Y1-.03,z) for x,z in [(s*.56,1.62),(s*.96,1.62),(s*.93,2.26),(s*.56,2.26)][::s]],'shut',(0,1,0),'back')
+        glass([(s*(wx(z)-.022),y,z) for y,z in p],st_[s][i],20+i+s*3,(s,0,.1),side[s],two=True); y=wy[i]; part(box(.022,.64,.030,s*(wx(1.94)-.012),y+.32,1.95),'black',.4,side[s])
+    for w,t in((w1,'ok'),(w2,'broken')): glass([(x,Y0+.03,z) for x,z in rounded(w,.07,2)],t,31,(0,-1,0),'front',two=True)
+    glass([(x,Y1-.03,z) for x,z in bd],'ok',33,(0,1,0),'back',two=True)
+    for s in(1,-1): glass([(x,Y1-.03,z) for x,z in [(s*.56,1.62),(s*.96,1.62),(s*.93,2.26),(s*.56,2.26)][::s]],'ok' if s>0 else 'gone',35+s,(0,1,0),'back',two=True)
     # black rails down the sides
     for s in(1,-1):
         for z,x in((.80,1.176),(1.18,1.180),(1.50,1.186)):
@@ -330,7 +337,7 @@ def bus():
         fs=[(-3.95,.52,.70),(-3.90,.50,.92),(-3.74,.50,1.10),(-3.40,.50,1.20),(-3.0,.50,1.20),(-2.66,.50,1.10),(-2.40,.50,.96),(-2.28,.50,.86)]; rings=[]
         for y,x0,z in fs: k=.06 if y<-3.92 else 0; o=[Vector((q[0],q[1])) for q in rounded([(x0,.46),(1.10-k,.46),(1.15-k,.62),(1.13-k,z-.08),(1.02-k,z),(x0,z+.02)],.07,2)]; rings.append([(s*q.x,y,q.y) for q in o])
         m=len(rings[0]); vs=[p for r in rings for p in r]; F=[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(len(rings)-1) for j in range(m)]+[tuple(range(m)),tuple((len(rings)-1)*m+j for j in reversed(range(m)))]; f=Shell(make(vs,F)); f.carve(tube((s*.70,-3.18,.44),(s*1.4,-3.18,.44),.52,n=26),'black',.5); f.sort('paint',body_worn(.5,1.0),'base',40)
-        part(tube((s*.80,-3.90,1.02),(s*.80,-3.985,1.02),.115,.125,n=18),'chrome',.35,'base',50); part(tube((s*.80,-3.98,1.02),(s*.80,-4.0,1.02),.10,.07,n=18),'glass',0,'base',50); part(box(.14,.05,.07,s*1.0,-3.93,1.10,.01),'amber',0,'base')
+        part(tube((s*.80,-3.90,1.02),(s*.80,-3.985,1.02),.115,.125,n=18),'chrome',.35,'base',50); part(tube((s*.80,-3.98,1.02),(s*.80,-4.0,1.02),.10,.07,n=18),'glass' if s>0 else 'dark',0,'base',50); part(box(.14,.05,.07,s*1.0,-3.93,1.10,.01),'amber',0,'base')
     part(sweep([(-1.16,-3.78,.60),(-1.14,-4.02,.60),(-1.0,-4.10,.60),(0,-4.13,.60),(1.0,-4.10,.60),(1.14,-4.02,.60),(1.16,-3.78,.60)],[(-.03,-.13),(.012,-.13),(.025,-.09),(.025,.09),(.012,.13),(-.03,.13)]),'black',.5,'base',40); part(sweep([(1.14,Y1-.05,.62),(1.14,Y1+.10,.62),(-1.14,Y1+.10,.62),(-1.14,Y1-.05,.62)],[(-.02,-.12),(.02,-.12),(.02,.12),(-.02,.12)]),'black',.5,'base')
     # underneath
     for s in(1,-1): part(box(.10,8.6,.18,s*.42,.6,.52),'black',.9,'base')
@@ -349,9 +356,9 @@ def bus():
         part(box(.92,.40,.13,x,y,FL+.42,.045,segs=2),'seat',.4,'base',60); part(box(.92,.10,.62,x,y+.26,FL+.72,.04,(-.14,0,0),2),'seat',.4,'base',60)
         for q in(-.36,.36): part(tube((x+q,y,FL),(x+q,y,FL+.38),.018,n=6),'steel',.5,'base')
     for y in(4.35,3.55): seat(.62,y)
-    seat(-.62,4.35); part(box(.05,.05,1.2,-.42,-1.20,FL+.62),'steel',.2,'base'); part(box(.62,.03,.66,-.76,-1.20,FL+.42),'panel',.4,'base')
-    for s in(1,-1): part(tube((s*.40,Y0+.8,2.60),(s*.40,Y1-.5,2.60),.014,n=6),'steel',.2,'roof')
-    for s in(1,-1): wheel(s*1.02,-3.18,.46,.125,SOFT,s,'white',hub=False,spin=s,n=24); wheel(s*1.04,3.30,.46,.125,SOFT,s,'white',hub=False,spin=s*2,n=24)
+    seat(-.62,4.35); part(box(.05,.05,1.2,-.42,-1.20,FL+.62),'chrome',.4,'base'); part(box(.62,.03,.66,-.76,-1.20,FL+.42),'panel',.4,'base')
+    for s in(1,-1): part(tube((s*.40,Y0+.8,2.60),(s*.40,Y1-.5,2.60),.014,n=6),'chrome',.4,'roof')
+    for s in(1,-1): wheel(s*1.02,-3.18,.46,.125,.10,s,'white',hub=False,spin=s,n=24); wheel(s*1.04,3.30,.46,.125,.10,s,'white',hub=False,spin=s*2,n=24)
     finish('bus',.85,snow_cell=.17,groups=('base','roof','left','right','front','back'),snow_low=.6)
 
 ALL=dict(sedan=sedan,wagon=wagon,pickup=pickup,boxtruck=boxtruck,buckettruck=buckettruck,bus=bus)

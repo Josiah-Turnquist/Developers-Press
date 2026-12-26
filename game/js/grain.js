@@ -52,15 +52,21 @@ const TILES = {
     const a = tileNoise(4, 61), b = tileNoise(9, 62), c = tileNoise(21, 63), d = tileNoise(52, 64), f = tileNoise(120, 65), w = tileNoise(5, 66), e = tileNoise(6, 67), s = (x, n) => { const q = x * n, i = Math.floor(q); return (i + smooth(.25, .75, q - i)) / n; };
     return reliefTile('rock', 512, (u, v) => { const x = u + (w(u, v) - .5) * .10, y = v + (w(v, u) - .5) * .10; return clamp(.42 * s(a(x, y), 4) + .26 * Math.pow(crest(b(x, y)), 1.4) + .17 * Math.pow(crest(c(x, y)), 1.2) + .10 * d(u, v) + .07 * f(u, v)); }, (u, v, h) => clamp(.25 + .45 * h + .5 * (e(u, v) - .5) + .18 * (f(u, v) - .5)), 9);
   },
-  /* Small uneven spots, for paint, concrete and tires. */
-  pits() {
+  /* Rusted steel: pits, blisters and thin flakes. */
+  rust() {
     const a = tileNoise(6, 81), b = tileNoise(14, 82), c = tileNoise(34, 83), d = tileNoise(80, 84), w = tileNoise(7, 85), e = tileNoise(5, 86), f = tileNoise(26, 87);
-    return reliefTile('pits', 256, (u, v) => { const x = u + (w(u, v) - .5) * .09, y = v + (w(v, u) - .5) * .09; return clamp(.10 + .40 * a(x, y) + .26 * b(x, y) + .22 * Math.pow(crest(c(x, y)), 1.5) + .12 * d(u, v)); }, (u, v, h) => clamp(.12 + .40 * e(u, v) + .34 * f(u, v) + .30 * h + .16 * (d(u, v) - .5)), 11);
+    return reliefTile('rust', 256, (u, v) => { const x = u + (w(u, v) - .5) * .09, y = v + (w(v, u) - .5) * .09; return clamp(.10 + .40 * a(x, y) + .26 * b(x, y) + .22 * Math.pow(crest(c(x, y)), 1.5) + .12 * d(u, v)); }, (u, v, h) => clamp(.12 + .40 * e(u, v) + .34 * f(u, v) + .30 * h + .16 * (d(u, v) - .5)), 11);
   },
   /* Snow after wind: long soft ripples that break up, and fine grains. */
   drift() {
     const a = tileNoise(3, 71, 9), b = tileNoise(6, 72, 21), c = tileNoise(9, 73), d = tileNoise(128, 74), w = tileNoise(4, 75), m = tileNoise(4, 76), e = tileNoise(30, 77);
     return reliefTile('drift', 512, (u, v) => { const y = v + (w(u, v) - .5) * .16, k = smooth(.30, .72, m(u, v)); return .16 + .30 * a(u, y) + .26 * Math.pow(crest(b(u, y)), 1.6) * k + .14 * c(u, v) + .035 * e(u, v) + .02 * d(u, v); }, (u, v) => d(u, v) * .6 + e(v, u) * .4, 4.2);
+  },
+  /* An old road: small stones held together by worn tar. The second pattern (alpha) is how pale each bit is. */
+  tar() {
+    const N = 84, r = makeRandom(95), at = Array.from({ length: N * N }, () => [.5 + (r() - .5) * .62, .5 + (r() - .5) * .62, .40 + r() * .30, r()]), a = tileNoise(7, 91), b = tileNoise(19, 92), c = tileNoise(230, 93), w = tileNoise(52, 94), hit = [0, 0];
+    const stone = (u, v) => { const x = (u + (w(u, v) - .5) * .006) * N, y = (v + (w(v, u) - .5) * .006) * N, i = Math.floor(x - .5), j = Math.floor(y - .5); let best = -9, tone = 0; for (let n = 0; n < 2; n++) for (let m = 0; m < 2; m++) { const s = at[((j + n + N) % N) * N + (i + m + N) % N], h = s[2] - Math.hypot(x - i - m - s[0], (y - j - n - s[1]) * (.8 + s[3] * .5)); if (h > best) { best = h; tone = s[3]; } } hit[0] = smooth(-.10, .22, best); hit[1] = tone; return hit; };
+    return reliefTile('tar', 512, (u, v) => clamp(.18 + .52 * stone(u, v)[0] + .16 * a(u, v) + .10 * b(u, v) + .10 * c(u, v)), (u, v) => { const s = stone(u, v); return clamp(.16 + s[0] * (.14 + .52 * s[1]) + .22 * a(u, v) * b(v, u) + .18 * (c(u, v) - .3)); }, 34);
   },
   /* Bare earth with small stones in it. The second pattern (alpha) is short grass seen from above. */
   soil() {

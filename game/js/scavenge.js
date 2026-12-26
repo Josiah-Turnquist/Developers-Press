@@ -19,11 +19,11 @@ const Scav = {
   /* What can be in there: how likely, what, and what he sees. */
   LOTS: {
     cabin: [[21, {}, ''], [19, { cloth: 1 }, 'A coat on the back seat'], [13, { cloth: 2 }, 'Two blankets on the back seat'], [17, { tape: 1 }, 'Tape in the glove box'], [13, { food: 1 }, 'A can under the seat'], [9, { water: 1 }, 'A bottle, still sealed'], [8, { med: 1 }, 'A first aid kit']],
-    trunk: [[14, {}, ''], [18, { cloth: 2 }, 'A suitcase full of clothes'], [15, { cord: 2 }, 'A tow rope'], [17, { tape: 1, scrap: 1 }, 'A tool box, and a good jack'], [17, { food: 2 }, 'Groceries. The cans are still good'], [12, { water: 2 }, 'A case of water, two left'], [7, { med: 1 }, 'A first aid kit']],
+    trunk: [[14, {}, ''], [18, { cloth: 2 }, 'A suitcase full of clothes'], [15, { cord: 2 }, 'A tow rope'], [17, { tape: 1, scrap: 1 }, 'A tool box, mostly rust'], [17, { food: 2 }, 'Groceries. The cans held up'], [12, { water: 2 }, 'A case of water, two left'], [7, { med: 1 }, 'A first aid kit']],
     hood: [[62, { scrap: 2 }, 'Good steel'], [38, { scrap: 2, cord: 1 }, 'Good steel, and a belt that still holds']],
     box: [[40, { food: 4 }, 'Somebody missed a crate'], [30, { cloth: 3 }, 'Moving blankets'], [30, { water: 3 }, 'Water, under the pallets']],
   },
-  EMPTY: ['Nothing. Somebody got here first', 'Empty', 'Maps, a comb, and no food', 'Nothing left in here'],
+  EMPTY: ['Nothing. Somebody got here first', 'Empty', 'Leaves and mouse nests', 'Nothing left in here'],
   /* These are always the same, so the first days work out. Place: [what, what he sees, something written]. */
   SURE: {
     '10:cabin': [{ cloth: 2 }, 'Two blankets on the back seat', 'keys'], '10:trunk': [{ tape: 2 }, 'Two rolls of tape'], '10:hood': [{ scrap: 2 }, 'Good steel'],
@@ -33,7 +33,7 @@ const Scav = {
     '9:box': [{ food: 4 }, 'Mail, and somebody\'s groceries under it', 'post'], '7:cabin': [{ med: 1 }, 'Aspirin and clean gauze', 'list'], '5:cabin': [{ cloth: 2 }, 'A sleeping bag, or most of one'],
     '18:cabin': [{ cloth: 1 }, 'My old rain coat', 'order'], '18:bins': [{ tape: 3, cord: 3 }, 'My own tape. My own rope'], '18:hood': [{ scrap: 2 }, 'Sorry, old girl'],
     '0:cabin': [{ med: 1 }, 'A first aid kit'], '3:cabin': [{ water: 2 }, 'Two bottles, still sealed', 'tunnel'], '2:box': [{ water: 3 }, 'Water, under the pallets'], '16:cabin': [{ cord: 1 }, 'Fishing gear, all in one knot'],
-    'shop:0': [{ food: 2 }, 'Two cans at the back of the shelf'], 'shop:1': [{ water: 2 }, 'Two bottles nobody saw'], 'shop:2': [{ tape: 1, med: 1 }, 'Aspirin and tape, by the till', 'napkin'], 'bus:lunch': [{ food: 1 }, 'A can of fruit. Somebody packed a good lunch', 'lunch'], 'bus:wheel': [{}, '', 'driver'], 'toll:rules': [{}, '', 'rules'],
+    'shop:0': [{ food: 2 }, 'Two cans at the back of the shelf'], 'shop:1': [{ water: 2 }, 'Two bottles nobody saw'], 'shop:2': [{ tape: 1, med: 1 }, 'Aspirin and tape, by the till', 'napkin'], 'bus:lunch': [{ food: 1 }, 'A can of fruit. It outlived the bus', 'lunch'], 'bus:wheel': [{}, '', 'driver'], 'toll:rules': [{}, '', 'rules'],
   },
 
   /* ---- things people wrote. Kind of paper, and the words. ---- */
@@ -47,7 +47,7 @@ const Scav = {
     poster: ['note', 'LOST DOG\n\nBiscuit. Brown, one white sock. Answers to anything if you have cheese.\n\nReward: whatever I have.'],
     napkin: ['napkin', 'We take turns watching the road.\n\nNobody came Tuesday.\nNobody came Wednesday.\n\nIf you are reading this, somebody came.'],
     post: ['post', 'The lights are out here too. The whole town came down to the beach to look at the stars.\n\nYou would not believe how many there are.\n\nJ.'],
-    order: ['pad', '|WORK ORDER 4471\n|SKYLINE SUBSTATION\nPower out at the whole station.\nProbably nothing.\n\nThat was a year ago. I never closed it.'],
+    order: ['pad', '|WORK ORDER 4471\n|SKYLINE SUBSTATION\nPower out at the whole station.\nProbably nothing.\n\nFive years. I never closed it.'],
     rules: ['pad', 'RULES\n\n1. Everybody pays.\n2. If they pay, nobody gets hurt.\n3. No dogs on the bridge.\n4. Whoever has the watch does NOT sleep.\n\nThis means you, GARY.'],
     list: ['receipt', 'FIRST THINGS I WILL BUY\n\nA cold root beer\nSocks\nMore socks\nA ticket to anywhere\n\n(ask Mom for her number, I never learned it)'],
     tunnel: ['note', 'Do not go in.\n\nWe tried. A little more of it comes down every time it rains.\n\nThere is a valley behind you. There are worse places to be stuck.\nM.'],

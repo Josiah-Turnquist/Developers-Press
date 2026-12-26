@@ -7,9 +7,9 @@ function handsOn(b, as) {
   const kept = b.palms || (b.palms = {}); if (kept[as]) return kept[as];
   const k = b.size / .94, at = (bone, x, y, z) => { const B = b.bone[bone]; B.updateWorldMatrix(true, false); return new V3(x * k, y * k, z * k).applyMatrix4(B.matrixWorld); }, near = () => { const m = Man.b; return (m.x - b.x) * Math.cos(b.yaw) - (m.z - b.z) * Math.sin(b.yaw) < 0 ? -1 : 1; };
   const T = { as, out: .5 };
-  if (as === 'pet') { T.low = b.stage === 'pup' ? .55 : 0; T.R = () => { const s = .5 - .5 * Math.cos(G.time * 2.7), p = at('head', 0, b.stage === 'pup' ? .118 : .088, -.030).lerp(at('chest', near() * .05, .190, .060), s); p.y += .035 * Math.sin(s * Math.PI) * k; return p; }; T.L = () => at('chest', near() * .110, .020, .045); }
-  if (as === 'hug') { T.R = () => at('chest', -near() * .07, .118, -.030); T.L = () => at('chest', -near() * .07, -.045, .165); T.out = .9; }
-  if (as === 'carry') { T.L = () => at('chest', -near() * .07, -.158, .010); T.R = () => at('pelvis', -near() * .10, -.135, .060); T.out = .15; }
+  if (as === 'pet') { T.low = b.stage === 'pup' ? .55 : 0; T.R = () => { const s = .5 - .5 * Math.cos(G.time * 2.7), p = at('head', 0, b.stage === 'pup' ? .118 : .098, -.030).lerp(at('chest', near() * .05, .190, .060), s); p.y += .035 * Math.sin(s * Math.PI) * k; return p; }; T.L = () => at('chest', near() * .150, .020, .045); }
+  if (as === 'hug') { T.R = () => at('chest', -near() * .10, .150, -.030); T.L = () => at('chest', -near() * .07, -.045, .165); T.out = .9; }
+  if (as === 'carry') { T.L = () => at('chest', -near() * .10, -.150, .020); T.R = () => at('pelvis', -near() * .10, -.135, .060); T.out = .15; }
   return kept[as] = T;
 }
 
@@ -66,7 +66,7 @@ const Dog = {
     if (this.mode === 'bring') return 'Working'; if (this.mode === 'hunt') return 'Hunting'; if (this.mode === 'home') return 'Leading'; if (this.mode === 'find') return 'Found it'; if (this.mode === 'stay') return 'Staying'; if (this.happy > .35) return 'Happy'; if (this.tired > .7) return 'Tired'; if (this.b.posed === 'sleep') return 'Asleep'; if (this.pup) return 'Curious'; return this.trust > 70 ? 'With you' : 'Watchful';
   },
   /* Something in his mouth. */
-  bite(mesh) { if (this.load) { if (this.load.drop) this.load.drop(); else this.load.removeFromParent(); } this.load = mesh; if (!mesh) return; const k = this.b.size, h = this.b.bone.head; h.add(mesh); if (this.pup) mesh.position.set(0, -.024, .046); else mesh.position.set(0, -.046, .122); mesh.scale.setScalar(this.pup ? .62 : 1); mesh.rotation.set(0, 0, 0); this.b.mouthGoal = .5; return mesh; },
+  bite(mesh) { if (this.load) { if (this.load.drop) this.load.drop(); else this.load.removeFromParent(); } this.load = mesh; if (!mesh) return; const k = this.b.size, h = this.b.bone.head; h.add(mesh); if (this.pup) mesh.position.set(0, -.022, .086); else mesh.position.set(0, -.052, .185); mesh.scale.setScalar(this.pup ? .62 : 1); mesh.rotation.set(0, 0, 0); this.b.mouthGoal = .5; return mesh; },
 
   /* Move toward a spot at a pace, turning like an animal and sliding around things in the way. */
   go(dt, tx, tz, want, stop = .35) {

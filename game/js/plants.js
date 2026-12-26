@@ -104,14 +104,19 @@ const SWAY = `{ float hy = max(transformed.y, 0.); float ph = 0.;
   transformed.x += w*uWind*.0021*hy*hy; transformed.z += cos(uTime*.9+ph)*uWind*.0013*hy*hy;
   float own = sin(uTime*(2.1+fract(position.x*3.1)) + position.x*2.3 + position.z*2.9 + ph*3.)*uWind*aPart.z;
   transformed.y += own*FLUTTER; transformed.x += own*FLUTTER*.5; }`;
+/* How many leaves a tree still has. Some let go weeks before the others. */
+const GLSL_LEAFY = `vLeafy = uLeafy;
+  #ifdef USE_INSTANCING
+    vLeafy *= mix(.70, 1.16, fract(sin(dot(instanceMatrix[3].xz, vec2(12.99,78.23)))*4375.8));
+  #endif`;
 /* Cutting the pictures out. Snow sits on needles and twigs and makes them fuller. */
 const GLSL_CUT = `
-uniform sampler2D uPic; uniform float uLeafy; varying vec3 vPart; varying vec2 vPic;
+uniform sampler2D uPic; varying float vLeafy; varying vec3 vPart; varying vec2 vPic;
 float cutOut(out vec4 q, out float lie){
   q = texture2D(uPic, vPic); float full = smoothstep(.06, .4, uSnow); lie = q.b*.5/mix(1.02, LOW_SNOW, uSnow)*full;
   float c = q.a;
   #ifdef LEAVES
-    c = max(c, q.g*uLeafy);
+    c = max(c, q.g*vLeafy);
   #endif
   return max(c, lie);
 }`;
@@ -121,8 +126,9 @@ function plantMat(key, o) {
   const defs = `${o.leaves ? '#define LEAVES\n' : ''}#define LOW_SNOW ${o.lowSnow || '.24'}\n`, mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); mat.alphaToCoverage = true; const reach = { value: new THREE.Vector2(o.from || 0, o.to || 9999) }; mat.reach = reach;
   return paint(mat, {
     key: 'plant-' + key, nearFade: true, uniforms: { uPic: { value: PICS[o.pic]() }, uBark: { value: TILES.bark() }, uReach: reach },
-    vHead: 'attribute vec3 aPart; varying vec3 vPart; varying vec2 vPic; varying vec3 vWho; uniform float uSnow; uniform vec2 uReach;',
-    vPlace: `vPart = aPart; vPic = uv; if (aPart.x > 1.5 && aPart.x < 2.5) transformed *= vec3(1., smoothstep(.25,.8,uSnow), 1.)*step(.25,uSnow);
+    vHead: 'attribute vec3 aPart; varying vec3 vPart; varying vec2 vPic; varying vec3 vWho; varying float vLeafy; uniform float uSnow, uLeafy; uniform vec2 uReach;',
+    vPlace: `vPart = aPart; vPic = uv; ${GLSL_LEAFY}
+      if (aPart.x > 1.5 && aPart.x < 2.5) transformed *= vec3(1., smoothstep(.25,.8,uSnow), 1.)*step(.25,uSnow);
       ${SWAY.replace(/FLUTTER/g, o.flutter || '.022')}
       { vWho = vec3(.5, 0., 2.);
       #ifdef USE_INSTANCING
@@ -137,11 +143,17 @@ function plantMat(key, o) {
       { float h = fract(52.98*fract(dot(floor(gl_FragCoord.xy), vec2(.0671,.00584)))); if (h < vWho.y || h >= vWho.z) discard; }
       vec3 own = normalize(vNormal), skyward = normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float away = length(vViewPosition), seeThru = 0.; diffuseColor.a = 1.;
       if (vPart.x > .5 && vPart.x < 1.5) {
-        vec4 q; float lie, a = cutOut(q, lie); a = clamp((a-.5)/max(fwidth(a), .02)+.5, 0., 1.); if (a < .07) discard; diffuseColor.a = a; bool top = gl_FrontFacing; float soft = max(fwidth(lie), .05), white = smoothstep(.47-soft, .53+soft, lie);
+        vec4 q; float lie, a = cutOut(q, lie); a = clamp((a-.5)/max(fwidth(a), .02)+.5, 0., 1.);
         #ifdef LEAVES
-          float leaf = smoothstep(.4,.6,q.g)*uLeafy; vec3 c = mix(TWIG*(.55+.9*q.r), ${o.bush ? 'uBush' : 'uLeaf'}*(.30+1.05*q.r)*(.86+.28*vWho.x), leaf); seeThru = leaf*.75; top = true;
+          a *= smoothstep(.08,.34, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));      // seen from the side a flat picture would only be a smear
+        #endif
+        if (a < .07) discard; diffuseColor.a = a; bool top = gl_FrontFacing; float soft = max(fwidth(lie), .05), white = smoothstep(.47-soft, .53+soft, lie);
+        #ifdef LEAVES
+          float leaf = smoothstep(.40,.56,q.g)*step(.05,vLeafy), who = fract(vWho.x*7.31), age = clamp(q.r*1.35-.25 + (softNoise(vGround.xy*1.9+vGround.z*1.3)-.5)*.7, 0., 1.);      // no two trees turn on the same day, and no two leaves
+          vec3 hue = ${o.bush ? 'uBush' : 'uLeaf'}*mix(mix(vec3(.60,.52,.50), vec3(.66,.86,.74), who), mix(vec3(.98,.84,.76), vec3(1.05,1.05,.94), fract(who*5.3)), age); vec3 c = mix(TWIG*(.55+.9*q.r), hue*(.26+.98*q.r)*(.78+.40*vWho.x), leaf); seeThru = leaf*.58; top = true;
         #else
-          vec3 c = mix(uPineA, uPineB, smoothstep(.12,.85,q.r)); c = mix(c, vec3(.085,.055,.035), step(.6,q.g)*.7); c *= .80+.42*vWho.x; seeThru = .35*q.r; if (!top) { c *= .72; white = 0.; }
+          vec3 c = mix(uPineA, uPineB, smoothstep(.12,.85,q.r)); c = mix(c, vec3(.085,.055,.035), step(.6,q.g)*.7); c = mix(c, vec3(.140,.072,.040)*(.45+.95*q.r), step(.93, vWho.x)*.88); c *= .80+.42*vWho.x; seeThru = .35*q.r;      // one in fourteen has died and turned brown
+          if (!top) { c *= .72; white = 0.; }
         #endif
         c *= mix(.30, 1., vPart.y); normal = own; float close = 1.-smoothstep(22., 44., away); vec2 slope = close > 0. ? picSlope(vPic, q, white)*close : vec2(0.); if (close > 0.) normal = pressed(own, vPic, slope, 1.-white);
         if (white > 0.) { vec3 sn = normalize(own*.55 + skyward*.75); if (close > 0.) sn = pressed(sn, vPic, slope, 1.); c = mix(c, uSnowTint*mix(.62,1.,vPart.y), white); normal = normalize(mix(normal, sn, white)); seeThru *= 1.-white; }
@@ -162,7 +174,7 @@ function plantMat(key, o) {
 /* The same cut-outs for the shadow pass, so shadows have branches in them too. */
 function plantShade(key, o) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-  m.onBeforeCompile = sh => { for (const k in U) sh.uniforms[k] = U[k]; sh.uniforms.uPic = { value: PICS[o.pic]() }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aPart; varying vec3 vPart; varying vec2 vPic; uniform float uTime, uWind, uSnow;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvPart = aPart; vPic = uv; ${SWAY.replace(/FLUTTER/g, o.flutter || '.022')}`); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${o.leaves ? '#define LEAVES\n' : ''}#define LOW_SNOW ${o.lowSnow || '.24'}\nuniform float uSnow;\n${GLSL_CUT}`).replace('#include <map_fragment>', 'if (vPart.x > .5 && vPart.x < 1.5) { vec4 q; float lie; if (cutOut(q, lie) < .5) discard; }'); };
+  m.onBeforeCompile = sh => { for (const k in U) sh.uniforms[k] = U[k]; sh.uniforms.uPic = { value: PICS[o.pic]() }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aPart; varying vec3 vPart; varying vec2 vPic; varying float vLeafy; uniform float uTime, uWind, uSnow, uLeafy;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvPart = aPart; vPic = uv; ${GLSL_LEAFY}\n${SWAY.replace(/FLUTTER/g, o.flutter || '.022')}`); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${o.leaves ? '#define LEAVES\n' : ''}#define LOW_SNOW ${o.lowSnow || '.24'}\nuniform float uSnow;\n${GLSL_CUT}`).replace('#include <map_fragment>', 'if (vPart.x > .5 && vPart.x < 1.5) { vec4 q; float lie; if (cutOut(q, lie) < .5) discard; }'); };
   m.customProgramCacheKey = () => 'plant-shade-' + key; return m;
 }
 /* Rock: a relief laid on from three sides, darker cracks, a little lichen, and a thick cap of snow. */
@@ -263,9 +275,18 @@ function buildGrass(scene, count) {
   while (lawn.length) { const m = lawn.pop(); scene.remove(m); m.geometry.dispose(); }
   if (!count) return;
   sowGrass(scene, count, false);
-  sowGrass(scene, Math.round(count / 14), true);
+  sowGrass(scene, Math.round(count / 14), true); sowGrass(scene, 0, false, weedSpots());
 }
-function sowGrass(scene, count, flower) {
+/* Weeds that came up through the road: along its open cracks, down the middle, and in from both edges. [x, z, height 0..1] */
+let weeds = null;
+function weedSpots() {
+  if (weeds) return weeds; const r = makeRandom(515), L = weeds = [], bridge = riverZ(122), put = (along, q, tall) => { const [x, z] = roadSpot(along, q); if (z < ROAD.north + 8 || z > ROAD.south - 3 || Math.abs(z - bridge) < 29) return; L.push([x, z, tall]); }, end = ROAD.at[420];
+  for (const c of CRACKS) { if (c[2]) continue; for (let i = 0, n = 2 + Math.floor(r() * 7); i < n; i++) { const q = (r() - .5) * 8.8; if (c[3] && q * c[3] < .2) continue; put(crackLine(c, q) + (r() - .5) * .05, q, r() * r() * .8 + (Math.abs(q) > 3.4 ? .25 : 0)); } }
+  for (let a = 60; a < end; a += .55 + r() * 2.3) if (middleOpen(a) && noise(a * .11, 7) > -.18) put(a, middleCrack(a) + (r() - .5) * .04, r() * .55);
+  for (let a = 60; a < end; a += .20 + r() * .8) put(a, (r() < .5 ? -1 : 1) * (4.75 - r() * r() * 1.1), .15 + r() * .85); return L;
+}
+/* spots: grow just there, and not in a square around the camera. */
+function sowGrass(scene, count, flower, spots) {
   const pos = [], tip = [], uvs = [], idx = [], r = makeRandom(flower ? 4 : 9), g = new THREE.InstancedBufferGeometry();
   if (flower) {
     pos.push(-.006, 0, 0, .006, 0, 0, 0, .9, 0); tip.push(0, 0, .6); idx.push(0, 1, 2);
@@ -278,8 +299,8 @@ function sowGrass(scene, count, flower) {
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
   g.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
-  const off = new Float32Array(count * 2), rnd = new Float32Array(count * 4), side = Math.ceil(Math.sqrt(count));
-  for (let i = 0; i < count; i++) {
+  if (spots) count = spots.length; const off = new Float32Array(count * 2), rnd = new Float32Array(count * 4), side = Math.ceil(Math.sqrt(count));
+  if (spots) spots.forEach(([x, z, tall], i) => { off[i * 2] = x; off[i * 2 + 1] = z; rnd.set([r(), tall, r(), r()], i * 4); }); else for (let i = 0; i < count; i++) {
     off[i * 2] = ((i % side) + r()) / side % 1; off[i * 2 + 1] = (Math.floor(i / side) + r()) / side % 1;
     for (let k = 0; k < 4; k++) rnd[i * 4 + k] = r();
   }
@@ -288,7 +309,7 @@ function sowGrass(scene, count, flower) {
   g.instanceCount = count;
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); mat.alphaToCoverage = !flower;
   paint(mat, {
-    key: flower ? 'flowers' : 'grass',
+    key: flower ? 'flowers' : spots ? 'weeds' : 'grass',
     uniforms: { uSpan: { value: G.detail.grassSpan }, uAt: G.grassAt, uPic: { value: PICS.grass() } },
     vHead: `${GLSL_GROUND}
       attribute vec2 aOff; attribute vec4 aRnd; attribute float aTip;
@@ -297,7 +318,7 @@ function sowGrass(scene, count, flower) {
       ${GLSL_LAND}`,
     vNormal: 'objectNormal = vec3(0.,1.,0.);',
     vPlace: `{
-      vec2 base = aOff*uSpan; vec2 w = base + uSpan*floor((uAt-base)/uSpan+.5);
+      ${spots ? 'vec2 w = aOff;' : 'vec2 base = aOff*uSpan; vec2 w = base + uSpan*floor((uAt-base)/uSpan+.5);'}
       vec4 m = groundMask(w); float gy; vec3 gc = groundColor(w, m, gy);
       float edge = 1.-smoothstep(uSpan*.36, uSpan*.5, length(w-uAt)), snowy = smoothstep(.3,.9,uSnow);
       float patchy = .45 + .9*softNoise(w*.16+3.), clump = softNoise(w*.55+11.)*.6 + softNoise(w*.13+4.)*.5;
@@ -305,6 +326,7 @@ function sowGrass(scene, count, flower) {
       ${flower ? 'tall = gy*edge*(.55+.5*aRnd.y)*step(.5,uFlowers)*step(.47, m.b + (softNoise(w*.11)-.5)*.35)*step(gy*1.02, 1.03)*step(.8,gy);' : 'tall *= step(aRnd.z, .25+gy)*mix(1., step(fract(aRnd.z*7.3), .50)*smoothstep(.52,.74,clump)*(1.7+.5*aRnd.y), snowy);'}
       tall *= mix(.30, 1., smoothstep(uTrim.z*.8, uTrim.z, length(w - uTrim.xy)));   // short grass in front of a close shot
       ${flower ? '' : 'tall = max(tall, (1.-snowy)*edge*smoothstep(.3,.7,gy)*smoothstep(.0,.05,m.b)*(.17+.15*aRnd.y)); transformed.xz *= mix(.42, 1., smoothstep(.12,.62,tall));'}   // between the tall tufts the grass is short, never bare
+      ${spots ? 'gc = mix(uGrassA, uGrassB, aRnd.z)*.92; tall = (.13+.40*aRnd.y)*(.55+.45*uGrassTall)*(1.-smoothstep(62., 84., distance(w, cameraPosition.xz)))*mix(1., step(.5, aRnd.z)*.9, snowy); transformed.xz *= mix(.34, .74, aRnd.y);' : ''}
       float a = aRnd.x*6.283; mat2 rot = mat2(cos(a),sin(a),-sin(a),cos(a));
       transformed.xz = rot*transformed.xz*(.75+.55*aRnd.w)*mix(1., .8, snowy);
       transformed.y *= tall*.66;

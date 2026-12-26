@@ -54,12 +54,12 @@ const Game = {
   free(on) { Input.clear(); Input.on = !on; if (on) Input.unlock(); else if (this.state === 'play') Input.lock(); },
   finish() { Story.gen = null; this.saved = { ...this.saved, ch: 0, at: 0, best: CHAPTERS.length, done: true }; this.keep(); Menu.credits(); },
   title() { Story.clear(); this.held = false; document.body.classList.remove('playing'); this.state = 'title'; Input.on = false; Input.unlock(); $('pause').hidden = true; Hud.show(false); Hud.fade(0); Story.fadeNow = Story.fadeGoal = 0; Music.play('winter'); this.setTitle(); Menu.title(); },
-  /* The picture behind the title: the two of them walking up the highway early in the morning, with everything
-     people left behind along the road. At the top of the hill the picture goes dark for a moment and they start over. */
+  /* The picture behind the title: the two of them walking up the dead highway, with a low sun behind them and everything
+     nobody came back for along the road. At the top of the hill the picture goes dark for a moment and they start over. */
   WALK: { from: -112, to: -262, pace: 1.28 },
-  /* Which part of the road he walks on: he goes around the cars. */
+  /* Which part of the road he walks on: he goes around the dead cars. */
   lane(z) { const by = (at, w) => smooth(0, 1, 1 - Math.abs(z - at) / w); return -.62 + 1.5 * by(-181, 13) - .55 * by(-222, 12); },
-  LOW_SUN: { sun: [0, 16], sunColor: 0xffc890, sunPower: 6.2, top: 0x3b7fc6, mid: 0x93c2e4, low: 0xfde6bd, glow: 0x402810, fog: .0014, hemiSky: 0xb4cbe8, hemiGround: 0x9a8660, hemi: 2.05, cloud: .46, cloudLit: 0xfff0d6, cloudDark: 0xa7b6cc, mist: 0, bright: 1.02, falling: 0, punch: 1.12, depthy: .24, litTint: [.010, .005, -.007], rayTint: [1, .86, .62], glowPower: .4, glowFrom: .88, rays: .55 },
+  LOW_SUN: { sun: [0, 12], sunColor: 0xffbd78, sunPower: 6.6, top: 0x5f7f98, mid: 0xb3ab98, low: 0xe8c58c, glow: 0x5a3512, fog: .0052, hemiSky: 0xa9b8d0, hemiGround: 0x8f7650, hemi: 1.75, cloud: .62, cloudLit: 0xffe3b4, cloudDark: 0xa89a90, mist: 0, bright: 1.04, falling: 0, punch: 1.10, depthy: .24, litTint: [.016, .006, -.012], rayTint: [1, .80, .52], glowPower: .5, glowFrom: .84, rays: .7 },
   setTitle() {
     Sky.look('fall', 'golden', 0, this.LOW_SUN); Sky.storm = 0; if (Man.outfit !== 'man') Man.dress('man'); Man.setHat(true); Man.wear(true); if (!Dog.b || Dog.stage !== 'grown' || Dog.madeFor !== JSON.stringify(this.dogInfo)) Dog.make('grown'); Dog.madeFor = JSON.stringify(this.dogInfo); Dog.b.tie(true); Booth.dog(Dog.b, 'grown', 'happy'); Dog.paw = 1; Dog.set('task', {}); Man.b.root.visible = Dog.b.root.visible = true; Man.frozen = false; Man.b.cold = 0; this.titleT = 0; this.startWalk(); Hud.fade(0);
   },
