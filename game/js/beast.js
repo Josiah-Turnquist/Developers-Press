@@ -2,15 +2,15 @@
 /* How a four-legged animal moves: walking, trotting, running, sitting, lying down, sniffing and so on.
    Every leg reaches for a spot on the real ground, so paws land where they should on hills. */
 
-const POSES = {   // hip and chest: how far they drop. front/hind: how far the feet slide forward. neck/head: tilt (more = down). wrist/hock: how far they come down to the ground behind the toes
-  sit:    { hip: -.285, chest: -.055, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.12, head: .02, hock: .80 },
+const POSES = {   // hip and chest: how far they drop. front/hind: how far the feet slide forward. spread: how far the feet move out to the sides, narrow: takes that back for the front ones. neck/head: tilt (more = down). wrist/hock: how far they come down to the ground behind the toes
+  sit:    { hip: -.285, chest: -.055, hipZ: -.02, front: -.07, hind: .185, spread: .050, narrow: .060, neck: -.12, head: .02, hock: .80 },
   lie:    { hip: -.355, chest: -.325, hipZ: 0, front: .135, hind: .165, spread: .05, neck: -.05, head: 0, wrist: 1.05, hock: 1.10 },
   sleep:  { hip: -.362, chest: -.335, hipZ: 0, front: .120, hind: .165, spread: .055, neck: 1.18, head: .12, wrist: 1.05, hock: 1.10 },
   stalk:  { hip: -.075, chest: -.12, hipZ: 0, front: .02, hind: .02, spread: .01, neck: .85, head: -.02 },
   bow:    { hip: .015, chest: -.27, hipZ: -.03, front: .15, hind: -.02, spread: .03, neck: -.25, head: -.05 },
   sniff:  { hip: 0, chest: -.105, hipZ: 0, front: .06, hind: 0, spread: 0, neck: 2.0, head: .62 },
   graze:  { hip: 0, chest: -.055, hipZ: 0, front: .05, hind: 0, spread: 0, neck: 2.2, head: 1.0 },
-  howl:   { hip: -.285, chest: -.045, hipZ: -.02, front: -.07, hind: .185, spread: .035, neck: -.4, head: -.95, hock: .80 },
+  howl:   { hip: -.285, chest: -.045, hipZ: -.02, front: -.07, hind: .185, spread: .050, narrow: .060, neck: -.4, head: -.95, hock: .80 },
   cower:  { hip: -.17, chest: -.2, hipZ: 0, front: .05, hind: .08, spread: .02, neck: .75, head: .15, hock: .35 },
 };
 const LEGS = ['hL', 'hR', 'fL', 'fR'];
@@ -65,7 +65,7 @@ class Beast {
     const ph = this.phase, m = this.moving, run = clamp(g - 1), trot = clamp(1 - Math.abs(g - 1));
 
     // body pose
-    const P = { hip: 0, chest: 0, hipZ: 0, front: 0, hind: 0, spread: 0, neck: 0, head: 0, wrist: 0, hock: 0 };
+    const P = { hip: 0, chest: 0, hipZ: 0, front: 0, hind: 0, spread: 0, narrow: 0, neck: 0, head: 0, wrist: 0, hock: 0 };
     let posed = 0;
     for (const n in this.pose) {
       this.pose[n] += (this.poseGoal[n] - this.pose[n]) * ease(n === 'sleep' ? 3.4 : 7.5, dt);
@@ -133,7 +133,7 @@ class Beast {
       const q = (ph * back + off + 2) % 1, stance = q < duty, u = stance ? q / duty : (q - duty) / (1 - duty), e = u * u * (3 - 2 * u);
       let z = stance ? lerp(reach, -reach, u) : lerp(-reach, reach, e), lift = stance ? 0 : Math.sin(u * Math.PI) * g3(.055, .085, isF ? .15 : .12) * k * m;
       let fold = stance ? Math.max(0, -z / k) * (isF ? .9 : 1.7) : Math.sin(Math.min(1, u * 1.25) * Math.PI) * g3(.7, 1, 1.25) * m + (1 - e) * reach / k * (isF ? .9 : 1.7);
-      let x = L.x * lerp(1, .78, clamp(v / 5)) + side * P.spread * k;
+      let x = L.x * lerp(1, .78, clamp(v / 5)) + side * (P.spread - (isF ? P.narrow : 0)) * k;
       z += L.toe + (isF ? P.front : P.hind) * k; fold = fold * (1 - posed * .9) - (isF ? P.wrist : P.hock) * (1 - m);
       if (isF && this.limp > .01 && side > 0) { lift += this.limp * .075 * k * (1 - posed * .7); z += .035 * k * this.limp; fold += .85 * this.limp; }
       if (this.dig && isF) { const w = Math.sin(t * 17 + (side > 0 ? 0 : Math.PI)); z += .09 * k * this.dig * w; lift += .06 * k * this.dig * Math.max(0, w); }

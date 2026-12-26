@@ -1,10 +1,10 @@
-# Scraps
+# Off Leash
 
 A 3D survival game about a man, his Australian shepherd, and what everybody left behind. It runs in a web browser. There is nothing to install.
 
 Five years ago the power went out and never came back. Nobody knows why. There are no zombies and no monsters. There is a valley, an old highway full of dead cars, a few people who are still around, and the two of you.
 
-"Scraps" is a working name. The last table on this page says where to change it.
+"Off Leash" is a working name. The last table on this page says where to change it.
 
 ## How to start it
 
@@ -101,7 +101,7 @@ Everything is plain text files. Change one, save it, and reload the page.
 | How the dog thinks and listens | `js/dog.js` |
 | Menus and the title | `js/menu.js`, `js/hud.js`, `game.css` |
 | The pictures in the menus, and the shapes of the cars | `art/` |
-| The name of the game | `index.html` (twice), `js/menu.js`, and the sign letters (see `art/README.md`) |
+| The name of the game | `index.html` (three times), `js/menu.js`, and the sign on the title screen (see `art/README.md`) |
 
 Every file starts with a line or two saying what it does.
 

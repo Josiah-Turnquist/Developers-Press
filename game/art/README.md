@@ -26,13 +26,19 @@ python3 into_game.py food                 # put it in the game
 | --- | --- |
 | `table.py` | The table, the lamp and the camera. All the others use it. |
 | `strips.py` | Tape, the Polaroid, the hood of his truck |
-| `letters.py` | Letters cut out of old road signs, for the name of the game |
+| `letters.py` | Metal signs: words, cut edges, rust, bolts and wire |
+| `title.py` | The park sign with the name of the game |
 | `cardboard.py` | Cardboard, paper, the cassette, keys, small signs, ribbon |
 | `bigthings.py` | The utility pole, the tape deck, gauges, bottle caps, the jar lid |
 | `smallthings.py` | The watch, the pencil, marbles, and everything in the pack |
 | `icebox.py` | The inside of the ice box where people swap things |
 
-To change the name of the game, change the letters in `letters.py`, then make `logo` from `bigthings.py`.
+To change the name of the game, change the words in `title.py`, then make `logo` from it and put it in the game:
+
+```
+./make.sh title.py logo
+python3 into_game.py logo
+```
 
 ## Make a car
 

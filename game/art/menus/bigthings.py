@@ -1,4 +1,4 @@
-"""The big pieces: the utility pole, his sign, the tape deck, gauges, caps, and the things you carry."""
+"""The big pieces: the utility pole, the tape deck, gauges, caps, and the things you carry."""
 import sys; from cardboard import *
 def lathe(pts, at=(0,0,0), seg=96, rot=(0,0,0), name='lathe', smooth=True):
     """Turn a side view into a round thing. pts: (radius, height) from the bottom up."""
@@ -58,16 +58,9 @@ def pole(name='pole', px=80, samples=48, H=16.0, R=1.72):
     for k,ch in enumerate('4417'):
         w,h=150,170; im=canvas(w,h,'#b9b6a8'); d=ImageDraw.Draw(im); words(d,(w/2,h*.53),ch,F('overpass-900',150),'#1f1d19'); al=cut(w,h,[(.02,.02,0),(.98,.02,0),(.98,.98,0),(.02,.98,0)],k,1); e=plate(f'num{k}',im,al,.62,(-.02,-3.1-k*.80),(-3,2,-1,4)[k],.05,k+70,bend=.01,bump=.3,thick=.03,wearing=dict(rust=.62,fade=.2,dirt=.4,holes=[(.5,.09,8),(.5,.92,8)],sc=12))
     shoot(name,nofade=True)
-# ------------------------------------------------------------ the name on a crossarm, with two glass insulators
+# ------------------------------------------------------------ the glass on top of a power pole
 def insulator(x,y,z,s=1.0,col='#7fd0c4'):
     P=[(.0,0),(.30,0),(.33,.05),(.33,.25),(.62,.24),(.72,.20),(.76,.30),(.70,.62),(.52,.80),(.47,.92),(.52,1.02),(.55,1.10),(.46,1.18),(.36,1.28),(.40,1.42),(.46,1.56),(.42,1.74),(.26,1.88),(0,1.92)]; o=lathe([(a*s,b*s) for a,b in P],(x,y,z),72,(-math.pi/2,0,0)); q=Mat('glass'); q.set(color=lin(col),rough=.10,trans=.55,ior=1.4,spec=.8,coat=.6); give(o,q); p=cyl(.20*s,1.0,(x,y-.30*s,z),'pin',32,.02,rot=(math.pi/2,0,0)); give(p,metal('#77736a',.5,.5,seed=3)); return o
-def sign_letters(name='logo', px=112, samples=64):
-    s=open(HERE+'/letters.py').read(); a=s.index('    y0=0; Z=.12'); b=s.index('    shoot(name,crop=True)'); body='\n'.join(l[4:] for l in s[a:b].split('\n'))
-    W,H=17.2,6.4; stage(W,H,px,samples,shadow=False,key=1.3,fill=.52,soft=2.2); arm=rbox(16.4,1.25,1.0,.05,(0,.10,-1.02),'arm',rz=.05); give(arm,wood('#8f8370','#33291f',9,'x',.62))
-    for x in(-7.55,7.45): insulator(x,.98,-.45,.86)
-    wire([(-7.55,1.86,-.05),(-7.9,1.80,.0),(-8.4,1.62,-.2),(-9.2,1.30,-.3)],.035,'#5c5a55'); wire([(7.45,1.86,-.05),(7.8,1.78,.0),(8.3,1.55,-.2),(9.2,1.10,-.3)],.035,'#5c5a55'); wire([(-7.95,1.72,.02),(-7.55,1.60,.62),(-7.15,1.72,.02)],.03,'#5c5a55'); wire([(7.05,1.72,.02),(7.45,1.60,.62),(7.85,1.72,.02)],.03,'#5c5a55')
-    for x in(-7.0,-3.9,3.0,7.05): bolt(x,.10,-.02,.13,x)
-    exec(body,dict(globals(),Z=.12,y0=0)); shoot(name,crop=True)
 # ------------------------------------------------------------ the tape deck: a speaker, three sliders
 def deck(name='deck', px=100, samples=48, W=12.4, H=6.2, m=.7):
     stage(W+2*m,H+2*m,px,samples,key=1.2,fill=.55,soft=2.2); b=rbox(W,H,.9,.38,(0,0,0),'body',rz=.10); give(b,plastic('#35332f',.42,.45,.16,seed=2,dark='#6a5a42'))
@@ -150,5 +143,5 @@ def gauges(name='gauges', px=100, samples=64):
         for sx,sy in((-.36,.40),(.36,.40)): s_=lathe([(0,0),(.09,0),(.09,.03),(0,.05)],(x+sx*1.25,y+sy*1.75,.27),24); give(s_,metal('#a19d92',.4,.5,seed=9))
     shoot(name,nofade=True)
 if __name__=='__main__':
-    T4={'pole':pole,'polet':lambda:pole('polet',30,16),'logo':sign_letters,'logot':lambda:sign_letters('logot',50,20),'deck':deck,'knob':knob,'cap1':lambda:crown('cap1','#c9c2b0',seed=1),'cap2':lambda:crown('cap2','#d8a52e',seed=4),'cap3':lambda:crown('cap3','#b23a28',seed=7),'cap4':lambda:crown('cap4','#3f7a5c',seed=9),'lid':lid,'hub':ring_,'gauges':gauges}
+    T4={'pole':pole,'polet':lambda:pole('polet',30,16),'deck':deck,'knob':knob,'cap1':lambda:crown('cap1','#c9c2b0',seed=1),'cap2':lambda:crown('cap2','#d8a52e',seed=4),'cap3':lambda:crown('cap3','#b23a28',seed=7),'cap4':lambda:crown('cap4','#3f7a5c',seed=9),'lid':lid,'hub':ring_,'gauges':gauges}
     for a in sys.argv[1:]: T4[a]()

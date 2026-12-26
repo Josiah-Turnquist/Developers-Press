@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Scraps style guide</title>
-<meta name="claude:search" content="The style guide for the screens of Scraps, a survival game about a man and his Australian shepherd after the power went out. It shows the rules, the letters, the colors, every piece of tape, cardboard and paper and what each one is for, all of it live to press. Built from the game's own menu pieces. Also known as the GUI guide, UI kit or design system for the game.">
+<title>Off Leash style guide</title>
+<meta name="claude:search" content="The style guide for the screens of Off Leash, a survival game about a man and his Australian shepherd after the power went out. It shows the rules, the letters, the colors, every piece of tape, cardboard and paper and what each one is for, all of it live to press. Built from the game's own menu pieces. Also known as the GUI guide, UI kit or design system for the game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="game.css">
 <style>
@@ -124,7 +124,7 @@ a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%
 <body>
 
 <nav class="way" aria-label="Parts of this guide">
-  <a href="#top"><img src="pictures/box/logo.webp" alt="Scraps" width="1500" height="382"></a>
+  <a href="#top"><img src="pictures/box/logo.webp" alt="Off Leash" width="1500" height="439"></a>
   <a class="tape" href="#rules">The rules</a>
   <a class="tape" href="#ways">Two ways</a>
   <a class="tape" href="#press">Pressing</a>
@@ -143,7 +143,7 @@ a.tape { text-decoration: none; } p { text-wrap: pretty; } img { max-width: 100%
 
 <header class="band first" id="top"><div class="lies"></div><div class="in">
   <div>
-    <h1 class="plate">How Scraps looks</h1>
+    <h1 class="plate">How Off Leash looks</h1>
     <p class="torn">Everything on the screen is something he found, fixed or wrote on. None of it is new.</p>
     <div class="paper note">
       <p>The man was a lineman. Five years ago the power went out, and it never came back.</p>
@@ -423,7 +423,7 @@ const Booth = { kept: {}, man: () => 'man', dogNow: () => 'dog_' };
   /* every screen */
   const frame = (f, w, h, alt) => { const i = pic(f); i.width = w; i.height = h; i.loading = 'lazy'; i.alt = alt; return el('div', 'print-frame', i, el('i', 'bit')); };
   for (const [f, name, words] of [
-    ['load', 'Loading', 'He winds the tape back with a pencil. The tape has the name of the game on it.'], ['title', 'Title', 'His pole, his truck, his road. The name is made of whatever letters he could find.'],
+    ['load', 'Loading', 'He winds the tape back with a pencil. The tape has the name of the game on it.'], ['title', 'Title', 'His pole, his truck, his road. The name is an old park sign that somebody fixed with a spray can.'],
     ['play', 'Playing', 'The job, the time, the two of you, what you carry, and the keys. The names of the keys fold away once you know them.'], ['pause', 'Rest area', 'On the truck. The moment you stopped is a Polaroid, and the job you were on is next to it.'],
     ['tapes', 'The tapes', 'One cassette case for each chapter. Pick one and see what that time was like.'], ['card', 'A chapter starts', 'He puts the tape in. The first thing he says plays while it turns.'],
     ['maker', 'Who is coming', 'His name on tape, his coat on paint chips, his eyes in marbles. The dog is right there and changes as you pick.'], ['choice', 'A choice', 'He says the problem out loud. The answers are on tape.'],

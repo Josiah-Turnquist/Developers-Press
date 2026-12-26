@@ -67,7 +67,8 @@ const Hud = {
 
   /* ---- spoken lines ---- */
   talkFor: 0,
-  say(text, secs) { const t = this.fill(text), box = $('talk'), tall = innerHeight > innerWidth, r = this.rem, size = tall ? 2.4 : 2.75; box.textContent = ''; box.append(...this.lines(t, Math.min(innerWidth * .94 - 8 * r, 84 * r), `${size * r}px Pen`).map(ribbon)); box.style.opacity = 1; this.talkBox = null; this.talkFor = secs || clamp(1.5 + t.length * .054, 2.4, 8); return this.talkFor; },
+  /* What the man says. On a phone on its side the words stay clear of the round buttons on the right. */
+  say(text, secs) { const t = this.fill(text), box = $('talk'), tall = innerHeight > innerWidth, r = this.rem, size = tall ? 2.4 : 2.75, wide = Input.fingers && !tall && innerHeight <= 520 && !document.body.classList.contains('filming') ? innerWidth - 32 * r : innerWidth * .94 - 8 * r; box.textContent = ''; box.append(...this.lines(t, Math.min(wide, 84 * r), `${size * r}px Pen`).map(ribbon)); box.style.opacity = 1; this.talkBox = null; this.talkFor = secs || clamp(1.5 + t.length * .054, 2.4, 8); return this.talkFor; },
   hush() { this.talkFor = 0; $('talk').style.opacity = 0; },
   /* Every chapter is a tape he recorded. It lies there with its name on it, and the first line plays. "Later" is the tape being wound on. */
   card(title, line, pic) {

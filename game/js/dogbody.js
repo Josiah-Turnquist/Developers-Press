@@ -203,10 +203,11 @@ function modelDog(plan) {
 
   // under the bandana and under the hide coat the fur is pressed flat
   const ring = .42, under = (x, y, z, L) => {
+    if (q === 1 && x > .03 && z > .09 && y < .172 && y > .054) return [2, 0];      // 2: under the cloth around his paw
     const t = along(x, y, z), cloth = t < ring && z > A.z - .01 * q ? smooth(-.012 * q, .012 * q, y - (A.y - .012 * q - .178 * q * (1 - Math.abs(x) / (.118 * q)))) : 0;
     const band = t > ring ? clamp((1 - (Math.max(0, t - ring - .10) * len + .004) / L) / .78) : smooth(.17, .11, ring - t); return [Math.max(band, cloth * .97), q === 1 ? smooth(-.315, -.29, z) * smooth(.205, .18, z) * smooth(.36, .41, y) : 0];
   };
-  return plan.made = { ids, skin, roots, under, along, hull: body.field };
+  return plan.made = { ids, skin, roots, under, along, hull: body.field, legs: legs.field };
 }
 
 /* Where his lips meet, at this distance along the muzzle. It curves up at the corner. */
@@ -231,7 +232,7 @@ function coatAt(o, plan, p, x, y, z, nx, ny, nz, out) {
     white = Math.max(white, (z - M.front) / (.012 * q) + .5 - smooth(E[1] - .012 * q, E[1] + .012 * q, y) * 9, (M.chinY - y) / (.012 * q) + .5);
     const [ca, cb, cr] = M.cheek, cx = cb[0] - ca[0], cy = cb[1] - ca[1], cz = cb[2] - ca[2], ct = clamp(((ax - ca[0]) * cx + (y - ca[1]) * cy + (z - ca[2]) * cz) / (cx * cx + cy * cy + cz * cz));
     tan = Math.max((1 - Math.hypot(ax - ca[0] - cx * ct, y - ca[1] - cy * ct, z - ca[2] - cz * ct) / cr) * 1.5 + .26, 1.2 - Math.hypot(y - M.lip[0] - .008 * q, z - M.lip[2] + .004 * q) / (.021 * q), (1 - Math.hypot(((ax - M.brow[0]) - (y - M.brow[1]) * .45) * .80, ((y - M.brow[1]) + (ax - M.brow[0]) * .45) * 1.15, (z - M.brow[2]) * .8) / M.brow[3]) * 1.7);
-    const near = Math.hypot(ax - E[0], y - E[1], z - E[2]) / plan.eye.r; age = p === 4 ? 1 : clamp((.06 + .5 * smooth(.04 * q, .10 * q, lz) + .45 * smooth(2.3, 1.3, near)) * (.45 + 1.1 * d)); if (near < 1.75) { white = Math.min(white, (near - 1.35) * 2); tan = Math.min(tan, (near - 1.2) * 3); }
+    const near = Math.hypot(ax - E[0], y - E[1], z - E[2]) / plan.eye.r; age = p === 4 ? 1 : clamp((.05 + .30 * smooth(.03 * q, .11 * q, lz) + .30 * smooth(2.8, 1.2, near)) * (.55 + .9 * d)); if (near < 1.75) { white = Math.min(white, (near - 1.35) * 2); tan = Math.min(tan, (near - 1.2) * 3); }
   } else if (p === 5) age = .14;
   if (o.plain) {                                                       // wolves: gray on top, pale below, dark along the back
     out.lerp(o.tan, smooth(.45, .30, y) * .6); out.lerp(tmpC.copy(o.patch), smooth(.5, .62, y) * (p === 1 || p === 2 ? .55 : .2)); if (white > .4 + edge) out.lerp(tmpC.setRGB(.44, .41, .36), .7);
@@ -250,12 +251,13 @@ const HARD = { 20: 0x26211f, 21: 0x24100f, 22: 0xe8dfca, 23: 0x2b2121 };
 /* The finished look for one coat: colored skin and colored fur. Kept, so three wolves share one. */
 function dressDog(plan, look) {
   const key = JSON.stringify([look.coat, look.spot || 0]); plan.looks = plan.looks || {}; if (plan.looks[key]) return plan.looks[key];
-  const { skin, roots, under } = modelDog(plan), c = COATS[look.coat] || COATS.blackTri, o = { base: linear(c.base), patch: linear(c.patch), tan: linear(c.tan), merle: c.merle, plain: c.plain, liver: c.liver, spot: look.spot || [0, 0, 0] }, col = new THREE.Color(), n = skin.count, sc = new Float32Array(n * 3);
-  for (let v = 0; v < n; v++) { const p = skin.part[v]; if (HARD[p]) col.set(p === 23 && o.liver ? 0x4f2f25 : HARD[p]); else { coatAt(o, plan, p, skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2], skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2], col); col.multiplyScalar(p > 2 && p !== 6 ? lerp(.55, .88, smooth(.18, .5, col.g)) : .55); } sc[v * 3] = col.r; sc[v * 3 + 1] = col.g; sc[v * 3 + 2] = col.b; }
+  const { skin, roots, under } = modelDog(plan), c = COATS[look.coat] || COATS.blackTri, o = { base: linear(c.base), patch: linear(c.patch), tan: linear(c.tan), merle: c.merle, plain: c.plain, liver: c.liver, spot: look.spot || [0, 0, 0] }, col = new THREE.Color(), n = skin.count, sc = new Float32Array(n * 3), sa = new Float32Array(n);
+  for (let v = 0; v < n; v++) { const p = skin.part[v]; if (HARD[p]) col.set(p === 23 && o.liver ? 0x4f2f25 : HARD[p]); else { sa[v] = coatAt(o, plan, p, skin.position[v * 3], skin.position[v * 3 + 1], skin.position[v * 3 + 2], skin.normal[v * 3], skin.normal[v * 3 + 1], skin.normal[v * 3 + 2], col); col.multiplyScalar(p > 2 && p !== 6 ? lerp(.55, .88, smooth(.18, .5, col.g)) : .55); } sc[v * 3] = col.r; sc[v * 3 + 1] = col.g; sc[v * 3 + 2] = col.b; }
   const tone = new Float32Array(roots.n * 3), more = new Float32Array(roots.n * 4);
   roots.list.forEach((h, i) => { const age = coatAt(o, plan, h.part, h.x, h.y, h.z, h.n.x, h.n.y, h.n.z, col), u = under(h.x, h.y, h.z, h.len); tone.set([col.r, col.g, col.b], i * 3); more.set([age, u[0], u[1], h.shine], i * 4); });
   const lid = new THREE.Color(); coatAt(o, plan, 3, plan.eye.at[0] + .004, plan.eye.at[1] + plan.eye.r * 1.5, plan.eye.at[2] - .004, .5, .5, .6, lid);
-  return plan.looks[key] = { skin: skinGeo(skin, sc), tone: new THREE.InstancedBufferAttribute(tone, 3), more: new THREE.InstancedBufferAttribute(more, 4), lid: lid.multiplyScalar(.6) };
+  const geo = skinGeo(skin, sc); geo.setAttribute('aAge', new THREE.BufferAttribute(sa, 1));
+  return plan.looks[key] = { skin: geo, tone: new THREE.InstancedBufferAttribute(tone, 3), more: new THREE.InstancedBufferAttribute(more, 4), lid: lid.multiplyScalar(.6) };
 }
 
 /* The nose: leather with two nostrils and a groove. */
@@ -286,8 +288,8 @@ class DogBody extends Beast {
   constructor(stage, look) {
     const plan = DOG[look.coat === 'wolf' ? 'wolf' : stage], coat = COATS[look.coat] || COATS.blackTri, dress = dressDog(plan, look);
     const tone = hairTone({ uSleek: { value: .45 } }), skinMat = paint(new THREE.MeshLambertMaterial({ vertexColors: true }), {
-      key: 'dogskin', uniforms: tone, vHead: 'varying vec3 vRest;', vPlace: 'vRest = position;', fHead: 'uniform float uWetDog; varying vec3 vRest;',
-      fColor: 'diffuseColor.rgb *= (.82 + .36*softNoise(vRest.xz*420. + vRest.y*150.))*(1.-uWetDog*.4);',
+      key: 'dogskin', uniforms: tone, vHead: 'attribute float aAge; varying float vAge; varying vec3 vRest;', vPlace: 'vRest = position; vAge = aAge;', fHead: 'uniform float uWetDog, uOld; varying vec3 vRest; varying float vAge;',
+      fColor: 'diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(.42,.41,.40)), vAge*uOld); diffuseColor.rgb *= (.82 + .36*softNoise(vRest.xz*420. + vRest.y*150.))*(1.-uWetDog*.4);',
     });
     super(plan, dress.skin, skinMat); this.stage = stage; this.tone = tone; this.dress = dress;
     // shadows come from a slightly bigger body, so the fur seems to cast one too
@@ -333,16 +335,23 @@ class DogBody extends Beast {
     }
     if (this.bandana) this.bandana.visible = on; this.tone.uBand.value = on && this.bandana ? 1 : 0; return this;
   }
-  /* The same red cloth, tied around his hurt front paw. */
+  /* The same red cloth, wound five times around his hurt front paw. It bends with the joint. */
   bandage(on = true) {
     if (!this.cloth && on) {
-      const N = this.plan.bones.fLL, p = [], uv = [], idx = [], at = t => new V3(.085, lerp(.212, .086, t), lerp(.163, .181, t)), sheet = (nu, nv, f) => { const s = p.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [q, u, v] = f(i / nu, j / nv); p.push(q.x, q.y, q.z); uv.push(u, v); if (i < nu && j < nv) { const A = s + i * (nv + 1) + j, B = A + nv + 1; idx.push(A, B, A + 1, A + 1, B, B + 1); } } };
-      sheet(60, 6, (u, v) => { const t = u * TAU * 5, h = clamp(u * .84 + v * .16), c = at(h), r = .0375 + .0035 * Math.sin(v * Math.PI) + .0012 * Math.sin(t * 3); return [c.add(new V3(Math.cos(t) * r, 0, Math.sin(t) * r)), u * 9, v]; });
-      for (const s of [1, -1]) sheet(6, 3, (u, v) => [new V3(.123 + .03 * u, .165 - .045 * u + s * .012 * u, .166 + s * .02 * u).add(new V3(0, (v - .5) * .022 * (.5 + u), 0)), u, v]);
+      const { legs, skin } = modelDog(this.plan), top = .176, low = .052, turns = 5, wide = .213, NH = 9, NA = 24, R = [], p = [], uv = [], idx = [];
+      const mid = y => new V3(.0855, y, y > .10 ? lerp(.175, .163, (y - .10) / .11) : lerp(.175, .200, (.10 - y) / .076));
+      // how far his leg reaches from its middle, at each height and in each direction
+      for (let i = 0; i <= NH; i++) for (let j = 0; j < NA; j++) { const c = mid(lerp(top, low, i / NH)), a = j / NA * TAU; let r0 = .004, r1 = .06; for (let k = 0; k < 11; k++) { const r = (r0 + r1) / 2; if (legs(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r) < 0) r0 = r; else r1 = r; } R.push(r0); }
+      const leg = (h, a) => { const i = clamp(h) * NH, j = ((a / TAU) % 1 + 1) % 1 * NA, i0 = Math.min(NH - 1, Math.floor(i)), j0 = Math.floor(j) % NA, j1 = (j0 + 1) % NA, t = j - Math.floor(j); return lerp(lerp(R[i0 * NA + j0], R[i0 * NA + j1], t), lerp(R[i0 * NA + NA + j0], R[i0 * NA + NA + j1], t), i - i0); };
+      const lay = (h, a, gap) => { const r = leg(h, a) + gap; return mid(lerp(top, low, h)).add(new V3(Math.cos(a) * r, 0, Math.sin(a) * r)); };
+      const sheet = (nu, nv, f) => { const s = p.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [q, u, v] = f(i / nu, j / nv); p.push(q.x, q.y, q.z); uv.push(u, v); if (i < nu && j < nv) { const A = s + i * (nv + 1) + j, B = A + nv + 1; idx.push(A, B, A + 1, A + 1, B, B + 1); } } };
+      sheet(110, 4, (u, v) => { const a = u * TAU * turns, h = clamp(u * (1 - wide) + v * wide); return [lay(h, a, .0024 + .0040 * v + .0007 * Math.sin(a * 2.3 + v * 3) + .0005 * Math.sin(a * 7.1)), u * turns * 2.4, v * .42]; });
+      const K = lay(.30, .2, .0062); sheet(10, 8, (u, v) => { const t = u * Math.PI, w = v * TAU; return [K.clone().add(new V3(Math.sin(t) * Math.sin(w) * .0062, Math.sin(t) * Math.cos(w) * .0088, Math.cos(t) * .0105)), u * .5, v * .5]; });      // the knot, and two short ends lying on the leg
+      for (const s of [1, -1]) sheet(7, 3, (u, v) => { const h = .30 + (s > 0 ? .40 : .33) * u, a = .2 + s * (.12 + .40 * u) + (v - .5) * lerp(.22, .56, u); return [lay(h, a, .0074 + .0045 * u * u + .0014 * Math.sin(u * 7 + s)), u * .6, v * .25]; });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-      const m = this.cloth = new THREE.Mesh(g, clothMat()); m.position.set(-N[1], -N[2], -N[3]); m.castShadow = m.receiveShadow = true; this.bone.fLL.add(m);
+      this.cloth = stickTo(g, skin, clothMat(), this.skin, true); this.root.add(this.cloth);
     }
-    if (this.cloth) this.cloth.visible = on; return this;
+    if (this.cloth) this.cloth.visible = on; this.tone.uPaw.value = on && this.cloth ? 1 : 0; return this;
   }
   /* A warm wrap made of hide with the fleece turned in, tied under his belly. */
   dressUp(on = true) {
