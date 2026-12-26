@@ -45,6 +45,8 @@ const FX = {
   chips(x, y, z, color = 0x8a6b4a, n = 9) { for (let i = 0; i < n; i++) this.puff(false, x, y, z, { size: rand(.05, .12), life: rand(.35, .7), v: [rand(-1.8, 1.8), rand(1, 3.4), rand(-1.8, 1.8)], fall: 9.8, color, alpha: .95 }); this.dust(x, y, z, 4); },
   flash(x, y, z) { this.puff(true, x, y, z, { size: 1.5, life: .09, color: 0xffd58a, alpha: 1 }); this.puff(true, x, y, z, { size: .5, life: .12, color: 0xffffff, alpha: 1 }); for (let i = 0; i < 4; i++) this.smoke(x, y, z, .5); },
   breath(x, y, z, yaw, big = 1) { this.puff(false, x, y, z, { size: .07 * big, grow: .3 * big, life: .9, v: [Math.sin(yaw) * .5, .12, Math.cos(yaw) * .5], drag: 1.6, color: 0xeef3f8, alpha: .28 }); },
+  /* A bit of loose fur in the air. */
+  fluff(x, y, z, color) { this.puff(false, x, y, z, { size: rand(.018, .040), grow: .01, life: rand(1.6, 2.8), v: [rand(-.22, .22), rand(.10, .34), rand(-.22, .22)], drag: 1.1, fall: .10, color, alpha: .55 }); },
   motes(x, y, z, n = 1) { for (let i = 0; i < n; i++) this.puff(true, x + rand(-.35, .35), y + rand(0, .35), z + rand(-.35, .35), { size: rand(.05, .1), life: rand(1, 1.9), v: [rand(-.1, .1), rand(.2, .45), rand(-.1, .1)], color: 0xffcf7a, alpha: .8 }); },
   fur(x, y, z, n, color) { for (let i = 0; i < n; i++) this.puff(false, x + rand(-.2, .2), y + rand(0, .3), z + rand(-.2, .2), { size: .05, life: rand(.6, 1.4), v: [rand(-.6, .6), rand(.1, .8), rand(-.6, .6)], drag: 1.5, fall: .8, color, alpha: .8 }); },
 

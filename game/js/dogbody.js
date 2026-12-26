@@ -8,12 +8,13 @@ const both = (name, b) => { const o = {}; o[name + 'L'] = [b[0][0] === '*' ? b[0
    15 inside of the ear, 20 nails, 21 inside of the mouth, 22 teeth, 23 dark lip. */
 const DOG = {
   grown: {
-    q: 1, seed: 5,
+    q: 1, seed: 5, lickNear: .038, earBack: [.22, 1.08, 1.0, .02],
     bones: {
       pelvis: [null, 0, .47, -.23], spine: ['pelvis', 0, .485, -.05], chest: ['spine', 0, .48, .12], neck: ['chest', 0, .54, .225], head: ['neck', 0, .672, .328], jaw: ['head', 0, .645, .3716],
       ...both('ear', ['head', .0440, .7440, .3030]), tail: ['pelvis', 0, .50, -.335],
       ...both('fU', ['chest', .082, .40, .185]), ...both('fL', ['*fU', .085, .275, .155]), ...both('fP', ['*fL', .085, .10, .175]), ...both('fT', ['*fP', .0865, .024, .201]),
       ...both('hU', ['pelvis', .078, .425, -.215]), ...both('hL', ['*hU', .085, .28, -.145]), ...both('hP', ['*hL', .085, .152, -.272]), ...both('hT', ['*hP', .0865, .023, -.237]),
+      ...both('brow', ['head', .0255, .7290, .4040]), ...both('lip', ['head', .0330, .6420, .3900]), snout: ['head', 0, .6680, .4900], ...both('tip', ['*ear', .0585, .7683, .3188]),
     },
     toes: { f: .205, h: -.232 }, cells: { body: .0142, legs: .0066, head: .0062, jaw: .0052 }, soft: .04,
     body: [
@@ -70,12 +71,13 @@ const DOG = {
     fur: { back: .046, ruff: .080, bib: .078, rump: .070, belly: .056, legBack: .040, leg: .0115, paw: .0058, skull: .0150, cheek: .036, muzzle: .0062, ear: .0150, tail: .058, breech: .078, lift: 1, many: 1 },
   },
   pup: {
-    q: .46, seed: 6, legScale: .82,
+    q: .46, seed: 6, lickNear: .014, gape: .62, earBack: [.30, .62, .20, .12], legScale: .82,
     bones: {
       pelvis: [null, 0, .215, -.105], spine: ['pelvis', 0, .222, -.02], chest: ['spine', 0, .22, .055], neck: ['chest', 0, .245, .105], head: ['neck', 0, .322, .142], jaw: ['head', 0, .309, .168],
       ...both('ear', ['head', .0370, .3700, .1380]), tail: ['pelvis', 0, .23, -.155],
       ...both('fU', ['chest', .042, .185, .085]), ...both('fL', ['*fU', .044, .12, .072]), ...both('fP', ['*fL', .044, .045, .08]), ...both('fT', ['*fP', .046, .015, .0925]),
       ...both('hU', ['pelvis', .042, .195, -.10]), ...both('hL', ['*hU', .046, .13, -.068]), ...both('hP', ['*hL', .046, .072, -.122]), ...both('hT', ['*hP', .0465, .014, -.102]),
+      ...both('brow', ['head', .0170, .3575, .1975]), ...both('lip', ['head', .0225, .3020, .1840]), snout: ['head', 0, .3130, .2200], ...both('tip', ['*ear', .0550, .3735, .1470]),
     },
     toes: { f: .095, h: -.10 }, cells: { body: .0085, legs: .0044, head: .0043, jaw: .0034 }, soft: .024,
     body: [
@@ -150,7 +152,7 @@ function earSkin(plan, ids) {
     const base = [];
     for (const skin of [-1, 1]) for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
       const u = i / nu, v = j / nv * 2 - 1, p = put(u, v, skin), e = .012, a = put(clamp(u + e), v, skin).sub(put(clamp(u - e), v, skin)), b = put(u, Math.min(1, v + .05), skin).sub(put(u, Math.max(-1, v - .05), skin)), n = b.cross(a).normalize().multiplyScalar(skin), w = way(u);
-      if (n.lengthSq() < .5) n.copy(face(u)).multiplyScalar(skin); P.push(p.x * side, p.y, p.z); N.push(n.x * side, n.y, n.z); F.push(w.x * side, w.y, w.z); const h = clamp(u / .16); SI.push(ids[side > 0 ? 'earL' : 'earR'], ids.head, 0, 0); SW.push(h, 1 - h, 0, 0); PT.push(skin < 0 ? 5 : 15);
+      if (n.lengthSq() < .5) n.copy(face(u)).multiplyScalar(skin); P.push(p.x * side, p.y, p.z); N.push(n.x * side, n.y, n.z); F.push(w.x * side, w.y, w.z); const h = clamp(u / .16), e2 = smooth(.40, .68, u), S = side > 0 ? 'L' : 'R'; SI.push(ids['ear' + S], ids.head, ids['tip' + S], 0); SW.push(h * (1 - e2), 1 - h, h * e2, 0); PT.push(skin < 0 ? 5 : 15);
     }
     const one = (nu + 1) * (nv + 1), tri = (a, b, c) => (side > 0 ? I.push(a, b, c) : I.push(a, c, b));
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; tri(a, b, a + 1); tri(a + 1, b, b + 1); tri(one + a, one + a + 1, one + b); tri(one + a + 1, one + b + 1, one + b); }
@@ -160,12 +162,23 @@ function earSkin(plan, ids) {
   return out;
 }
 
+/* His brows, the corners of his mouth and the tip of his muzzle each get a bone of their own, so his face can move. Fur follows the skin. */
+function loosen(s, plan, ids) {
+  const B = plan.bones, f = plan.eye.r / .0138, spots = [['brow', .0235, .0165, .024, 1], ['lip', .017, .0165, .034, 1]].flatMap(([n, a, b, c, m]) => ['L', 'R'].map(S => [ids[n + S], B[n + S], a * f, b * f, c * f, m])), Z = B.snout[3];
+  for (let v = 0; v < s.count; v++) {
+    const x = s.position[v * 3], y = s.position[v * 3 + 1], z = s.position[v * 3 + 2]; let best = smooth(Z - .034 * f, Z + .006 * f, z), id = ids.snout;
+    for (const [i, p, a, b, c, m] of spots) { const w = m * smooth(1, .15, Math.hypot((x - p[1]) / a, (y - p[2]) / b, (z - p[3]) / c)); if (w > best) { best = w; id = i; } }
+    if (best < .004) continue; let at = -1, free = -1; for (let j = 0; j < 4; j++) { if (s.skinWeight[v * 4 + j] > 0) { if (s.skinIndex[v * 4 + j] === ids.head) at = j; } else free = j; } if (at < 0 || free < 0) continue;
+    const w = s.skinWeight[v * 4 + at]; s.skinWeight[v * 4 + at] = w * (1 - best); s.skinWeight[v * 4 + free] = w * best; s.skinIndex[v * 4 + free] = id;
+  }
+}
+
 /* Model a dog once: skin plus the roots of every tuft. Colors come later, they depend on the coat you pick. */
 function modelDog(plan) {
   if (plan.made) return plan.made;
   const ids = {}; Object.keys(plan.bones).forEach((n, i) => ids[n] = i); const C = plan.cells, q = plan.q, M = plan.mark, E = plan.eye, f = plan.fur, H = plan.bones.head;
   const clay = (blobs, cell, soft) => sculpt(blobs, { cell, soft, bones: ids, joints: plan.bones, blend: Math.max(cell * 1.5, .012 * q) }), socket = { a: [E.at[0] + Math.sin(E.yaw) * E.r * .5, E.at[1], E.at[2] + Math.cos(E.yaw) * E.r * .5], r: E.r * 1.16, cut: true, both: true, k: E.r * .5 };
-  const body = clay(plan.body, C.body, plan.soft), legs = clay(plan.legs, C.legs, .018 * q), head = clay([...plan.head, socket], C.head, .03 * q), jaw = clay(plan.jaw, C.jaw, .012 * q), ears = earSkin(plan, ids), hard = [];
+  const body = clay(plan.body, C.body, plan.soft), legs = clay(plan.legs, C.legs, .018 * q), head = clay([...plan.head, socket], C.head, .03 * q), jaw = clay(plan.jaw, C.jaw, .012 * q), ears = earSkin(plan, ids), hard = []; loosen(head, plan, ids);
   for (const [bone, toes] of plan.nails) for (const s of ['L', 'R']) { const k = new Kit(3), sx = s === 'L' ? 1 : -1; for (const [dx, z] of toes) { const x = sx * ((q === 1 ? .0865 : bone === 'fT' ? .046 : .0465) + dx), g = q === 1 ? 1 : .62; k.pole([x, .0150 * g, z - .006 * g], [x, .0085 * g, z + .0062 * g], .0042 * g, .0012 * g, 0x2a2624, 6); } hard.push(bitSkin(k, ids[bone + s], 20)); }
   const teeth = (list, bone) => { const k = new Kit(2); for (const [x, y, z, h, r] of list) for (const s of [1, -1]) k.pole([x * s, y, z], [x * s * 1.04, y + h, z + Math.abs(h) * .12], r, r * .25, 0xf2ead8, 6); hard.push(bitSkin(k, ids[bone], 22)); };
   { const F = M.teeth || M.front, y = M.lip[0]; teeth([[.0115 * q, y + .003 * q, F - .004 * q, .0125 * q, .0026 * q], [.0070 * q, y + .003 * q, F + .003 * q, .0055 * q, .0018 * q], [.0025 * q, y + .003 * q, F + .005 * q, .005 * q, .0017 * q]], 'jaw'); teeth([[.0128 * q, y + .012 * q, F + .002 * q, -.0135 * q, .0028 * q]], 'head'); }
@@ -246,7 +259,7 @@ function coatAt(o, plan, p, x, y, z, nx, ny, nz, out) {
     const rim = Math.hypot(ax - plan.eye.at[0], y - plan.eye.at[1], z - plan.eye.at[2]) / plan.eye.r; if (rim < 1.5) out.multiplyScalar(lerp(o.liver ? .42 : .16, 1, smooth(1.12, 1.5, rim))); }
   return age;
 }
-const HARD = { 20: 0x26211f, 21: 0x24100f, 22: 0xe8dfca, 23: 0x2b2121 };
+const HARD = { 20: 0x26211f, 21: 0x4a2021, 22: 0xe8dfca, 23: 0x2b2121 };
 
 /* The finished look for one coat: colored skin and colored fur. Kept, so three wolves share one. */
 function dressDog(plan, look) {
@@ -257,7 +270,7 @@ function dressDog(plan, look) {
   roots.list.forEach((h, i) => { const age = coatAt(o, plan, h.part, h.x, h.y, h.z, h.n.x, h.n.y, h.n.z, col), u = under(h.x, h.y, h.z, h.len); tone.set([col.r, col.g, col.b], i * 3); more.set([age, u[0], u[1], h.shine], i * 4); });
   const lid = new THREE.Color(); coatAt(o, plan, 3, plan.eye.at[0] + .004, plan.eye.at[1] + plan.eye.r * 1.5, plan.eye.at[2] - .004, .5, .5, .6, lid);
   const geo = skinGeo(skin, sc); geo.setAttribute('aAge', new THREE.BufferAttribute(sa, 1));
-  return plan.looks[key] = { skin: geo, tone: new THREE.InstancedBufferAttribute(tone, 3), more: new THREE.InstancedBufferAttribute(more, 4), lid: lid.multiplyScalar(.6) };
+  return plan.looks[key] = { skin: geo, tone: new THREE.InstancedBufferAttribute(tone, 3), more: new THREE.InstancedBufferAttribute(more, 4), lid: new THREE.Color(Math.max(.030, lid.r), Math.max(.031, lid.g), Math.max(.036, lid.b)) };
 }
 
 /* The nose: leather with two nostrils and a groove. */
@@ -275,13 +288,16 @@ const wetMat = color => paint(new THREE.MeshPhongMaterial({ color, shininess: 26
       sky = hemisphereLights[0].skyColor;
     #endif
     sky = mix(sky, vec3(dot(sky, vec3(.333))), .6); totalEmissiveRadiance += sky*open*wetHole*(.012 + .046*smoothstep(.15, .95, dot(normal, up))); }` });
-/* The tongue: a soft strip with a crease down the middle. Two shapes in one: lying in his mouth, and hanging out over the front of the jaw. */
+/* The tongue: a soft strip with a crease down the middle. Three shapes in one: lying in his mouth, hanging out over the front of the jaw, and curled up over his nose. */
+const LICK = [[.0125, .064], [.0150, .094], [.0390, .1200], [.0700, .1265], [.0980, .1120]];
 const tongueShape = () => shapeOnce('tongue', () => {
-  const p = [], r = [], i = [], nu = 22, nv = 10; for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) {
+  const p = [], r = [], l = [], i = [], nu = 22, nv = 10; for (let a = 0; a <= nu; a++) for (let b = 0; b <= nv; b++) {
     const u = a / nu, v = b / nv * 2 - 1, tip = Math.sqrt(1 - Math.pow(u, 7)), end = 1 - smooth(.78, 1, u), t = Math.max(0, u - .42) / .58, up = Math.sin(Math.min(1, u / .42) * Math.PI * .5), round = .0046 * (1 - v * v) * lerp(.4, 1, end) - .0024 * Math.exp(-v * v * 26) * end;
     p.push(v * .0140 * tip * (.78 + .30 * u), round + .0125 * up - .047 * Math.pow(t, 1.45), .064 * Math.min(u, .42) / .42 + .018 * Math.sin(t * 2.2)); r.push(v * .0122 * tip * (.86 + .14 * u), round + .0120 * up - .003 * (1 - end), .052 * u);
+    { const f = t * 4, k = Math.min(3, Math.floor(f)), w = f - k, P = j => LICK[clamp(j, 0, 4)], c = q => { const [A, B, C, D] = [P(k - 1)[q], P(k)[q], P(k + 1)[q], P(k + 2)[q]]; return .5 * (2 * B + (C - A) * w + (2 * A - 5 * B + 4 * C - D) * w * w + (3 * B - A - 3 * C + D) * w * w * w); }; l.push(v * .0140 * tip * (.78 + .34 * u), t ? c(0) + round * (1 - t) : round + .0125 * up, t ? c(1) + round * t : .064 * u / .42); }
     if (a < nu && b < nv) { const q = a * (nv + 1) + b, r = q + nv + 1; i.push(q, r, q + 1, q + 1, r, r + 1); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('inside', new THREE.Float32BufferAttribute(r, 3)); g.setIndex(i); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('inside', new THREE.Float32BufferAttribute(r, 3)); g.setAttribute('licking', new THREE.Float32BufferAttribute(l, 3)); g.setIndex(i); g.computeVertexNormals();
+  const turned = new THREE.BufferGeometry(); turned.setAttribute('position', g.attributes.licking); turned.setIndex(i); turned.computeVertexNormals(); g.setAttribute('lickSide', turned.attributes.normal); return g;
 });
 
 class DogBody extends Beast {
@@ -295,21 +311,21 @@ class DogBody extends Beast {
     // shadows come from a slightly bigger body, so the fur seems to cast one too
     const fat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); fat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(objectNormal_)*${(.011 * plan.q).toFixed(4)}*smoothstep(${(.08 * plan.q).toFixed(3)}, ${(.3 * plan.q).toFixed(3)}, position.y);`).replace('void main() {', 'void main() { vec3 objectNormal_ = normal;'); }; fat.customProgramCacheKey = () => 'fat' + plan.q; this.skin.customDepthMaterial = fat;
     this.fur = hairMesh(hairGeo(modelDog(plan).roots, dress.tone, dress.more), tone, this.skin); this.root.add(this.fur); this.furry(1);
-    this.face(plan, coat, EYES[look.eyes] || EYES.brown, dress); this.blinkAt = 2; this.flow = new V3(); this.glance = { x: 0, y: 0, tx: 0, ty: 0, t: 1 };
+    this.face(plan, coat, EYES[look.eyes] || EYES.brown, dress); this.blinkAt = 2; Emote.start(this); this.flow = new V3(); this.glance = { x: 0, y: 0, tx: 0, ty: 0, t: 1 };
     if (plan.tailLong) this.longTail(look);
   }
   /* How much of the fur to draw. share: 1 all of it. */
   furry(share) { this.share = share; thinHair(this.fur, share * G.detail.fur); }
   face(plan, coat, eyes, dress) {
-    const H = plan.bones.head, head = this.bone.head, rel = p => new V3(p[0] - H[1], p[1] - H[2], p[2] - H[3]), N = plan.nose, E = plan.eye, dark = coat.liver ? new THREE.Color(.050, .019, .012) : new THREE.Color(.012, .010, .010);      // red dogs have brown skin around their eyes
-    const n = new THREE.Mesh(noseShape(), wetMat(linear(coat.nose))); n.position.copy(rel(N.at)); n.scale.setScalar(N.k); n.rotation.x = -.08; n.receiveShadow = true; head.add(n); this.nose = n; this.eyes = [];
+    const H = plan.bones.head, head = this.bone.head, rel = p => new V3(p[0] - H[1], p[1] - H[2], p[2] - H[3]), N = plan.nose, E = plan.eye, dark = coat.liver ? new THREE.Color(.050, .019, .012) : new THREE.Color(.004, .0034, .0034);      // red dogs have brown skin around their eyes
+    const n = new THREE.Mesh(noseShape(), wetMat(linear(coat.nose))); const Z = plan.bones.snout, tip = this.bone.snout; n.position.set(N.at[0] - Z[1], N.at[1] - Z[2], N.at[2] - Z[3]); n.scale.setScalar(N.k); n.rotation.x = -.08; n.receiveShadow = true; tip.add(n); this.nose = n; this.eyes = [];
     [1, -1].forEach((s, i) => {
-      const c = IRIS[eyes.c[i]], e = new Eye({ r: E.r, iris: c, lid: dress.lid, rim: dark, up: E.up || (plan.q < 1 ? .76 : .60), low: plan.q < 1 ? .50 : .46, thick: .11, shape: [.89, plan.q < 1 ? .56 : .46, 1, 1], whites: 0x4a3a32 });
+      const c = IRIS[eyes.c[i]], e = new Eye({ r: E.r, iris: c, lid: dress.lid, rim: dark, up: E.up || (plan.q < 1 ? .76 : .60), low: plan.q < 1 ? .50 : .46, thick: .11, seam: .34, flat: .20, shape: [.89, plan.q < 1 ? .56 : .46, 1, 1], whites: 0x4a3a32 });
       e.group.position.copy(rel([E.at[0] * s, E.at[1], E.at[2]])); e.group.rotation.set(-E.pitch, E.yaw * s, E.roll * s, 'YXZ'); head.add(e.group); this.eyes.push(e);
     });
     { const whiskers = () => { const k = new Kit(11), q = plan.q, r = makeRandom(4), c = linear(0xb9b4ac), F = plan.mark.front; for (const s of [1, -1]) for (let i = 0; i < 9; i++) { const row = i % 3, col = Math.floor(i / 3), a = new V3(s * (.0265 - col * .0022) * q, plan.mark.lip[0] + (.012 + row * .0055) * q, F - (.026 - col * .0105) * q), L = (.050 + r() * .022) * q, d = new V3(s * (.86 + r() * .1), .12 - row * .12 - r() * .1, -.18 + col * .22).normalize(), w = .00042 * Math.max(q, .7); let p = a, u; for (let j = 1; j <= 4; j++) { const t = j / 4, n = a.clone().addScaledVector(d, L * t); n.y -= t * t * L * .22; const e = w * (1 - (j - 1) / 4), g = w * (1 - t); k.face([[p.x, p.y + e, p.z], [p.x, p.y - e, p.z], [n.x, n.y - g, n.z], [n.x, n.y + g, n.z]], 0xb9b4ac); p = n; } } return k.shape(); };
-      const m = new THREE.Mesh(plan.whiskers || (plan.whiskers = whiskers()), plainMat({ twoSided: 1 })); m.position.set(-H[1], -H[2], -H[3]); this.whiskers = m; head.add(m); }
-    const J = plan.bones.jaw, chin = plan.jaw[plan.jaw.length - 1], t = new THREE.Mesh(tongueShape(), paint(new THREE.MeshPhongMaterial({ color: 0xc9606c, shininess: 50, specular: 0x4a3a3a, side: THREE.DoubleSide }), { key: 'tongue', uniforms: this.lick = { uOut: { value: 0 } }, vHead: 'attribute vec3 inside; uniform float uOut;', vPlace: 'transformed = mix(inside, transformed, uOut);' })); t.position.set(0, plan.mark.lip[0] - J[2] - .001 * plan.q, chin.a[2] + chin.r - J[3] - .0793 * plan.q); t.receiveShadow = true; this.tongue = t; this.bone.jaw.add(t);
+      const m = new THREE.Mesh(plan.whiskers || (plan.whiskers = whiskers()), plainMat({ twoSided: 1 })); m.position.set(-Z[1], -Z[2], -Z[3]); this.whiskers = m; tip.add(m); }
+    const J = plan.bones.jaw, chin = plan.jaw[plan.jaw.length - 1], t = new THREE.Mesh(tongueShape(), paint(new THREE.MeshPhongMaterial({ color: 0xc9606c, shininess: 50, specular: 0x4a3a3a, side: THREE.DoubleSide }), { key: 'tongue', uniforms: this.lick = { uOut: { value: 0 }, uLick: { value: 0 }, uSide: { value: 0 }, uNear: { value: plan.lickNear } }, vHead: 'attribute vec3 inside, licking, lickSide; uniform float uOut, uLick, uSide, uNear;', vNormal: 'objectNormal = normalize(mix(objectNormal, lickSide, uLick));', vPlace: 'transformed = mix(mix(inside, transformed, uOut), licking + vec3(uSide*.020*smoothstep(.40, 1., inside.z/.052), 0., -uNear*smoothstep(.16, .60, inside.z/.052)), uLick);' })); t.position.set(0, plan.mark.lip[0] - J[2] - .001 * plan.q, chin.a[2] + chin.r - J[3] - .0793 * plan.q); t.receiveShadow = true; this.tongue = t; this.tongueY = t.position.y; this.bone.jaw.add(t);
   }
   /* A long bushy tail, for wolves. */
   longTail(look) {
@@ -387,11 +403,16 @@ class DogBody extends Beast {
     if (this.bags) this.bags.visible = on; return this;
   }
   update(dt) {
-    super.update(dt);
+    const M = Emote.run(this, dt); super.update(dt);
     this.blinkAt -= dt; if (this.blinkAt < -.13) this.blinkAt = rand(1.4, 5); const g = this.glance; g.t -= dt; if (g.t < 0) { g.t = rand(.5, 2.6); g.tx = rand(-.16, .16); g.ty = rand(-.08, .08); } g.x += (g.tx - g.x) * ease(22, dt); g.y += (g.ty - g.y) * ease(22, dt);
-    const happy = clamp(this.mouth) * .18, shut = Math.max(this.blinkAt < 0 ? Math.sin(clamp(-this.blinkAt / .13) * Math.PI) : 0, smooth(.4, .8, this.pose.sleep), this.shutEyes || 0, happy + clamp(this.pose.cower) * .15);
-    const lx = clamp(this.lookYaw * .18, -.22, .22) + g.x, ly = clamp(this.lookPitch * .16, -.15, .15) + g.y; for (const e of this.eyes) e.set(shut, lx, ly);
-    const open = clamp(this.mouth * 1.3), k = this.plan.q, pant = this.mouth > .3 ? Math.sin(this.t * 14) * .07 : 0; this.tongue.visible = open > .1; this.tongue.scale.setScalar(k * 1.04); this.tongue.rotation.x = .04 - .10 * open; const out = smooth(.44, .68, this.mouth); this.lick.uOut.value = out * (1 + pant);
+    const shut = Math.max(this.blinkAt < 0 ? Math.sin(clamp(-this.blinkAt / .13) * Math.PI) : 0, smooth(.4, .8, this.pose.sleep), this.shutEyes || 0, M.shut + clamp(this.pose.cower) * .10);
+    const lx = clamp(this.lookYaw * .18, -.22, .22) + g.x + M.lx, ly = clamp(this.lookPitch * .16, -.15, .15) + g.y + M.ly; this.eyes.forEach((e, i) => e.set(clamp(shut), lx, ly, M.wide, M.grin, (i ? 1 : -1) * M.slant));
+    // brows go up when he looks up, and each one a little when he looks to its side. inner: only the inner ends lift, that is the look he gives you when he wants something
+    const k = this.plan.q, fs = this.plan.eye.r / .0138, open = clamp(this.mouth * 1.3), pant = this.mouth > .3 ? Math.sin(this.t * 14) * .07 : 0, B = this.bone, R = this.rest;
+    for (const [S, q, more] of [['L', 1, M.browL], ['R', -1, M.browR]]) { const w = B['brow' + S], up = clamp(M.brow + more - ly * 1.7 + lx * q * 1.1, -.7, 1.25) - shut * .35; w.position.set(R['brow' + S].x - R.head.x - q * M.inner * .0026 * fs, R['brow' + S].y - R.head.y + (up * .0092 + M.inner * .0034) * fs, R['brow' + S].z - R.head.z + (up * .0012 + M.inner * .0014) * fs); w.rotation.z = -q * M.inner * .52; }
+    for (const [S, q] of [['L', 1], ['R', -1]]) { const w = B['lip' + S], a = M.smile; w.position.set(R['lip' + S].x - R.head.x + q * a * .0034 * fs, R['lip' + S].y - R.head.y + a * .0088 * fs, R['lip' + S].z - R.head.z - a * .0070 * fs); }
+    { const n = M.nose * Math.sin(this.t * 34), w = B.snout; w.position.set(R.snout.x - R.head.x, R.snout.y - R.head.y + (n * .0013 + M.nose * .0006) * fs, R.snout.z - R.head.z - Math.abs(n) * .0006 * fs); w.rotation.set(-n * .030, 0, 0); this.nose.scale.setScalar(this.plan.nose.k * (1 + n * .030)); }
+    this.tongue.visible = open > .1 || M.lick > .02 || M.blep > .02; this.tongue.scale.setScalar(k * 1.04); this.tongue.rotation.x = .04 - .10 * open; const agape = Math.max(smooth(.35, 1, this.A.jaw), smooth(.12, .45, this.mouth) * .55); this.tongue.position.y = this.tongueY + .011 * k * agape; const out = Math.max(smooth(.44, .68, this.mouth), M.blep); this.lick.uOut.value = out * (1 + pant); this.lick.uLick.value = M.lick; this.lick.uSide.value = M.tside;
     this.flow.set(-this.turning * .1, -clamp(this.airSpeed * .06, -.4, .4), -clamp(this.speed * .075 / Math.sqrt(this.size), 0, .75)); this.tone.uFlow.value.lerp(this.flow, ease(6, dt));
     // far away fewer, wider tufts are enough
     const c = G.camera.position, d = Math.hypot(c.x - this.x, c.y - this.y, c.z - this.z) * Math.tan(G.camera.fov * Math.PI / 360) / .53, share = clamp(6.5 / Math.max(d, .1), .05, 1); if (Math.abs(share - this.share) > .08 * this.share) { this.furry(share); if (this.brush) thinHair(this.brush, share * G.detail.fur); }
@@ -400,7 +421,7 @@ class DogBody extends Beast {
 }
 /* Red cotton with a small white print. */
 const clothMat = () => shapeOnce('clothmat', () => paint(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), {
-  key: 'cloth', vHead: 'varying vec2 vWeave;', vPlace: 'vWeave = uv;', fHead: 'varying vec2 vWeave;',
+  key: 'cloth', vHead: 'varying vec2 vWeave;', vPlace: 'vWeave = uv;', vSkinned: 'transformed.y = max(transformed.y, .008);', fHead: 'varying vec2 vWeave;',      // when he gets low the cloth lies on the ground, it does not sink in
   fColor: `{ vec2 w = vWeave; vec3 c = mix(vec3(.27,.022,.016), vec3(.37,.042,.028), softNoise(w*3.)); c = mix(c, vec3(.36,.17,.12), .10 + .30*smoothstep(.35, .85, softNoise(w*1.1+3.))); vec2 g = fract(w*2.)-.5, h = fract(w*2.+.5)-.5; float r1 = length(g), r2 = length(h);
     float dot1 = max(1.-smoothstep(.075,.10,r1), (1.-smoothstep(.015,.035,abs(r1-.20)))*step(.3,fract(atan(g.y,g.x)*1.2732)));
     c = mix(c, vec3(.52,.44,.36), max(dot1, 1.-smoothstep(.045,.07,r2))*.8); vec2 t = w*140.; float px = clamp(1.2-length(fwidth(t)), 0., 1.); c *= 1. + (sin(t.x)*sin(t.y)*.16)*px; diffuseColor.rgb = c; }`,

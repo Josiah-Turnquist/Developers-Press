@@ -42,6 +42,7 @@ The first load takes a few seconds while the game builds the valley. Click the p
 - Holding him close warms you both up.
 - **He never dies.** He can get hurt, scared or lost, and then it is on you to help him.
 - He has moods of his own. The more he trusts you, the better he listens.
+- **Watch him.** He cannot talk, but he tells you things. Ears up and dead still: he heard something. Low to the ground with his ears back: he is scared, so stay close and hold him. Shivering: he is cold. Licking his lips, nudging you or giving you a paw: you are carrying food, and he knows it. Leaning on your leg, or rolling over for a belly rub: he trusts you.
 
 ## Controls
 
@@ -99,6 +100,7 @@ Everything is plain text files. Change one, save it, and reload the page.
 | How the days get harder in Just survive | `js/survive.js` |
 | Coats, eye colors and the shape of the dog | `js/dogbody.js`, `js/eyes.js` |
 | How the dog thinks and listens | `js/dog.js` |
+| The dog's face, moods and small habits | `js/emotes.js` |
 | Menus and the title | `js/menu.js`, `js/hud.js`, `game.css` |
 | The pictures in the menus, and the shapes of the cars | `art/` |
 | The name of the game | `index.html` (three times), `js/menu.js`, and the sign on the title screen (see `art/README.md`) |

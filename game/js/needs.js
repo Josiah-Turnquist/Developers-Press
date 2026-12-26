@@ -65,7 +65,7 @@ const Needs = {
   show() { Hud.meters(this.withMan ? this.man : null, this.withDog ? this.dog : null, Dog.mood()); },
   /* A meal. who: man, dog or both. */
   eat(who) {
-    const M = this.man, D = this.dog; if (who !== 'dog') { M.food = Math.min(100, M.food + 24); M.health = Math.min(100, M.health + 3); } if (who !== 'man') { D.food = Math.min(100, D.food + 28); D.health = Math.min(100, D.health + 4); Dog.trust = Math.min(100, Dog.trust + 3); Dog.happy = 1; Sound.chew(Dog.x, Dog.z); }
+    const M = this.man, D = this.dog; if (who !== 'dog') { M.food = Math.min(100, M.food + 24); M.health = Math.min(100, M.health + 3); } if (who !== 'man') { D.food = Math.min(100, D.food + 28); D.health = Math.min(100, D.health + 4); Dog.trust = Math.min(100, Dog.trust + 3); Dog.happy = 1; Sound.chew(Dog.x, Dog.z); if (Dog.b && !Dog.load) Emote.play(Dog.b, 'licks'); }
     if (who !== 'dog') Sound.chew(Man.x, Man.z);
   },
   /* A drink. River water does not bother the dog, but it can make the man sick. */

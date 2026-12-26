@@ -84,6 +84,24 @@ const Sound = {
   chew(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .2, 0, 6), t = this.t; this.hiss(o, t, { f: 900, len: .07, v: .8, q: 2 }); this.hiss(o, t + .07, { f: 2300, len: .04, v: .4, q: 2 }); },
   shake(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .22, 0, 9), t = this.t; for (let i = 0; i < 9; i++) this.hiss(o, t + i * .062, { f: 700 + (i % 2) * 260, len: .06, v: .7, q: .8, in: .015 }); },
 
+  /* A breath through the nose: a sneeze when it is loud, a sigh when it is soft. voiced: a small bark with his mouth shut. */
+  huff(x, z, size = 1, vol = 1, voiced = false) {
+    if (!this.ctx) return; const o = this.spot(x, z, .34 * vol, .05, 10), t = this.t, k = Math.pow(1 / size, .5);
+    if (voiced) { this.tone(o, t, { wave: 'sawtooth', pitch: [[0, 190 * k], [.04, 260 * k], [.15, 150 * k]], loud: [[.012, .8], [.07, .6], [.16, 0]], formants: [[420 * k, 1.8, 1.5], [900 * k, 3, .4]], low: 1400 }); this.hiss(o, t, { f: 700 * k, len: .12, v: .35, q: .8, in: .01 }); }
+    else if (vol > .8) { this.hiss(o, t - .004, { f: 2600 * k, f2: 1500 * k, len: .17, v: 1.3, q: .6, in: .006 }); this.tone(o, t, { wave: 'triangle', pitch: [[0, 520 * k], [.10, 260 * k]], loud: [[.008, .3], [.11, 0]] }); }
+    else this.hiss(o, t, { f: 760 * k, f2: 340 * k, len: .95, v: .75, q: .7, in: .12 });
+  },
+  lick(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .17, 0, 5), t = this.t; this.hiss(o, t, { f: 1500, f2: 2600, len: .07, v: .6, q: 2.2, in: .012 }); this.tone(o, t + .05, { pitch: [[0, 380], [.05, 760]], loud: [[.01, .22], [.06, 0]] }); },
+  /* A yawn with the little squeak at the end. */
+  yawn(x, z, size = 1) {
+    if (!this.ctx) return; const o = this.spot(x, z, .19, .08, 9), t = this.t, k = Math.pow(1 / size, .5) * rand(.94, 1.06);
+    this.hiss(o, t, { f: 620 * k, f2: 1500 * k, len: 1.0, v: .55, q: 1.1, in: .4 }); this.tone(o, t + .48, { wave: 'triangle', pitch: [[0, 620 * k], [.16, 1180 * k], [.32, 1420 * k], [.52, 760 * k]], loud: [[.10, .32], [.30, .55], [.52, 0]], shake: [9, 26], low: 3600 }); this.hiss(o, t + .95, { f: 900 * k, f2: 420 * k, len: .4, v: .35, q: .9, in: .05 });
+  },
+  /* Teeth closing on nothing. */
+  snap(x, z) { if (!this.ctx) return; const o = this.spot(x, z, .3, .04, 8), t = this.t; this.hiss(o, t, { type: 'highpass', f: 1900, len: .035, v: .8, in: .001 }); this.tone(o, t, { wave: 'triangle', pitch: [[0, 900], [.03, 420]], loud: [[.002, .5], [.045, 0]] }); },
+  /* A bark in his sleep: small, and his mouth stays shut. */
+  dream(x, z, size = 1) { if (!this.ctx) return; const o = this.spot(x, z, .13, .05, 7), t = this.t, k = Math.pow(1 / size, .5) * rand(.95, 1.1); for (let i = 0; i < 3; i++) this.tone(o, t + i * .21 + rand(.05), { wave: 'triangle', pitch: [[0, 430 * k], [.04, 620 * k], [.10, 400 * k]], loud: [[.015, .8], [.06, .5], [.11, 0]], low: 1700 }); },
+
   /* ---- sheep ---- */
   baa(x, z, high = 1) {
     if (!this.ctx) return; const o = this.spot(x, z, .3, .12, 16), t = this.t, k = high * rand(.92, 1.1), L = rand(.55, 1.05);

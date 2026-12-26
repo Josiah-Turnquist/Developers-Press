@@ -60,9 +60,9 @@ const Survive = {
   /* Pick or make the dog who comes along. */
   make(done) {
     const S = Story, p = Road.at(-47, 1.6), x = p.x, z = p.z, y = () => groundY(x, z); S.clear(); S.free = true; Game.state = 'play'; Game.enter(); S.scene({ season: 'fall', hour: 'golden', burnt: true, broken: true, dog: [x, z, 0] }); Hud.show(false); S.fadeNow = S.fadeGoal = 0; Hud.fade(0); Dog.frozen = true;
-    const wide = () => innerWidth > innerHeight, eye = () => [x + .25, y() + .86, z + 1.95], show = () => { Dog.make('grown'); Dog.madeFor = JSON.stringify(Game.dogInfo); Dog.put(x, z, .12); Dog.b.tie(true); Dog.set('task', { pose: 'sit', ears: 1, look: () => new V3(...eye()) }); Dog.b.setPose('sit'); }; show();
+    const wide = () => innerWidth > innerHeight, eye = () => [x + .25, y() + .86, z + 1.95], show = () => { Dog.make('grown'); Dog.madeFor = JSON.stringify(Game.dogInfo); Dog.put(x, z, .12); Dog.b.tie(true); Dog.set('task', { pose: 'sit', ears: 1, look: () => new V3(...eye()) }); Dog.b.setPose('sit'); Dog.showOff = true; Dog.whimT = 2.5; }; show();
     Cam.shot({ pos: eye(), look: () => [x + (wide() ? .5 : 0), Maker.aim(eye(), y() + .6), z], fov: 40, bars: false }); if (Game.dogInfo.name === 'the pup') Game.dogInfo.name = '';
-    Maker.open(() => { show(); Dog.b.tiltGoal = pick([-.3, .3]); if (Math.random() < .4) Dog.bark(.5); }, done, 'Who is coming with you?', () => Game.title());
+    Maker.open(() => { show(); Emote.play(Dog.b, pick(['tilt', 'hm', 'dance', 'lick', 'paw'])); if (Math.random() < .4) Dog.bark(.5); }, done, 'Who is coming with you?', () => Game.title());
   },
 
   begin(r) {

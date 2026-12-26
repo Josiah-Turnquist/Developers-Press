@@ -32,10 +32,10 @@ CHAPTERS.push({
         whine(); yield 1.3; S.note('Something whined on my porch.'); whine(); let t = 2.5;
         yield* S.reach('See what is on the porch', { x: .9, z: 253.8 }, 1.7, { each: dt => { t -= dt; if (t < 0) { t = 3; whine(); } } });
         yield* S.use('Look in the box', { x: .9, z: 254.7 }, { goal: 'Look in the box', up: .9 });
-        S.freeze(); Hud.goal(''); const y = Build.homeY, eye = [.15, y + .92, 252.95], show = () => { Dog.make('pup'); Dog.madeFor = JSON.stringify(Game.dogInfo); Dog.put(.9, 254.72, Math.PI + .25); Dog.set('task', { pose: 'sit', look: () => new V3(...eye), ears: 1 }); Dog.b.setPose('sit'); };
+        S.freeze(); Hud.goal(''); const y = Build.homeY, eye = [.15, y + .92, 252.95], show = () => { Dog.make('pup'); Dog.madeFor = JSON.stringify(Game.dogInfo); Dog.put(.9, 254.72, Math.PI + .25); Dog.set('task', { pose: 'sit', look: () => new V3(...eye), ears: 1 }); Dog.b.setPose('sit'); Dog.showOff = true; Dog.whimT = 2.5; };
         yield* S.cut(() => { Man.put(2.5, 254, -1.3); Man.pose('kneel', 'easy'); Man.b.snap(); Dog.b.root.visible = true; show(); Cam.shot({ pos: eye, look: () => [innerWidth > innerHeight ? .42 : .9, Maker.aim(eye, y + .24), 254.72], fov: 40 }); }, .5);
         yield* S.say('Somebody had left a box by my door. No tracks. No name.'); Dog.whine();
-        let done = false; Maker.open(() => { show(); Dog.b.tiltGoal = pick([-.3, .3]); if (Math.random() < .4) Dog.whine(.7); }, () => { done = true; }); S.hint = { maker: true }; yield () => done; S.hint = null; S.save(); Dog.b.tiltGoal = 0; Dog.bark(.8); S.shot({ pos: eye, pos2: [.32, y + .74, 253.45], look: [.82, y + .2, 254.72], look2: [.88, y + .24, 254.72], fov: 40, fov2: 34, secs: 9 });
+        let done = false; Maker.open(() => { show(); Emote.play(Dog.b, pick(['tilt', 'hm', 'dance', 'lick', 'paw', 'yawn'])); if (Math.random() < .4) Dog.whine(.7); }, () => { done = true; }); S.hint = { maker: true }; yield () => done; S.hint = null; S.save(); Dog.b.tiltGoal = 0; Dog.bark(.8); S.shot({ pos: eye, pos2: [.32, y + .74, 253.45], look: [.82, y + .2, 254.72], look2: [.88, y + .24, 254.72], fov: 40, fov2: 34, secs: 9 });
         yield* S.tell("The note said, 'Smallest of nine. I can't feed {him}.'", 'I could barely feed me.', 'I told {him} one night.');
         yield* S.cut(() => { Cam.end(); S.unprop(S.box); Man.put(-1.1, 253.9, 1.2); Man.pose(); Dog.put(.5, 254.1, -1.7); Dog.set('follow'); Dog.trust = 32; S.freeze(false); Cam.behind(Man.b, .35); });
         const bowl = S.prop(Thing.bowl(), .1, 254.55, 0);
